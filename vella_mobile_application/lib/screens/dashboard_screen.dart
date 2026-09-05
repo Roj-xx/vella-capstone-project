@@ -218,7 +218,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     try {
       if (!await AuthService.isSignedIn()) return;
 
-      final response = await _apiClient.get('/api/v1/users/me/stats');
+      final response = await _apiClient.get('/users/me/stats');
       final data = response['data'] as Map<String, dynamic>? ?? {};
 
       if (!mounted) return;

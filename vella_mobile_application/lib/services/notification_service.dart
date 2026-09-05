@@ -56,7 +56,7 @@ class NotificationService {
     int limit = 50,
     String? before,
   }) async {
-    final query = StringBuffer('/api/v1/notifications?limit=$limit');
+    final query = StringBuffer('/notifications?limit=$limit');
     if (before != null && before.isNotEmpty) {
       query.write('&before=${Uri.encodeQueryComponent(before)}');
     }
@@ -77,25 +77,25 @@ class NotificationService {
   }
 
   static Future<void> markRead(String id) async {
-    await ApiClient().patch('/api/v1/notifications/$id/read', {});
+    await ApiClient().patch('/notifications/$id/read', {});
   }
 
   static Future<void> markAllRead() async {
-    await ApiClient().post('/api/v1/notifications/read-all', {});
+    await ApiClient().post('/notifications/read-all', {});
   }
 
   static Future<void> delete(String id) async {
-    await ApiClient().delete('/api/v1/notifications/$id');
+    await ApiClient().delete('/notifications/$id');
   }
 
   static Future<void> registerToken(String token) async {
-    await ApiClient().put('/api/v1/notifications/token', {
+    await ApiClient().put('/notifications/token', {
       'token': token,
     });
   }
 
   static Future<void> removeToken(String token) async {
-    await ApiClient().put('/api/v1/notifications/token', {
+    await ApiClient().put('/notifications/token', {
       'token': token,
       'remove': true,
     });

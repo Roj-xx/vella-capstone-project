@@ -75,7 +75,7 @@ class _DonationScreenState extends State<DonationScreen>
   
   Future<void> _loadDrives() async {
     try {
-      final response = await _apiClient.get('/api/v1/donation-drives');
+      final response = await _apiClient.get('/donation-drives');
 
       final List<dynamic> items = response['data'] as List<dynamic>? ?? [];
 
@@ -130,7 +130,7 @@ class _DonationScreenState extends State<DonationScreen>
     try {
       if (!await AuthService.isSignedIn()) return;
 
-      final response = await _apiClient.get('/api/v1/users/me/stats');
+      final response = await _apiClient.get('/users/me/stats');
       final data = response['data'] as Map<String, dynamic>? ?? {};
 
       final joined = (data['joinedDriveIds'] as List<dynamic>? ?? [])
@@ -250,7 +250,7 @@ class _DonationScreenState extends State<DonationScreen>
   void _onJoinSuccess(DonationDriveInfo drive) async {
     try {
       await _apiClient.post(
-        '/api/v1/donation-drives/${drive.id}/join',
+        '/donation-drives/${drive.id}/join',
         const <String, dynamic>{},
       );
     } catch (e) {
@@ -280,7 +280,7 @@ class _DonationScreenState extends State<DonationScreen>
 
     try {
       await _apiClient.patch(
-        '/api/v1/donation-drives/${drive.id}/cancel-participation',
+        '/donation-drives/${drive.id}/cancel-participation',
         const <String, dynamic>{},
       );
     } catch (e) {

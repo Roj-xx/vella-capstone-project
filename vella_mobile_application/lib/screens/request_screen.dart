@@ -81,7 +81,7 @@ class _RequestScreenState extends State<RequestScreen>
 
   Future<void> _loadRequests() async {
     try {
-      final response = await _apiClient.get('/api/v1/blood-requests');
+      final response = await _apiClient.get('/blood-requests');
 
       final List<dynamic> items = response['data'] as List<dynamic>? ?? [];
 
@@ -116,7 +116,7 @@ class _RequestScreenState extends State<RequestScreen>
     try {
       if (!await AuthService.isSignedIn()) return;
 
-      final response = await _apiClient.get('/api/v1/users/me/stats');
+      final response = await _apiClient.get('/users/me/stats');
       final data = response['data'] as Map<String, dynamic>? ?? {};
 
       final joined = (data['joinedRequestIds'] as List<dynamic>? ?? [])
@@ -1550,7 +1550,7 @@ class _RequestScreenState extends State<RequestScreen>
   Future<void> _respondToRequest(BloodRequestModel request) async {
     try {
       await _apiClient.post(
-        '/api/v1/blood-requests/${request.id}/join',
+        '/blood-requests/${request.id}/join',
         const <String, dynamic>{},
       );
     } catch (e) {
@@ -1574,7 +1574,7 @@ class _RequestScreenState extends State<RequestScreen>
   void _cancelResponse(BloodRequestModel request) async {
     try {
       await _apiClient.patch(
-        '/api/v1/blood-requests/${request.id}/cancel-participation',
+        '/blood-requests/${request.id}/cancel-participation',
         const <String, dynamic>{},
       );
     } catch (e) {

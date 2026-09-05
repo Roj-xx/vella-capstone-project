@@ -185,19 +185,19 @@ class RegistrationService {
   static Future<Map<String, dynamic>> createUserProfile(
     Map<String, dynamic> payload,
   ) async {
-    final response = await ApiClient().post('/api/v1/users/profile', payload);
+    final response = await ApiClient().post('/users/profile', payload);
     return Map<String, dynamic>.from(response['data'] ?? response);
   }
 
   static Future<Map<String, dynamic>> submitDonorProfile(
     Map<String, dynamic> payload,
   ) async {
-    final response = await ApiClient().post('/api/v1/donors', payload);
+    final response = await ApiClient().post('/donors', payload);
     return Map<String, dynamic>.from(response['data'] ?? response);
   }
 
   static Future<Map<String, dynamic>> getDonorProfile() async {
-    final response = await ApiClient().get('/api/v1/donors/profile');
+    final response = await ApiClient().get('/donors/profile');
     return Map<String, dynamic>.from(response['data'] ?? response);
   }
 
@@ -217,7 +217,7 @@ class RegistrationService {
   static Future<Map<String, dynamic>> updateUserProfile(
     Map<String, dynamic> payload,
   ) async {
-    final response = await ApiClient().put('/api/v1/users/profile', payload);
+    final response = await ApiClient().put('/users/profile', payload);
     return Map<String, dynamic>.from(response['data'] ?? response);
   }
 
@@ -225,7 +225,7 @@ class RegistrationService {
   /// may profile na). Ginagamit para ma-iwasang ma-overwrite ang isang
   /// umiiral nang verified account ng data mula sa registration flow.
   static Future<String?> getUserDonorStatus() async {
-    final response = await ApiClient().get('/api/v1/users/profile');
+    final response = await ApiClient().get('/users/profile');
     final data = Map<String, dynamic>.from(response['data'] ?? response);
     return data['donorStatus'] as String?;
   }
@@ -233,7 +233,7 @@ class RegistrationService {
   static Future<Map<String, dynamic>> updateDonorProfile(
     Map<String, dynamic> payload,
   ) async {
-    final response = await ApiClient().put('/api/v1/donors/profile', payload);
+    final response = await ApiClient().put('/donors/profile', payload);
     return Map<String, dynamic>.from(response['data'] ?? response);
   }
 
@@ -277,7 +277,8 @@ class RegistrationService {
   // direktang gumagamit tayo ng http sa halip na ApiClient (na nangangailangan
   // ng naka-log-in na user).
 
-  static const String _publicBaseUrl = 'http://localhost:5000';
+  static const String _publicBaseUrl =
+    'https://vella-capstone-project.onrender.com';
 
   /// Sinusuri kung may umiiral nang account na may parehong email. Tinatawag
   /// ito sa unang hakbang pa lang ng registration para maagang ma-block ang

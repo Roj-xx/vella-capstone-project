@@ -45,7 +45,7 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
   Future<void> _loadDuplicateEmail() async {
     try {
       final uri = Uri.parse(
-        'http://localhost:5000/api/v1/migrate/duplicate-email'
+        'https://vella-capstone-project.onrender.com/api/v1/migrate/duplicate-email'
         '?mobileNumber=${Uri.encodeQueryComponent(widget.info.mobileNumber)}'
         '&dateOfBirth=${Uri.encodeQueryComponent(widget.info.dateOfBirth)}'
         '&firstName=${Uri.encodeQueryComponent(widget.info.firstName)}'

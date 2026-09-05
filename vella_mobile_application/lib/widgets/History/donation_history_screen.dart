@@ -379,7 +379,7 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
     try {
       if (await AuthService.isSignedIn()) {
         final response = await _apiClient
-            .get('/api/v1/users/me/donation-history');
+            .get('/users/me/donation-history');
         final items = response['data'] as List<dynamic>? ?? [];
         loaded = _groupsFromApiRecords(items);
         totalDonations = loaded.fold<int>(0, (sum, g) => sum + g.entries.length);

@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 class ApiClient {
-  static const String baseUrl = 'http://localhost:5000';
+  static const String baseUrl = 'https://vella-capstone-project.onrender.com/api/v1';
 
   Future<Map<String, String>> _headers() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -150,7 +150,9 @@ class ApiClient {
     }
 
     throw Exception(
-      (data is Map && data['message'] is String && (data['message'] as String).isNotEmpty)
+      (data is Map &&
+              data['message'] is String &&
+              (data['message'] as String).isNotEmpty)
           ? data['message']
           : 'Request failed with status ${response.statusCode}',
     );

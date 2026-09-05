@@ -454,7 +454,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
     try {
       final result = await ApiClient().putMultipart(
-        '/api/v1/users/profile/image',
+        '/users/profile/image',
         field: 'image',
         filename: picked.name.isNotEmpty ? picked.name : 'profile.jpg',
         bytes: bytes,

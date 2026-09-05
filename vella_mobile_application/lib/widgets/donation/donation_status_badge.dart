@@ -26,8 +26,8 @@ class DonationStatusBadge extends StatelessWidget {
         );
       case DriveState.joined:
         return const _BadgeStyle(
-          dotColor: Color(0xFF11FF00),
-          label: 'On-going',
+          dotColor: Color(0xFF00D9FF),
+          label: 'Upcoming',
         );
       case DriveState.completed:
         return const _BadgeStyle(

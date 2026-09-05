@@ -242,7 +242,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Future<bool> _isEmailRegistered(String email) async {
     try {
       final uri = Uri.parse(
-        'http://localhost:5000/api/v1/auth/email-exists?email=${Uri.encodeQueryComponent(email)}',
+        'https://vella-capstone-project.onrender.com/api/v1/auth/email-exists?email=${Uri.encodeQueryComponent(email)}',
       );
       final response = await http.get(uri);
       final data = jsonDecode(response.body);

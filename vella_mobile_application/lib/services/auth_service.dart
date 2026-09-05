@@ -70,7 +70,7 @@ class AuthService {
   ///   - `bloodType`/`donorType`/`lastDonationDate` galing sa donor doc
   ///   - `isVerified` kung verified ang donor
   static Future<void> restoreSession() async {
-    final response = await ApiClient().get('/api/v1/users/profile');
+    final response = await ApiClient().get('/users/profile');
     final data = Map<String, dynamic>.from(response['data'] ?? response);
     final profile = Map<String, dynamic>.from(
       data['profile'] as Map? ?? const <String, dynamic>{},
@@ -78,7 +78,7 @@ class AuthService {
 
     Map<String, dynamic> donor = const <String, dynamic>{};
     try {
-      final donorResponse = await ApiClient().get('/api/v1/donors/profile');
+      final donorResponse = await ApiClient().get('/donors/profile');
       donor = Map<String, dynamic>.from(
         donorResponse['data'] ?? donorResponse,
       );
@@ -90,7 +90,7 @@ class AuthService {
     // deferred), galing sa stats endpoint — para sa profile summary.
     int totalDonations = 0;
     try {
-      final statsResponse = await ApiClient().get('/api/v1/users/me/stats');
+      final statsResponse = await ApiClient().get('/users/me/stats');
       final stats = Map<String, dynamic>.from(
         statsResponse['data'] ?? statsResponse,
       );
