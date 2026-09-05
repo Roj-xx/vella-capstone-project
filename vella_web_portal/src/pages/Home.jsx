@@ -215,7 +215,17 @@ function Hero() {
         <div className="hero-copy">
           <h1 className="hero-title">Saving Lives,<br /><span className="hero-title-line">is Just a <span className="hero-accent">Heartbeat</span> <span className="hero-tail">Away.</span></span></h1>
           <p className="hero-description">VELLA helps connect people to life-saving blood donation opportunities while ensuring efficient management and coordination.</p>
-          <div className="hero-download"><button className="download-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.35 7.45 7.3 5.67a.45.45 0 0 1 .78-.45l1.1 1.86a5.04 5.04 0 0 1 5.64 0l1.1-1.86a.45.45 0 1 1 .78.45l-1.05 1.78A4.75 4.75 0 0 1 17 10H7a4.75 4.75 0 0 1 1.35-2.55ZM7 10.7h10v6.15A2.15 2.15 0 0 1 14.85 19h-5.7A2.15 2.15 0 0 1 7 16.85V10.7Z" /><rect x="4.7" y="10.7" width="1.55" height="5.7" rx=".775" /><rect x="17.75" y="10.7" width="1.55" height="5.7" rx=".775" /><rect x="8.1" y="17.7" width="1.65" height="3.1" rx=".825" /><rect x="14.25" y="17.7" width="1.65" height="3.1" rx=".825" /><circle cx="9.7" cy="8.8" r=".55" fill="#c7190c" /><circle cx="14.3" cy="8.8" r=".55" fill="#c7190c" /></svg>Download APK</button><p>Android App <span>•</span> Free Download</p></div>
+          <div className="hero-download">
+            <a
+              className="download-button"
+              href="https://github.com/Roj-xx/vella-capstone-project/releases/download/v1.0.0/app-release.apk"
+              download
+            >
+              Download APK
+            </a>
+
+            <p>Android App <span>•</span> Free Download</p>
+          </div>
         </div>
         <div className="phone-stage" aria-hidden="true"><div className="phone-stage-glow" /><div className="phone phone-back"><img src={phoneBack} alt="" /></div><div className="phone phone-front"><img src={phoneFront} alt="" /></div></div>
       </div>
