@@ -143,7 +143,7 @@ export const notificationStore = {
     }
 
     try {
-      const response = await api.get("/api/v1/notifications?limit=50");
+      const response = await api.get("/notifications?limit=50");
       const data = response.data?.data;
       items = (data?.items ?? []).map(normalizeNotification);
       unreadCount = Number(data?.unreadCount ?? 0);
@@ -162,7 +162,7 @@ export const notificationStore = {
     notifyListeners();
 
     try {
-      await api.patch(`/api/v1/notifications/${id}/read`);
+      await api.patch(`/notifications/${id}/read`);
     } catch {
       notificationStore.refresh();
     }
@@ -174,7 +174,7 @@ export const notificationStore = {
     notifyListeners();
 
     try {
-      await api.post("/api/v1/notifications/read-all");
+      await api.post("/notifications/read-all");
     } catch {
       notificationStore.refresh();
     }
@@ -183,7 +183,7 @@ export const notificationStore = {
   async registerDeviceToken(token) {
     if (!auth.currentUser) return;
     try {
-      await api.put("/api/v1/notifications/token", { token });
+      await api.put("/notifications/token", { token });
     } catch {
       // Best-effort lang.
     }
