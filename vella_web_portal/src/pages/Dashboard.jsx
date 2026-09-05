@@ -24,8 +24,8 @@ import api from "../services/api";
 // --- CREATE BLOOD REQUEST MODAL + TOASTS ---
 import CreateBloodRequestModal from "../components/modals/RequestBlood/CreateBloodRequest";
 import ToastContainer from "../components/toast/ToastContainer";
-import NotificationBell from "../components/modals/Dashboard/NotificationBell";
-import ProfileMenu from "../components/modals/Dashboard/ProfileMenu";
+import NotificationBell from "../components/modals/DashBoard/NotificationBell";
+import ProfileMenu from "../components/modals/DashBoard/ProfileMenu";
 
 const RED_GRADIENT = "linear-gradient(135deg, #FF233D 0%, #CB001D 47%, #750000 100%)";
 
