@@ -1,0 +1,233 @@
+const { db, FieldValue } = require("../config/firebase");
+
+const { DRIVE_STATUS } = require("../constants/enums");
+
+const createDonationDrive = async (adminUid, driveData) => {
+    const driveRef = db.collection("donationDrives").doc();
+
+    await driveRef.set({
+        title: driveData.title,
+        bannerImage: driveData.bannerImage || "",
+        description: driveData.description || "",
+
+        municipality: driveData.municipality,
+        venue: driveData.venue,
+
+        driveDate: driveData.driveDate,
+
+        startTime: driveData.startTime,
+        endTime: driveData.endTime,
+
+        targetDonors: driveData.targetDonors,
+
+        registeredCount: 0,
+        attendanceCount: 0,
+        successfulDonationCount: 0,
+
+        status: DRIVE_STATUS.UPCOMING,
+
+        createdBy: adminUid,
+
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const createdDrive = await driveRef.get();
+
+    return {
+        driveId: createdDrive.id,
+        ...createdDrive.data(),
+    };
+};
+
+const getDonationDrives = async (status) => {
+    let query = db.collection("donationDrives");
+
+    if (status) {
+        query = query.where("status", "==", status);
+    }
+
+    const snapshot = await query
+        .orderBy("driveDate", "asc")
+        .get();
+
+    return snapshot.docs.map((doc) => ({
+        driveId: doc.id,
+        ...doc.data(),
+    }));
+};
+
+const getDonationDrive = async (driveId) => {
+    const driveDoc = await db
+        .collection("donationDrives")
+        .doc(driveId)
+        .get();
+
+    if (!driveDoc.exists) {
+        throw new Error("Donation drive not found.");
+    }
+
+    return {
+        driveId: driveDoc.id,
+        ...driveDoc.data(),
+    };
+};
+
+const updateDonationDrive = async (
+    driveId,
+    driveData
+) => {
+    const driveRef = db
+        .collection("donationDrives")
+        .doc(driveId);
+
+    const driveDoc = await driveRef.get();
+
+    if (!driveDoc.exists) {
+        throw new Error("Donation drive not found.");
+    }
+
+    const currentDrive = driveDoc.data();
+
+    const updatedDrive = {
+        ...currentDrive,
+    };
+
+    const allowedFields = [
+        "title",
+        "bannerImage",
+        "description",
+        "municipality",
+        "venue",
+        "driveDate",
+        "startTime",
+        "endTime",
+        "targetDonors",
+    ];
+
+    allowedFields.forEach((field) => {
+        if (driveData[field] !== undefined) {
+            updatedDrive[field] = driveData[field];
+        }
+    });
+
+    updatedDrive.updatedAt =
+        FieldValue.serverTimestamp();
+
+    await driveRef.update(updatedDrive);
+
+    const updatedDoc = await driveRef.get();
+
+    return {
+        driveId: updatedDoc.id,
+        ...updatedDoc.data(),
+    };
+};
+
+const updateDriveStatus = async (
+    driveId,
+    status
+) => {
+    const driveRef = db
+        .collection("donationDrives")
+        .doc(driveId);
+
+    const driveDoc = await driveRef.get();
+
+    if (!driveDoc.exists) {
+        throw new Error("Donation drive not found.");
+    }
+
+    await driveRef.update({
+        status,
+        updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    const updatedDoc = await driveRef.get();
+
+    return {
+        driveId: updatedDoc.id,
+        ...updatedDoc.data(),
+    };
+};
+
+const startDonationDrive = async (driveId) =>
+    updateDriveStatus(
+        driveId,
+        DRIVE_STATUS.ONGOING
+    );
+
+const completeDonationDrive = async (
+    driveId
+) =>
+    updateDriveStatus(
+        driveId,
+        DRIVE_STATUS.COMPLETED
+    );
+
+const postponeDonationDrive = async (
+    driveId,
+    driveData
+) => {
+    const driveRef = db
+        .collection("donationDrives")
+        .doc(driveId);
+
+    const driveDoc = await driveRef.get();
+
+    if (!driveDoc.exists) {
+        throw new Error("Donation drive not found.");
+    }
+
+    const updatedDrive = {
+        status: "rescheduled",
+        updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (driveData.driveDate !== undefined) {
+        updatedDrive.driveDate = driveData.driveDate;
+    }
+
+    if (driveData.startTime !== undefined) {
+        updatedDrive.startTime = driveData.startTime;
+    }
+
+    if (driveData.endTime !== undefined) {
+        updatedDrive.endTime = driveData.endTime;
+    }
+
+    await driveRef.update(updatedDrive);
+
+    const updatedDoc = await driveRef.get();
+
+    return {
+        driveId: updatedDoc.id,
+        ...updatedDoc.data(),
+    };
+};
+
+const cancelDonationDrive = async (
+    driveId
+) =>
+    updateDriveStatus(
+        driveId,
+        DRIVE_STATUS.CANCELLED
+    );
+
+const scheduleDonationDrive = async (driveId) =>
+    updateDriveStatus(
+        driveId,
+        DRIVE_STATUS.UPCOMING
+    );
+
+module.exports = {
+    createDonationDrive,
+    getDonationDrives,
+    getDonationDrive,
+    updateDonationDrive,
+    startDonationDrive,
+    completeDonationDrive,
+    postponeDonationDrive,
+    cancelDonationDrive,
+    scheduleDonationDrive,
+};

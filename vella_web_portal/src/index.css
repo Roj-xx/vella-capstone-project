@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* 1. Register your local Google Sans font files */
+/* Using the GoogleSans_17pt-* files: the plain GoogleSans-Regular.ttf and
+   GoogleSans-Bold.ttf in this project are 0-byte empty files, and the old
+   src path pointed at a "GoogleSans/" subfolder that doesn't exist. The
+   _17pt set is the only complete, valid weight family in assets/fonts. */
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 400; /* Regular */
+  src: url('./assets/fonts/GoogleSans_17pt-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 500; /* Medium */
+  src: url('./assets/fonts/GoogleSans_17pt-Medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 600; /* SemiBold */
+  src: url('./assets/fonts/GoogleSans_17pt-SemiBold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 700; /* Bold */
+  src: url('./assets/fonts/GoogleSans_17pt-Bold.ttf') format('truetype');
+}
+
+/* 2. Configure Tailwind v4 Theme to use it */
+@theme {
+  --font-sans: "Google Sans", sans-serif;
+}

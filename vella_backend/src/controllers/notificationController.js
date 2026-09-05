@@ -1,0 +1,119 @@
+const {
+    getNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+    setDeviceToken,
+} = require("../services/notificationService");
+
+const {
+    successResponse,
+    errorResponse,
+} = require("../helpers/response");
+
+const handleError = (res, error) => {
+    const statusCode = Number.isInteger(error.statusCode)
+        ? error.statusCode
+        : 400;
+
+    return errorResponse(res, statusCode, error.message);
+};
+
+const getNotificationsHandler = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        const limit = Number.parseInt(req.query.limit, 10);
+
+        const result = await getNotifications(uid, {
+            limit:
+                Number.isNaN(limit) || limit <= 0
+                    ? 50
+                    : Math.min(limit, 100),
+            before: req.query.before,
+        });
+
+        return successResponse(
+            res,
+            200,
+            "Notifications retrieved successfully.",
+            result
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+const markReadHandler = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        await markNotificationRead(uid, req.params.id);
+
+        return successResponse(
+            res,
+            200,
+            "Notification marked as read."
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+const markAllReadHandler = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        await markAllNotificationsRead(uid);
+
+        return successResponse(
+            res,
+            200,
+            "All notifications marked as read."
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+const setTokenHandler = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        await setDeviceToken(uid, req.body.token, {
+            remove: Boolean(req.body.remove),
+        });
+
+        return successResponse(
+            res,
+            200,
+            "Notifications token updated successfully."
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+const deleteNotificationHandler = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        await deleteNotification(uid, req.params.id);
+
+        return successResponse(
+            res,
+            200,
+            "Notification deleted successfully."
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
+module.exports = {
+    getNotificationsHandler,
+    markReadHandler,
+    markAllReadHandler,
+    deleteNotificationHandler,
+    setTokenHandler,
+};

@@ -1,0 +1,505 @@
+const https = require("https");
+
+const {
+    admin,
+    db,
+    FieldValue,
+} = require("../config/firebase");
+
+const {
+    REGISTRATION_TYPES,
+} = require("../constants/enums");
+
+const { buildFullName } = require("../helpers/nameHelpers");
+
+// Na-normalize ang mobile number para saktong tugma sa kung paano ito
+// iniimbak sa profile (tingnan ang RegistrationService.normalizeMobileNumber).
+const normalizeMobileNumber = (raw) => {
+    const digits = String(raw || "").replace(/\D/g, "");
+
+    if (digits.startsWith("63") && digits.length === 12) {
+        return "0" + digits.substring(2);
+    }
+
+    if (digits.startsWith("0") && digits.length === 11) {
+        return digits;
+    }
+
+    if (digits.length === 10 && digits.startsWith("9")) {
+        return "0" + digits;
+    }
+
+    return digits;
+};
+
+// Normalize ang dateOfBirth para saktong tugma sa nakaimbak na format.
+const normalizeDateOfBirth = (raw) => {
+    const value = String(raw || "").trim();
+    if (!value) return "";
+
+    // Para na sa "YYYY-MM-DD" o "YYYY/MM/DD" na format, ibalik ang sans-serif ika.
+    const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(value);
+    if (iso) {
+        return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+    }
+
+    // Para sa "MM/DD/YYYY" (format na ginagamit ng mobile form) — i-convert sa ISO.
+    const mdy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+    if (mdy) {
+        return `${mdy[3]}-${mdy[1].padStart(2, "0")}-${mdy[2].padStart(2, "0")}`;
+    }
+
+    return value;
+};
+
+// Na-verify ang raw Google OAuth ID token (nilagdaan ng Google) gamit ang
+// tokeninfo endpoint. Ibinabalik ang verified payload (email, sub, email_verified)
+// o nag-throw kung invalid/expired/hindi-verified.
+const verifyGoogleIdToken = (googleIdToken) => {
+    return new Promise((resolve, reject) => {
+        const body = `id_token=${encodeURIComponent(googleIdToken)}`;
+
+        const request = https.request(
+            {
+                hostname: "oauth2.googleapis.com",
+                path: "/tokeninfo",
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Content-Length": Buffer.byteLength(body),
+                },
+            },
+            (response) => {
+                let raw = "";
+                response.on("data", (chunk) => (raw += chunk));
+                response.on("end", () => {
+                    try {
+                        const payload = JSON.parse(raw);
+
+                        if (
+                            !payload ||
+                            payload.error_description ||
+                            Math.floor(Date.now() / 1000) > payload.exp
+                        ) {
+                            reject(
+                                new Error("Invalid or expired Google credential.")
+                            );
+                            return;
+                        }
+
+                        if (
+                            payload.email_verified !== true &&
+                            payload.email_verified !== "true"
+                        ) {
+                            reject(
+                                new Error(
+                                    "Google account email is not verified."
+                                )
+                            );
+                            return;
+                        }
+
+                        resolve(payload);
+                    } catch (_) {
+                        reject(
+                            new Error("Unable to verify Google credential.")
+                        );
+                    }
+                });
+            }
+        );
+
+        request.on("error", () =>
+            reject(new Error("Unable to verify Google credential."))
+        );
+        request.write(body);
+        request.end();
+    });
+};
+
+// Hinahanap ang isang umiiral nang account (MANUAL o APP) na tumutugma
+// sa firstName+lastName+middleName + mobileNumber + dateOfBirth — parehong
+// susi ng dedup sa donorApplicationService. Hindi kasama ang mga na-migrate
+// nang account (MIGRATED) dahil may gumaganang login na ang mga iyon.
+//
+// Tandaan: hindi lahat ng account (lalo na ang APP) ay nag-iimbak ng
+// profile.fullName sa dokumento — kaya hindi tayo nag-query sa field na iyon.
+// Sa halip, mag-query sa selective na mobileNumber + dateOfBirth, at
+// kumpirmahin ang pangalan sa pamamagitan ng pagbuong ulit ng buildFullName
+// (kaparehong pattern ng createManualDonor).
+const findManualCandidate = async ({
+    firstName,
+    lastName,
+    middleName,
+    mobileNumber,
+    dateOfBirth,
+}) => {
+    const nameKey = buildFullName({ firstName, lastName, middleName });
+    const mobileKey = normalizeMobileNumber(mobileNumber);
+    const dobKey = normalizeDateOfBirth(dateOfBirth);
+
+    if (!nameKey || !mobileKey || !dobKey) {
+        return null;
+    }
+
+    const snapshot = await db
+        .collection("users")
+        .where("profile.mobileNumber", "==", mobileKey)
+        .where("profile.dateOfBirth", "==", dobKey)
+        .limit(10)
+        .get();
+
+    if (snapshot.empty) {
+        return null;
+    }
+
+    // Kumpirmahin na tumutugma ang pangalan ng kandidato.
+    const doc = snapshot.docs.find((candidateDoc) => {
+        const profile = candidateDoc.data().profile || {};
+        return (
+            buildFullName({
+                firstName: profile.firstName,
+                lastName: profile.lastName,
+                middleName: profile.middleName,
+            }) === nameKey
+        );
+    });
+
+    if (!doc) {
+        return null;
+    }
+
+    const user = doc.data();
+
+    // Hindi ma-migrate ang account na na-migrate na (may auth user na).
+    if (user.registrationType === REGISTRATION_TYPES.MIGRATED) {
+        return null;
+    }
+
+    // Tanggapin ang tugma para sa MANUAL (pwedeng i-link) at APP (uulat na
+    // duplicate ito). Anumang ibang tipo, hindi ma-tutugma.
+    if (
+        user.registrationType !== REGISTRATION_TYPES.MANUAL &&
+        user.registrationType !== REGISTRATION_TYPES.APP
+    ) {
+        return null;
+    }
+
+    return {
+        uid: doc.id,
+        ...user,
+    };
+};
+
+// Pinapadala ang basic display info ng candidate para sa record-found screen.
+const buildCandidateInfo = (user) => {
+    const profile = user.profile || {};
+
+    const address = [
+        profile.barangay,
+        profile.municipality,
+        profile.province,
+    ].filter((part) => part).join(", ");
+
+    return {
+        uid: user.uid,
+        registrationType: user.registrationType || "",
+        firstName: profile.firstName || "",
+        lastName: profile.lastName || "",
+        middleName: profile.middleName || "",
+        fullName:
+            profile.fullName ||
+            buildFullName(profile) ||
+            "",
+        dateOfBirth: profile.dateOfBirth || "",
+        gender: profile.gender || "",
+        mobileNumber: profile.mobileNumber || "",
+        address,
+    };
+};
+
+// Ikinokonekta ang email + password ng registrant sa natuklasang manual
+// account. Gumagawa ng Firebase Auth user na may CHOSEN UID na katumbas ng
+// umiiral nang ML-... doc ID — kaya walang kailangang i-rewrite na dokumento
+// (donationRecords, drive/request participants, admin joins, atbp.).
+const linkManualAccount = async ({
+    email,
+    password,
+    firstName,
+    lastName,
+    middleName,
+    mobileNumber,
+    dateOfBirth,
+}) => {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!normalizedEmail) {
+        throw new Error("Email is required.");
+    }
+
+    if (!password) {
+        throw new Error("Password is required.");
+    }
+
+    const candidate = await findManualCandidate({
+        firstName,
+        lastName,
+        middleName,
+        mobileNumber,
+        dateOfBirth,
+    });
+
+    if (!candidate) {
+        throw new Error("No matching manual account found.");
+    }
+
+    const uid = candidate.uid;
+
+    // Tanging ang MANUAL (walang credential) na account ang pwede i-link at
+    // patunayan ng Firebase Auth user. Ang APP account ay may umiiral nang
+    // login — ituring na duplicate at mag-log in sa halip.
+    if (candidate.registrationType !== REGISTRATION_TYPES.MANUAL) {
+        throw new Error(
+            "An account already exists for this mobile number. Please log in instead."
+        );
+    }
+
+    // Kung may Auth user na sa UID na ito, na-migrate na ito dati.
+    let authUser = null;
+    try {
+        authUser = await admin.auth().getUser(uid);
+    } catch (_) {
+        authUser = null;
+    }
+
+    if (authUser) {
+        // Nag-log in na lang ang donor gamit ang dating credential.
+        throw new Error(
+            "This account has already been migrated. Please log in instead."
+        );
+    }
+
+    await admin.auth().createUser({
+        uid,
+        email: normalizedEmail,
+        password,
+        emailVerified: false,
+    });
+
+    await db
+        .collection("users")
+        .doc(uid)
+        .update({
+            email: normalizedEmail,
+            registrationType: REGISTRATION_TYPES.MIGRATED,
+            lastLogin: FieldValue.serverTimestamp(),
+            migratedAt: FieldValue.serverTimestamp(),
+        });
+
+    const migratedUserDoc = await db
+        .collection("users")
+        .doc(uid)
+        .get();
+
+    return {
+        uid,
+        ...migratedUserDoc.data(),
+    };
+};
+
+// Ikinokonekta ang isang Google-signed-in registrant sa natuklasang MANUAL
+// account. Hindi makokontrol ng Google auth ang uid, kaya:
+//   1. I-verify ang Firebase ID token ng pansamantalang Google (googleUid).
+//   2. Hanapin ang MANUAL candidate (PII match — kaparehong flow ng email).
+//   3. I-delete ang googleUid auth user (para hindi mag-collide ang email
+//      sa bagong account) at gumawa ng auth user na may uid = ML-... + email.
+//   4. Mag-mint ng custom token para sa ML-... para mai-link ng client ang
+//      Google provider dito. Napananatili nito ang donation history.
+const linkGoogleAccount = async ({
+    firebaseToken,
+    firstName,
+    lastName,
+    middleName,
+    mobileNumber,
+    dateOfBirth,
+}) => {
+    if (!firebaseToken) {
+        throw new Error("Authentication token is required.");
+    }
+
+    const decoded = await admin.auth().verifyIdToken(firebaseToken);
+
+    const providerId =
+        decoded.firebase?.sign_in_provider || "";
+
+    if (providerId !== "google.com") {
+        throw new Error("Google sign-in is required for this flow.");
+    }
+
+    const googleUid = decoded.uid;
+    const email = String(decoded.email || "").trim().toLowerCase();
+
+    if (!email) {
+        throw new Error(
+            "A verified Google account with an email is required."
+        );
+    }
+
+    const candidate = await findManualCandidate({
+        firstName,
+        lastName,
+        middleName,
+        mobileNumber,
+        dateOfBirth,
+    });
+
+    if (!candidate) {
+        throw new Error("No matching manual account found.");
+    }
+
+    if (candidate.registrationType !== REGISTRATION_TYPES.MANUAL) {
+        throw new Error(
+            "An account already exists for this mobile number. Please log in instead."
+        );
+    }
+
+    const uid = candidate.uid;
+
+    let existingAuthUser = null;
+    try {
+        existingAuthUser = await admin.auth().getUser(uid);
+    } catch (_) {
+        existingAuthUser = null;
+    }
+
+    if (existingAuthUser) {
+        throw new Error(
+            "This account has already been migrated. Please log in instead."
+        );
+    }
+
+    // Alisin ang pansamantalang Google user para magamit ang email sa bagong
+    // auth user na may uid = ML-... (email uniqueness ng Firebase).
+    try {
+        await admin.auth().deleteUser(googleUid);
+    } catch (_) {
+        // Kung hindi na ma-delete (nawala na), tuloy pa rin ang flow.
+    }
+
+    await admin.auth().createUser({
+        uid,
+        email,
+        emailVerified: true,
+    });
+
+    await db
+        .collection("users")
+        .doc(uid)
+        .update({
+            email,
+            registrationType: REGISTRATION_TYPES.MIGRATED,
+            lastLogin: FieldValue.serverTimestamp(),
+            migratedAt: FieldValue.serverTimestamp(),
+        });
+
+    const customToken = await admin.auth().createCustomToken(uid);
+
+    return {
+        uid,
+        customToken,
+    };
+};
+
+// Para sa LOGIN: kapag ang Google email ay kabilang na sa isang umiiral nang
+// email+password account (MIGRATED o APP), i-konekta ito nang seamless. Server-side
+// munang nai-verify ang pagmamay-ari ng Google account (tokeninfo) bago mag-mint
+// ng custom token para sa target account. Pagkatapos ay ine-link na ng client
+// ang Google provider dito.
+const linkGoogleLogin = async ({ googleIdToken, email }) => {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!googleIdToken) {
+        throw new Error("Google ID token is required.");
+    }
+
+    if (!normalizedEmail) {
+        throw new Error("Email is required.");
+    }
+
+    const payload = await verifyGoogleIdToken(googleIdToken);
+
+    const tokenEmail = String(payload.email || "").trim().toLowerCase();
+
+    if (!tokenEmail || tokenEmail !== normalizedEmail) {
+        throw new Error("Google account email does not match.");
+    }
+
+    let targetUser = null;
+    try {
+        targetUser = await admin.auth().getUserByEmail(normalizedEmail);
+    } catch (_) {
+        targetUser = null;
+    }
+
+    if (!targetUser) {
+        throw new Error("No account found with this email.");
+    }
+
+    const providerIds = (targetUser.providerData || []).map(
+        (provider) => provider.providerId
+    );
+
+    if (providerIds.includes("google.com")) {
+        throw new Error("This account is already linked to Google.");
+    }
+
+    const customToken = await admin.auth().createCustomToken(targetUser.uid);
+
+    return {
+        uid: targetUser.uid,
+        customToken,
+    };
+};
+
+// Ibinabalik ang email ng umiiral nang APP (duplicate) account na tumutugma
+// sa impormasyon ng registrant. Ginagamit ito sa DonorRecordDuplicateScreen
+// upang maipakita kung aling email ang naka-link na sa account na iyon.
+const getDuplicateEmail = async ({
+    firstName,
+    lastName,
+    middleName,
+    mobileNumber,
+    dateOfBirth,
+}) => {
+    const candidate = await findManualCandidate({
+        firstName,
+        lastName,
+        middleName,
+        mobileNumber,
+        dateOfBirth,
+    });
+
+    if (!candidate) {
+        return null;
+    }
+
+    // Tanging ang email ng umiiral nang APP account (duplicate) ang ipapakita.
+    if (candidate.registrationType !== REGISTRATION_TYPES.APP) {
+        return null;
+    }
+
+    const email = candidate.email || "";
+    return email ? { email } : null;
+};
+
+module.exports = {
+    findManualCandidate,
+    buildCandidateInfo,
+    linkManualAccount,
+    linkGoogleAccount,
+    linkGoogleLogin,
+    getDuplicateEmail,
+    normalizeMobileNumber,
+    normalizeDateOfBirth,
+    buildFullName,
+};

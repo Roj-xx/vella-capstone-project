@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "509480913302",
+    "project_id": "vella-database",
+    "storage_bucket": "vella-database.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:509480913302:android:8641c0083d6f76e4a075b7",
+        "android_client_info": {
+          "package_name": "com.example.vella_mobileapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC836qqlAf9xvs9KII9XyCHYz_YDxgiHDE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,39 @@
+const cloudinary = require("../config/cloudinary");
+const streamifier = require("streamifier");
+
+const uploadImage = (
+    fileBuffer,
+    folder,
+    publicId
+) => {
+    return new Promise((resolve, reject) => {
+        const stream =
+            cloudinary.uploader.upload_stream(
+                {
+                    folder,
+                    public_id: publicId,
+
+                    overwrite: true,
+
+                    invalidate: true,
+
+                    resource_type: "image",
+                },
+                (error, result) => {
+                    if (error) {
+                        return reject(error);
+                    }
+
+                    resolve(result);
+                }
+            );
+
+        streamifier
+            .createReadStream(fileBuffer)
+            .pipe(stream);
+    });
+};
+
+module.exports = {
+    uploadImage,
+};

@@ -1,0 +1,120 @@
+# ==========================================
+# VELLA - Git Ignore
+# ==========================================
+
+# -------------------------
+# Environment / Secrets
+# -------------------------
+.env
+.env.*
+!.env.example
+
+# -------------------------
+# Node.js
+# -------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+build/
+.next/
+.nuxt/
+out/
+.vercel/
+
+# -------------------------
+# Python
+# -------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+
+.venv/
+venv/
+env/
+ENV/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+*.egg-info/
+.eggs/
+
+# -------------------------
+# Android / Gradle
+# -------------------------
+.gradle/
+.idea/
+local.properties
+
+*.iml
+
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# APK / AAB files
+*.apk
+*.aab
+
+# -------------------------
+# Flutter (if applicable)
+# -------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# Flutter build
+.flutter/
+pubspec.lock
+
+# -------------------------
+# React Native (if applicable)
+# -------------------------
+.expo/
+.expo-shared/
+.metro-health-check*
+
+# -------------------------
+# General
+# -------------------------
+.DS_Store
+Thumbs.db
+
+*.log
+*.tmp
+*.temp
+
+# -------------------------
+# IDE / Editor
+# -------------------------
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# -------------------------
+# Testing / Coverage
+# -------------------------
+coverage/
+.nyc_output/
+
+# -------------------------
+# Database / Local files
+# -------------------------
+*.sqlite
+*.sqlite3
+*.db
+
+# -------------------------
+# OS / Temporary files
+# -------------------------
+*.swp
+*.swo
+*~
