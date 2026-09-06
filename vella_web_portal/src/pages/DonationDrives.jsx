@@ -741,7 +741,7 @@ export default function DonationDrives() {
 
   const filteredDrives = drives
     .filter((d) => activeStatusGroup.includes(d.status))
-    .filter((d) => d.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((d) => (d.title || "").toLowerCase().includes(searchQuery.toLowerCase()))
     .filter((d) => !selectedStatus || d.status === selectedStatus)
     .filter((d) => !selectedMunicipality || d.municipality === selectedMunicipality)
     .sort((a, b) => {
@@ -756,7 +756,7 @@ export default function DonationDrives() {
 
   const filteredRecords = drives
     .filter((r) => RECORD_STATUSES.includes(r.status))
-    .filter((r) => r.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((r) => (r.title || "").toLowerCase().includes(searchQuery.toLowerCase()))
     .filter((r) => !selectedStatus || r.status === selectedStatus)
     .filter((r) => !selectedMunicipality || r.municipality === selectedMunicipality)
     .filter((r) => !selectedYear || r.driveDate?.match(/\d{4}/)?.[0] === selectedYear);

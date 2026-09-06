@@ -18,7 +18,7 @@ import {
 } from "react-icons/fi";
 import { HiAdjustmentsHorizontal as HiAdjustments } from "react-icons/hi2";
 import { BiSortAlt2 } from "react-icons/bi";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
 import { downloadExport, titleCase, formatDate as exportFormatDate } from "../lib/exportUtils";
 
@@ -205,7 +205,22 @@ const DonationStatusCell = ({ donor, onStatusChange, onRequestNotCollected }) =>
 };
 
 // --- ACTIONS CELL ---
-const ActionsCell = ({ donor, activeTab, onMarkPresent, onMarkAbsent, onVerifyDonation, onDeferDonation, onEditVerification, onEditAttendance }) => {
+const ActionsCell = ({ donor, activeTab, onActionNeeded, onMarkPresent, onMarkAbsent, onVerifyDonation, onDeferDonation, onEditVerification, onEditAttendance }) => {
+  // Unverified donors (no verified donor profile yet) cannot be marked
+  // present/absent — admins must verify them first in Manage Donors.
+  if (!donor.isVerified) {
+    return (
+      <div className="flex items-center justify-end">
+        <button
+          onClick={onActionNeeded}
+          className="px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 text-xs font-bold whitespace-nowrap shadow-sm transition-colors cursor-pointer"
+          title="Verify this donor's profile in Manage Donors first"
+        >
+          Action Needed
+        </button>
+      </div>
+    );
+  }
   if (activeTab === "verification") {
     if (donor.donationStatus === "pending") {
       return (
@@ -522,6 +537,7 @@ const ExportProgressToast = ({ format, fileName, progress, onDismiss }) => {
 
 export default function ManageDrives() {
   const { driveId } = useParams();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState("attendance");
   const [searchQuery, setSearchQuery] = useState("");
@@ -578,7 +594,10 @@ export default function ManageDrives() {
 
         const [participantsRes, donorsRes] = await Promise.all([
           api.get(`/donation-drives/${driveId}/participants`),
-          api.get(`/donor-applications?status=verified`),
+          // Fetch ALL donor applications (not just verified) — unverified
+          // users who joined a drive have temporary/placeholder donor docs,
+          // so their profile + donorStatus must resolve too.
+          api.get(`/donor-applications`),
         ]);
 
         if (participantsRes.data?.success) {
@@ -605,7 +624,14 @@ export default function ManageDrives() {
 
               name:
                 profile.fullName ||
-                participant.donorId,
+                participant.donorId ||
+                "Unverified Donor",
+
+              isVerified:
+                (donorApp.donorStatus || "") === "verified",
+
+              donorStatus:
+                donorApp.donorStatus || "incomplete",
 
               avatar:
                 profile.profileImage ||
@@ -1199,7 +1225,7 @@ export default function ManageDrives() {
   const isSortActive = activeSort !== "newest";
 
   const filteredRoster = roster
-    .filter((d) => d.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((d) => (d.name || "").toLowerCase().includes(searchQuery.toLowerCase()))
     .filter((d) => activeTab !== "attendance" || !selectedStatus || d.status === selectedStatus)
     .filter(
       (d) =>
@@ -1227,10 +1253,10 @@ export default function ManageDrives() {
           );
 
         case "name-za":
-          return b.name.localeCompare(a.name);
+          return (b.name || "").localeCompare(a.name || "");
 
         case "name-az":
-          return a.name.localeCompare(b.name);
+          return (a.name || "").localeCompare(b.name || "");
 
         case "newest":
         default:
@@ -1665,6 +1691,21 @@ export default function ManageDrives() {
                           <ActionsCell 
                             donor={donor} 
                             activeTab={activeTab}
+                            onActionNeeded={() =>
+                              navigate(
+                                "/system-user/donors",
+                                {
+                                  state: {
+                                    initialTab:
+                                      donor.donorStatus === "verified"
+                                        ? "approved"
+                                        : donor.donorStatus,
+                                    initialSearch:
+                                      donor.name,
+                                  },
+                                }
+                              )
+                            }
                             onMarkPresent={handleMarkPresent} 
                             onMarkAbsent={handleRequestMarkAbsent} 
                             onVerifyDonation={handleVerifyDonation}

@@ -59,7 +59,7 @@ import api from "../services/api";
   export default function ManageDonors() {
     const location = useLocation(); //updated dahil sa dashboard viewall
     const [activeTab, setActiveTab] = useState(location.state?.initialTab || "approved"); //updated dahil sa dashboard viewall
-    const [searchQuery, setSearchQuery] = useState("");
+    const [searchQuery, setSearchQuery] = useState(location.state?.initialSearch || "");
 
     // --- MODAL STATE ---
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -976,7 +976,7 @@ import api from "../services/api";
       if (selectedEligibilities.length && !selectedEligibilities.includes(donor.eligibility)) return false;
       if (selectedAddresses.length && !selectedAddresses.includes(donor.address)) return false;
       if (searchQuery) {
-        return donor.name.toLowerCase().includes(searchQuery.toLowerCase()) || donor.id.toLowerCase().includes(searchQuery.toLowerCase());
+        return (donor.name || "").toLowerCase().includes(searchQuery.toLowerCase()) || (donor.id || "").toLowerCase().includes(searchQuery.toLowerCase());
       }
       return true;
     }));
@@ -985,13 +985,13 @@ import api from "../services/api";
       if (selectedBloodTypes.length && !selectedBloodTypes.includes(donor.bloodType)) return false;
       if (selectedDonorTypes.length && !selectedDonorTypes.includes(donor.type)) return false;
       if (selectedAddresses.length && !selectedAddresses.includes(donor.address)) return false;
-      if (searchQuery) return donor.name.toLowerCase().includes(searchQuery.toLowerCase());
+      if (searchQuery) return (donor.name || "").toLowerCase().includes(searchQuery.toLowerCase());
       return true;
     }));
 
     const filteredIncompleteData = applySorting(incompleteData.filter((donor) => {
       if (selectedAddresses.length && !selectedAddresses.includes(donor.address)) return false;
-      if (searchQuery) return donor.name.toLowerCase().includes(searchQuery.toLowerCase());
+      if (searchQuery) return (donor.name || "").toLowerCase().includes(searchQuery.toLowerCase());
       return true;
     }));
 
@@ -999,7 +999,7 @@ import api from "../services/api";
       if (selectedBloodTypes.length && !selectedBloodTypes.includes(donor.bloodType)) return false;
       if (selectedDonorTypes.length && !selectedDonorTypes.includes(donor.type)) return false;
       if (selectedAddresses.length && !selectedAddresses.includes(donor.address)) return false;
-      if (searchQuery) return donor.name.toLowerCase().includes(searchQuery.toLowerCase());
+      if (searchQuery) return (donor.name || "").toLowerCase().includes(searchQuery.toLowerCase());
       return true;
     }));
 

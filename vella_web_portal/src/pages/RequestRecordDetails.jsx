@@ -239,7 +239,7 @@ export default function RequestRecordDetails({record: recordProp, participants: 
   ).length;
 
   const filteredParticipants = participants
-    .filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((p) => (p.name || "").toLowerCase().includes(searchQuery.toLowerCase()))
     .filter((p) => !selectedDonationStatus || p.donationOutcome === selectedDonationStatus)
     .filter((p) => {
       if (!selectedVerificationOutcome) return true;

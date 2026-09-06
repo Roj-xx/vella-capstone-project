@@ -100,7 +100,7 @@ export default function DriveRecordDetails({ record: recordProp, onBack, onExpor
 
         const [participantsRes, donorsRes, donationRecordsRes] = await Promise.all([
           api.get(`/donation-drives/${driveId}/participants`),
-          api.get(`/donor-applications?status=verified`),
+          api.get(`/donor-applications`),
           api.get(`/donation-drives/${driveId}/donation-records`),
         ]);
 

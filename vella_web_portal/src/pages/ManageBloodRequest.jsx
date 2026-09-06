@@ -1033,7 +1033,7 @@ export default function ManageRequest() {
         ? true
         : d.status === "present"
     )
-    .filter((d) => d.name.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((d) => (d.name || "").toLowerCase().includes(searchQuery.toLowerCase()))
     .filter((d) => activeTab !== "attendance" || !selectedStatus || d.status === selectedStatus)
     .filter((d) => activeTab !== "verification" || !selectedDonationStatus || d.donationStatus === selectedDonationStatus)
     .filter((d) => {
