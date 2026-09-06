@@ -93,7 +93,10 @@ const createParticipant = async (driveId, donorUid) => {
         }
 
         if (
-            user.donorStatus !== DONOR_STATUS.VERIFIED
+            user.donorStatus !== DONOR_STATUS.VERIFIED &&
+            user.donorStatus !== DONOR_STATUS.INCOMPLETE &&
+            user.donorStatus !== DONOR_STATUS.REJECTED &&
+            user.donorStatus !== DONOR_STATUS.PENDING
         ) {
             throw new Error(
                 "Only verified donors may join a donation drive."

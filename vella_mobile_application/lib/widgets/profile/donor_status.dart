@@ -84,6 +84,16 @@ bool isCurrentlyEligible(DonorStatus status) {
       status == DonorStatus.verifiedFirstTime;
 }
 
+/// `true` para sa mga donor na maaaring sumali sa donation drive — lahat
+/// ng donor status (verified, incomplete, rejected, pending) maliban sa
+/// suspended. Blood requests ay verified-only.
+bool canJoinDonationDrive(DonorStatus status) {
+  return isVerifiedStatus(status) ||
+      status == DonorStatus.incompleteProfile ||
+      status == DonorStatus.rejected ||
+      status == DonorStatus.pendingVerification;
+}
+
 /// Kino-convert ang `lastDonationDate` (format na `MM/DD/YYYY` o
 /// `YYYY-MM-DD`) papunta sa `DateTime`. `null` kapag walang invalid/empty.
 DateTime? parseDonationDate(String? raw) {

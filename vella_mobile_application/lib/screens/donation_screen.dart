@@ -454,12 +454,14 @@ class _DonationScreenState extends State<DonationScreen>
 
     if (!mounted) return;
 
-    if (!isVerifiedStatus(UserSession().donorStatus)) {
+    final donorStatus = UserSession().donorStatus;
+
+    if (!canJoinDonationDrive(donorStatus)) {
       _showErrorSnackBar('Only verified donors may join a donation drive.');
       return;
     }
 
-    if (!_isEligibleToDonate) {
+    if (isVerifiedStatus(donorStatus) && !_isEligibleToDonate) {
       _showNotEligibleYetModal();
       return;
     }
