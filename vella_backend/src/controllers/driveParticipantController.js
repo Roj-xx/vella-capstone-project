@@ -9,6 +9,14 @@ const {
     getDriveDonationRecords,
 } = require("../services/driveParticipantService");
 
+// ADD-ON FEATURE: nagfa-fabricate ng placeholder donor profile kapag
+// nag-join ang hindi pa verified na user (wala pang `donors/<uid>`).
+// Para i-revert: ibalik sa `joinDonationDrive` ang tawag sa baba at
+// tanggalin ang file na `../features/autoDonorProfileOnJoin`.
+const {
+    joinDriveWithAutoDonorProfile,
+} = require("../features/autoDonorProfileOnJoin");
+
 const {
     successResponse,
     errorResponse,
@@ -25,7 +33,7 @@ const { BLOOD_STATUS } = require("../constants/enums");
 
 const joinDrive = async (req, res) => {
     try {
-        const participant = await joinDonationDrive(
+        const participant = await joinDriveWithAutoDonorProfile(
             req.params.driveId,
             req.user.uid
         );
