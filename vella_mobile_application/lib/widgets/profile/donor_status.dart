@@ -154,6 +154,38 @@ bool canDonateBloodType({
   return donor.isNotEmpty && donor == recipient;
 }
 
+/// Ang mga babasahing opsyon sa blood type dropdown — kasama ang
+/// 'Unknown' na nagsasalin sa `not_available` sa API.
+const List<String> bloodTypeDisplayOptions = [
+  'A+',
+  'A-',
+  'B+',
+  'B-',
+  'AB+',
+  'AB-',
+  'O+',
+  'O-',
+  'Unknown',
+];
+
+/// Ipinapakita ang blood type mula sa API value para sa UI. Ang
+/// `not_available` (at empty/null) ay ipinapakita bilang 'Unknown'.
+String displayBloodType(String? bloodType) {
+  final value = (bloodType ?? '').trim();
+  if (value.isEmpty || value == 'not_available') return 'Unknown';
+  return value;
+}
+
+/// Isinasalin ang UI display value pabalik sa API value. Ang 'Unknown'
+/// (or 'unknown') ay nagiging `not_available` — tinatanggap ng backend.
+String normalizeBloodTypeToApi(String? displayValue) {
+  final value = (displayValue ?? '').trim();
+  if (value.isEmpty || value == 'Unknown' || value == 'unknown') {
+    return 'not_available';
+  }
+  return value;
+}
+
 const Map<DonorStatus, DonorStatusContent> donorStatusContentMap = {
   DonorStatus.rejected: DonorStatusContent(
     headerBadgeLabel: 'Needs Correction',

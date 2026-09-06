@@ -277,7 +277,7 @@ class VerifiedDonorCard extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              user.bloodType,
+                              displayBloodType(user.bloodType),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,

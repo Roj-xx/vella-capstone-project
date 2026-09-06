@@ -97,7 +97,7 @@ class SideMenuProfileCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _badgeChip('🩸 $bloodType', const Color(0xFFFEF3F2), const Color(0xFFB42318)),
+              _badgeChip('🩸 ${displayBloodType(bloodType)}', const Color(0xFFFEF3F2), const Color(0xFFB42318)),
               const SizedBox(width: 6),
               _badgeChip(donorType, const Color(0xFFECFDF3), const Color(0xFF027A48)),
               const SizedBox(width: 6),

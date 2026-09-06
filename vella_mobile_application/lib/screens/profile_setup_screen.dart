@@ -85,6 +85,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     'AB-',
     'O+',
     'O-',
+    'Unknown',
   ];
 
   final List<String> donorTypes = ['First-time', 'Occasional', 'Regular'];
@@ -678,7 +679,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       }
 
       final donorPayload = RegistrationService.buildDonorPayload(
-        bloodType: selectedBloodType,
+        bloodType: normalizeBloodTypeToApi(selectedBloodType),
         donorType: selectedDonorType,
         lastDonationDate: lastDonationDate == null
             ? null

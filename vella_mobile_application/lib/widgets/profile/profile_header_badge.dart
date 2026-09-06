@@ -75,7 +75,7 @@ class ProfileHeaderBadge extends StatelessWidget {
               Icon(Icons.water_drop, size: s(9), color: const Color(0xFFB42318)),
               SizedBox(width: s(2.5)),
               Text(
-                bloodType,
+                displayBloodType(bloodType),
                 style: TextStyle(
                   fontFamily: 'GoogleSans',
                   fontSize: s(9),

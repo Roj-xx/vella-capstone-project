@@ -56,7 +56,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   List<String> _barangays = [];
 
   final List<String> _genders = ['Female', 'Male', 'Other'];
-  final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'];
   final List<String> _donorTypes = ['Regular', 'Occasional', 'First Time'];
 
   // Animations
@@ -95,7 +95,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     _selectedGender = _user.gender.trim().toLowerCase() == 'prefer_not_to_say'
         ? 'Other'
         : _user.gender;
-    _selectedBloodType = _user.bloodType;
+    _selectedBloodType = displayBloodType(_user.bloodType);
     _selectedDonorType = _user.donorType;
     _profileImageUrl = _user.imageUrl;
   }
@@ -747,7 +747,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     if (!_canEditDonor) return false;
 
     final donorPayload = RegistrationService.buildDonorPayload(
-      bloodType: _selectedBloodType,
+      bloodType: normalizeBloodTypeToApi(_selectedBloodType),
       donorType: _selectedDonorType,
       lastDonationDate: RegistrationService.toApiDate(
         _lastDonationController.text,
@@ -823,7 +823,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         lastName: _lastNameController.text.trim(),
         middleName: _middleNameController.text.trim(),
       ),
-      bloodType: canEditDonor ? _selectedBloodType : _user.bloodType,
+      bloodType: canEditDonor
+          ? normalizeBloodTypeToApi(_selectedBloodType)
+          : _user.bloodType,
       birthdate: _toDisplayDate(_dobController.text),
       gender: _selectedGender,
       mobileNumber: _mobileController.text,
@@ -1038,7 +1040,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         lastName: _lastNameController.text.trim(),
         middleName: _middleNameController.text.trim(),
       ),
-      bloodType: canEditDonor ? _selectedBloodType : _user.bloodType,
+      bloodType: canEditDonor
+          ? normalizeBloodTypeToApi(_selectedBloodType)
+          : _user.bloodType,
       birthdate: _toDisplayDate(_dobController.text),
       gender: _selectedGender,
       mobileNumber: _mobileController.text,

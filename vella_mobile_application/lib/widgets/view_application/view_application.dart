@@ -61,6 +61,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../services/user_session.dart';
+import '../profile/donor_status.dart';
 
 class ViewApplicationScreen extends StatefulWidget {
   final VellaUser? user;
@@ -864,7 +865,7 @@ class _SubmittedInformationCard extends StatelessWidget {
               Expanded(
                 child: _InfoField(
                   label: 'BLOOD TYPE',
-                  value: user.bloodType,
+                  value: displayBloodType(user.bloodType),
                   valueColor: AppColors.accent_color,
                 ),
               ),
