@@ -6,21 +6,24 @@ const {
 const validateDonorProfile = (data) => {
     const { bloodType, donorType } = data;
 
-    if (!bloodType || !donorType) {
-        return {
-            isValid: false,
-            message: "Blood type and donor type are required.",
-        };
-    }
-
-    if (!Object.values(BLOOD_TYPES).includes(bloodType)) {
+    // Blood type and donor type are OPTIONAL. A donor may create an account
+    // without completing the donor profile (registration can be skipped and
+    // the account is left as "incomplete"). Only the *format* is validated
+    // here when a value is actually provided.
+    if (
+        bloodType &&
+        !Object.values(BLOOD_TYPES).includes(bloodType)
+    ) {
         return {
             isValid: false,
             message: "Invalid blood type.",
         };
     }
 
-    if (!Object.values(DONOR_TYPES).includes(donorType)) {
+    if (
+        donorType &&
+        !Object.values(DONOR_TYPES).includes(donorType)
+    ) {
         return {
             isValid: false,
             message: "Invalid donor type.",

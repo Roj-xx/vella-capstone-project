@@ -178,9 +178,13 @@ String displayBloodType(String? bloodType) {
 
 /// Isinasalin ang UI display value pabalik sa API value. Ang 'Unknown'
 /// (or 'unknown') ay nagiging `not_available` — tinatanggap ng backend.
+/// Ang empty/null (wala talagang napiling blood type, e.g. ni-skip ang
+/// donor profile step) ay nananatiling empty para hindi ito maisama sa
+/// payload at manatiling INCOMPLETE ang account.
 String normalizeBloodTypeToApi(String? displayValue) {
   final value = (displayValue ?? '').trim();
-  if (value.isEmpty || value == 'Unknown' || value == 'unknown') {
+  if (value.isEmpty) return '';
+  if (value == 'Unknown' || value == 'unknown') {
     return 'not_available';
   }
   return value;

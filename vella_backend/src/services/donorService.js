@@ -137,7 +137,13 @@ const updateDonorProfile = async (uid, donorData) => {
         }
     });
 
-    if (user.donorStatus === DONOR_STATUS.REJECTED) {
+    // Completing/submitting a previously INCOMPLETE or REJECTED donor
+    // profile moves the application to PENDING for admin review. A PENDING
+    // application stays PENDING (still under review).
+    if (
+        user.donorStatus === DONOR_STATUS.REJECTED ||
+        user.donorStatus === DONOR_STATUS.INCOMPLETE
+    ) {
         updatedDonor.adminRemarks = "";
         updatedDonor.verifiedBy = null;
         updatedDonor.verifiedAt = null;
@@ -147,8 +153,8 @@ const updateDonorProfile = async (uid, donorData) => {
             donorStatus: DONOR_STATUS.PENDING,
         });
 
-        // Add-on notifications: pinaalam sa mga system user ang re-submitted
-        // (dating rejected) donor application. Fire-and-forget.
+        // Add-on notifications: pinaalam sa mga system user ang bagong
+        // (o re-submitted) PENDING donor application. Fire-and-forget.
         void notifyApplicationPending(uid).catch(() => {});
     }
 
