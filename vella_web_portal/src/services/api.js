@@ -1,4 +1,5 @@
 import axios from "axios";
+import { signOut } from "firebase/auth";
 import { auth } from "../config/firebase";
 
 const api = axios.create({
@@ -35,6 +36,8 @@ api.interceptors.request.use(
   }
 );
 
+let redirectingToLogin = false;
+
 api.interceptors.response.use(
   (response) => {
     return response;
@@ -42,6 +45,20 @@ api.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       console.warn("Authentication required or token expired.");
+
+      // Session expired or invalidated — sign out and send the admin to the
+      // login page so they can authenticate again, instead of leaving them
+      // stranded on a page whose requests keep failing.
+      if (auth.currentUser && !redirectingToLogin) {
+        redirectingToLogin = true;
+        try {
+          await signOut(auth);
+        } catch (signOutError) {
+          console.error("Sign out failed after 401:", signOutError);
+        } finally {
+          window.location.assign("/login");
+        }
+      }
     }
 
     if (error.response?.status === 403) {
