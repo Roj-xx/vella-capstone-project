@@ -1,17 +1,10 @@
-# ==========================================
 # VELLA - Git Ignore
-# ==========================================
-
-# -------------------------
 # Environment / Secrets
-# -------------------------
 .env
 .env.*
 !.env.example
 
-# -------------------------
 # Node.js
-# -------------------------
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -26,9 +19,7 @@ build/
 out/
 .vercel/
 
-# -------------------------
 # Python
-# -------------------------
 __pycache__/
 *.py[cod]
 *$py.class
@@ -45,9 +36,7 @@ ENV/
 *.egg-info/
 .eggs/
 
-# -------------------------
 # Android / Gradle
-# -------------------------
 .gradle/
 .idea/
 local.properties
@@ -63,9 +52,7 @@ captures/
 *.apk
 *.aab
 
-# -------------------------
 # Flutter (if applicable)
-# -------------------------
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
@@ -75,16 +62,12 @@ captures/
 .flutter/
 pubspec.lock
 
-# -------------------------
 # React Native (if applicable)
-# -------------------------
 .expo/
 .expo-shared/
 .metro-health-check*
 
-# -------------------------
 # General
-# -------------------------
 .DS_Store
 Thumbs.db
 
@@ -92,29 +75,21 @@ Thumbs.db
 *.tmp
 *.temp
 
-# -------------------------
 # IDE / Editor
-# -------------------------
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# -------------------------
 # Testing / Coverage
-# -------------------------
 coverage/
 .nyc_output/
 
-# -------------------------
 # Database / Local files
-# -------------------------
 *.sqlite
 *.sqlite3
 *.db
 
-# -------------------------
 # OS / Temporary files
-# -------------------------
 *.swp
 *.swo
 *~

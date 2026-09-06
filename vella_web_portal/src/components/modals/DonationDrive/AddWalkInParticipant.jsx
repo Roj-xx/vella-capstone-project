@@ -35,7 +35,7 @@ const normalizeDonor = (donor) => {
     id: donor.uid || donorInfo.donorId || null,
     uid: donor.uid || null,
     name: profile.fullName || "—",
-    avatar: profile.photoUrl || null,
+    avatar: profile.profileImage || profile.photoUrl || null,
     bloodType: donorInfo.bloodType || null,
     donorType: donorInfo.donorType || donorInfo.frequency || null,
     status: donor.status || "verified",
@@ -46,9 +46,30 @@ const normalizeDonor = (donor) => {
     province: profile.province || "—",
     municipality: profile.municipality || "—",
     barangay: profile.barangay || "—",
+    nextEligible: donorInfo.nextEligibleDonationDate || null,
     isIncomplete: false,
     registeredOn: donor.createdAt || null,
   };
+};
+
+// Mirrors ManageDonors' eligibility logic: a donor may donate again once their
+// next-eligible date (last donation + 3 months) has passed. Donors with no
+// prior donation are immediately eligible.
+const toDateValue = (value) => {
+  if (!value) return null;
+  if (typeof value === "object" && value !== null && typeof value.toDate === "function") return value.toDate();
+  if (typeof value === "object" && value !== null && value._seconds !== undefined) return new Date(value._seconds * 1000);
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const isEligibleToDonate = (donor) => {
+  const eligibleDate = toDateValue(donor?.nextEligible);
+  if (!eligibleDate) return true;
+  const today = new Date();
+  eligibleDate.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  return eligibleDate <= today;
 };
 
 // --- SMALL LABELED INFO FIELD (icon + label above value) ---
@@ -198,7 +219,11 @@ export default function AddWalkInParticipantModal({
         .toUpperCase()
     : "";
 
-  return (
+  const isDonorIneligible = selectedDonor && selectedDonor.isIncomplete;
+  const isDonorNotYetEligible = selectedDonor && !selectedDonor.isIncomplete && !isEligibleToDonate(selectedDonor);
+  const isDonorEligible = selectedDonor && !selectedDonor.isIncomplete && isEligibleToDonate(selectedDonor);
+
+    return (
     <>
       <AnimatePresence>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -247,6 +272,7 @@ export default function AddWalkInParticipantModal({
                     type="text"
                     value={searchQuery}
                     onChange={handleSearchChange}
+                    onFocus={() => !selectedDonor && setShowDropdown(true)}
                     placeholder="Search by donor name, Donor ID, or mobile number"
                     className="w-full pl-11 pr-5 py-3.5 bg-slate-50/50 border border-slate-200 rounded-full text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/5 focus:border-[#870013] transition-all"
                   />
@@ -287,6 +313,15 @@ export default function AddWalkInParticipantModal({
                             </span>
                             <span className="bg-emerald-50 text-emerald-600 text-[9px] font-black px-2 py-0.5 rounded-full">
                               {donorData.status || "Verified"}
+                            </span>
+                            <span
+                              className={`text-[9px] font-black px-2 py-0.5 rounded-full ${
+                                isEligibleToDonate(donorData)
+                                  ? "bg-sky-50 text-sky-600"
+                                  : "bg-amber-50 text-amber-600"
+                              }`}
+                            >
+                              {isEligibleToDonate(donorData) ? "Eligible" : "Not Yet Eligible"}
                             </span>
                           </div>
                         </div>
@@ -422,6 +457,11 @@ export default function AddWalkInParticipantModal({
                                 {selectedDonor.status}
                               </span>
                             )}
+                            {isDonorNotYetEligible && (
+                              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-50 text-amber-600 border border-amber-200">
+                                Not Yet Eligible
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -476,18 +516,28 @@ export default function AddWalkInParticipantModal({
               >
                 Cancel
               </button>
+              {isDonorIneligible && (
+                <p className="text-xs font-semibold text-amber-600 mr-2 max-w-[200px] leading-snug">
+                  This donor has not been screened yet and cannot be added.
+                </p>
+              )}
+              {isDonorNotYetEligible && (
+                <p className="text-xs font-semibold text-amber-600 mr-2 max-w-[200px] leading-snug">
+                  This donor is not yet eligible to donate (less than 3 months since their last donation).
+                </p>
+              )}
               <button
                 type="button"
-                disabled={!selectedDonor}
+                disabled={!isDonorEligible}
                 onClick={() => {
                   if (selectedDonor && onAddToQueue) {
                     onAddToQueue(selectedDonor);
                   }
                 }}
                 className={`px-5 py-2.5 text-sm font-bold rounded-xl transition-all shadow-md ${
-                  selectedDonor ? "text-white cursor-pointer hover:opacity-95" : "text-slate-400 bg-slate-200 cursor-not-allowed"
+                  isDonorEligible ? "text-white cursor-pointer hover:opacity-95" : "text-slate-400 bg-slate-200 cursor-not-allowed"
                 }`}
-                style={selectedDonor ? { background: RED_GRADIENT } : undefined}
+                style={isDonorEligible ? { background: RED_GRADIENT } : undefined}
               >
                 Add to Attendance Queue
               </button>

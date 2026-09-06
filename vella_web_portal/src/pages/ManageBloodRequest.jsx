@@ -71,6 +71,15 @@ const PRIORITY_CONFIG = {
 const nowTimestamp = () =>
   new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+const getInitials = (name = "") =>
+  String(name)
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
 // --- ATTENDANCE STATUS CELL ---
 const AttendanceStatusCell = ({ donor }) => {
   if (donor.status === "present") {
@@ -575,6 +584,8 @@ export default function ManageRequest() {
               donorId: participant.donorId,
 
               name: profile.fullName || participant.donorId,
+              avatar: profile.profileImage || profile.photoUrl || "",
+              initial: getInitials(profile.fullName || participant.donorId),
               contact: profile.mobileNumber || profile.phone || "",
               barangay: profile.barangay || "",
               municipality: profile.municipality || "",
@@ -1621,6 +1632,15 @@ export default function ManageRequest() {
                         name:
                           donorMap[participant.donorUid]?.profile?.fullName ||
                           participant.donorId,
+                        avatar:
+                          donorMap[participant.donorUid]?.profile?.profileImage ||
+                          donorMap[participant.donorUid]?.profile?.photoUrl ||
+                          "",
+                        initial:
+                          getInitials(
+                            donorMap[participant.donorUid]?.profile?.fullName ||
+                            participant.donorId
+                          ),
                         bloodType: donor.bloodType || "",
                         sex: donor.gender || "",
                         status: participant.attendanceStatus || "joined",

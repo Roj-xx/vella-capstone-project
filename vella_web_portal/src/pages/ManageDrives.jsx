@@ -65,6 +65,15 @@ const STATUS_CONFIG = {
 const nowTimestamp = () =>
   new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+const getInitials = (name = "") =>
+  String(name)
+    .trim()
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
 // --- ATTENDANCE STATUS CELL ---
 const AttendanceStatusCell = ({ donor }) => {
   if (donor.status === "present") {
@@ -283,7 +292,7 @@ const ActionsCell = ({ donor, activeTab, onMarkPresent, onMarkAbsent, onVerifyDo
     );
   }
 
-  if (donor.status === "pending") {
+  if (donor.status === "joined" || donor.status === "pending") {
     return (
       <div className="flex items-center justify-end gap-2">
         <button
@@ -597,6 +606,17 @@ export default function ManageDrives() {
               name:
                 profile.fullName ||
                 participant.donorId,
+
+              avatar:
+                profile.profileImage ||
+                profile.photoUrl ||
+                "",
+
+              initial:
+                getInitials(
+                  profile.fullName ||
+                  participant.donorId
+                ),
 
               contact:
                 profile.mobileNumber ||
@@ -1223,6 +1243,8 @@ export default function ManageDrives() {
 
   const selectedDonor = roster.find((d) => d.id === selectedDonorId) || null;
 
+  const verificationCount = roster.filter((d) => d.status === "present").length;
+
   const totalPages = Math.max(1, Math.ceil(filteredRoster.length / ROWS_PER_PAGE));
 
   useEffect(() => {
@@ -1317,7 +1339,7 @@ export default function ManageDrives() {
                     activeTab === "verification" ? "bg-white/25 text-white" : "bg-slate-100 text-slate-500"
                   }`}
                 >
-                  {roster.length}
+                  {verificationCount}
                 </span>
               </button>
             </div>
@@ -1785,6 +1807,17 @@ export default function ManageDrives() {
                       name:
                         profile.fullName ||
                         participant.donorId,
+
+                      avatar:
+                        profile.profileImage ||
+                        profile.photoUrl ||
+                        "",
+
+                      initial:
+                        getInitials(
+                          profile.fullName ||
+                          participant.donorId
+                        ),
 
                       contact:
                         profile.mobileNumber ||

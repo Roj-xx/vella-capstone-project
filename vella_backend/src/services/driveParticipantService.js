@@ -109,19 +109,6 @@ const createParticipant = async (driveId, donorUid) => {
                         "You have already joined this donation drive."
                     );
 
-                case ATTENDANCE_STATUS.CANCELLED:
-                    transaction.update(participantRef, {
-                        attendanceStatus:
-                            ATTENDANCE_STATUS.JOINED,
-                    });
-
-                    transaction.update(driveRef, {
-                        registeredCount:
-                            FieldValue.increment(1),
-                    });
-
-                    return;
-
                 default:
                     throw new Error(
                         "This participant can no longer join the donation drive."
@@ -227,10 +214,7 @@ const cancelParticipation = async (
             );
         }
 
-        transaction.update(participantRef, {
-            attendanceStatus:
-                ATTENDANCE_STATUS.CANCELLED,
-        });
+        transaction.delete(participantRef);
 
         transaction.update(driveRef, {
             registeredCount:
@@ -238,14 +222,11 @@ const cancelParticipation = async (
         });
     });
 
-    const participantDoc =
-        await participantRef.get();
-
     await recomputeDriveRegisteredCount(driveId);
 
     return {
         participantId,
-        ...participantDoc.data(),
+        cancelled: true,
     };
 };
 
@@ -257,10 +238,16 @@ const getDriveParticipants = async (
         .where("driveId", "==", driveId)
         .get();
 
-    return snapshot.docs.map((doc) => ({
-        participantId: doc.id,
-        ...doc.data(),
-    }));
+    return snapshot.docs
+        .filter(
+            (doc) =>
+                doc.data().attendanceStatus !==
+                ATTENDANCE_STATUS.CANCELLED
+        )
+        .map((doc) => ({
+            participantId: doc.id,
+            ...doc.data(),
+        }));
 };
 
 const updateAttendance = async (
