@@ -8,10 +8,17 @@
  * the "Donor profile not found." error and retries once after
  * fabricating a minimal draft donor profile.
  *
+ * The placeholder doc is flagged with `addonAutoPlaceholder: true`
+ * and is discarded (replaced by a clean, real donor doc) when the
+ * system user verifies the donor application
+ * (donorApplicationService.verifyDonorApplication).
+ *
  * HOW TO REVERT:
  *   1. In driveParticipantController.js, restore the `joinDrive`
  *      handler to call `joinDonationDrive(...)` directly.
- *   2. Delete this file and remove its `require` from the controller.
+ *   2. In donorApplicationService.js, remove the
+ *      `isAddonPlaceholder` branch.
+ *   3. Delete this file and remove its `require` from the controller.
  ============================================================ */
 
 const { db, FieldValue } = require("../config/firebase");

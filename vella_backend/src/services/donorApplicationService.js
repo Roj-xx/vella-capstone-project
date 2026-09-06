@@ -557,7 +557,22 @@ const verifyDonorApplication = async (adminUid, uid, donorData) => {
                 FieldValue.serverTimestamp(),
         };
 
-        if (donorDoc.exists) {
+        // The add-on (features/autoDonorProfileOnJoin) plants a temporary
+        // placeholder donors/<uid> doc when an unverified user joins a drive.
+        // When that donor is finally verified here, discard the placeholder
+        // and write the real, clean verified doc (keeps its submittedAt).
+        const isAddonPlaceholder =
+            donorDoc.exists &&
+            donorDoc.data().addonAutoPlaceholder === true;
+
+        if (isAddonPlaceholder) {
+            transaction.set(donorRef, {
+                ...donorFields,
+                ...(currentDonor?.submittedAt
+                    ? { submittedAt: currentDonor.submittedAt }
+                    : {}),
+            });
+        } else if (donorDoc.exists) {
             transaction.update(donorRef, donorFields);
         } else {
             transaction.set(donorRef, donorFields);
