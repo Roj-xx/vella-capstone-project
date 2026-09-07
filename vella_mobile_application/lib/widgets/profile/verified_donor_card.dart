@@ -60,6 +60,35 @@ class VerifiedDonorCard extends StatelessWidget {
             ? 'Now'
             : _formatEligibleDate(nextEligible);
 
+        final compactName = _compactName(user);
+        final nameMaxWidth = width - s(22) * 2 - s(96);
+        final TextStyle nameStyle = TextStyle(
+          color: Colors.white,
+          fontSize: s(21),
+          fontWeight: FontWeight.w800,
+          fontFamily: 'GoogleSans',
+          letterSpacing: 0.2,
+          shadows: const [
+            Shadow(
+              color: Colors.black38,
+              offset: Offset(0, 1),
+              blurRadius: 3,
+            ),
+          ],
+        );
+
+        // Isang linya lang palagi: kapag lumagpas ang pangalan sa limit,
+        // lumiliit ang font para ang huling letra ay nasa gilid lang ng limit
+        // (hindi nag-e-ellipsis, hindi nag-w-wrap).
+        final namePainter = TextPainter(
+          text: TextSpan(text: compactName, style: nameStyle),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+        )..layout();
+
+        final double nameFontSize =
+            s(21) * (nameMaxWidth / namePainter.width).clamp(0.0, 1.0);
+
         return Container(
           width: double.infinity,
           height: height,
@@ -169,23 +198,18 @@ class VerifiedDonorCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: s(3)),
-                      Text(
-                        user.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: s(21),
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'GoogleSans',
-                          letterSpacing: 0.2,
-                          shadows: const [
-                            Shadow(
-                              color: Colors.black38,
-                              offset: Offset(0, 1),
-                              blurRadius: 3,
-                            ),
-                          ],
+                      // Compact name — middle name ay pinaikli sa unang letra
+                      // (e.g. "Reyes" -> "R") at nililimitahan ang lapad para
+                      // hindi umabot sa Vella logo sa kanan.
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: nameMaxWidth),
+                          child: Text(
+                            compactName,
+                            maxLines: 1,
+                            style: nameStyle.copyWith(fontSize: nameFontSize),
+                          ),
                         ),
                       ),
                       SizedBox(height: s(20)),
@@ -327,6 +351,31 @@ class VerifiedDonorCard extends StatelessWidget {
     );
   }
 
+  /// Ginagawang compact ang pangalan para sa donor card: kung may unang at
+  /// apelyido, ang gitnang pangalan ay pinaikli sa unang letra (e.g.
+  /// "Juan Reyes Dela Cruz" -> "Juan R. Dela Cruz"). Ideal para sa mahabang
+  /// pangalan para hindi ito lumalabas sa Vella logo. Kapag walang unang/
+  /// apelyido (hal. mock user), bumabalik sa kumpletong `user.name`.
+  String _compactName(VellaUser user) {
+    final firstName = user.firstName.trim();
+    final lastName = user.lastName.trim();
+
+    if (firstName.isEmpty || lastName.isEmpty) {
+      return user.name;
+    }
+
+    final middleName = user.middleName.trim();
+    final middleInitial = middleName.isEmpty
+        ? ''
+        : middleName.length > 1 && middleName[1] == '.'
+              ? middleName.substring(0, 2)
+              : '${middleName[0].toUpperCase()}.';
+
+    return middleInitial.isEmpty
+        ? '$firstName $lastName'
+        : '$firstName $middleInitial $lastName';
+  }
+
   /// I-format ang next-eligible date bilang "Mon DD, YYYY" (kapareho ng
   /// display format na ginagamit sa ibang bahagi ng app).
   String _formatEligibleDate(DateTime date) {
@@ -342,7 +391,6 @@ class VerifiedDonorCard extends StatelessWidget {
 // CORNER RIPPLE — animated, subtle, half-circle lang (dahil naka-clip sa
 // loob ng rounded card corner)
 // ─────────────────────────────────────────────────────────────────────────
-
 class CornerRippleCircles extends StatefulWidget {
   final double size;
   final Color color;

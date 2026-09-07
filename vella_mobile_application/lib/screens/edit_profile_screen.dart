@@ -95,8 +95,19 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     _selectedGender = _user.gender.trim().toLowerCase() == 'prefer_not_to_say'
         ? 'Other'
         : _user.gender;
-    _selectedBloodType = displayBloodType(_user.bloodType);
-    _selectedDonorType = _user.donorType;
+    // Huwag i-pre-populate ang donor details (blood type / donor type)
+    // kapag wala pang talagang napiling value (empty o 'not_available').
+    // Mananatili silang walang laman hanggang kusang pipiliin ng user na
+    // kumpletuhin ang donor details — para hindi mapipilitang mag-submit
+    // ng donor application sa tuwing mag-e-edit lang ng personal info.
+    final storedBloodType = _user.bloodType.trim();
+    final hasStoredBlood =
+        storedBloodType.isNotEmpty && storedBloodType != 'not_available';
+    _selectedBloodType =
+        hasStoredBlood ? displayBloodType(storedBloodType) : '';
+
+    final storedDonorType = _user.donorType.trim();
+    _selectedDonorType = storedDonorType.isNotEmpty ? storedDonorType : '';
     _profileImageUrl = _user.imageUrl;
   }
 

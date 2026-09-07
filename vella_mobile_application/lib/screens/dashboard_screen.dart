@@ -187,20 +187,35 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
       duration: const Duration(milliseconds: 1400),
     );
 
-    _loadStats();
-
+    // On revisits the content renders instantly from the cached session —
+    // never re-show the loading skeleton / shimmer.
     if (_hasShownInitialLoad) {
       _isLoading = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _entranceController.forward();
-      });
+    }
+
+    _loadStats();
+
+    // Safety net: if the stats request stalls (slow/hung network), never
+    // strand the user on the loading skeleton forever.
+    _loadingTimer = Timer(const Duration(seconds: 12), () {
+      _finishLoading();
+    });
+  }
+
+  /// Ends the loading state once the actual data has arrived and plays the
+  /// entrance animation (from scratch only on the first cold load).
+  void _finishLoading() {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (_hasShownInitialLoad) {
+      _entranceController.forward();
     } else {
-      _loadingTimer = Timer(const Duration(seconds: 3), () {
-        if (!mounted) return;
-        setState(() => _isLoading = false);
-        _hasShownInitialLoad = true;
-        _entranceController.forward(from: 0);
-      });
+      _hasShownInitialLoad = true;
+      _entranceController.forward(from: 0);
     }
   }
 
@@ -230,6 +245,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
       });
     } catch (e) {
       debugPrint('Failed to load activity stats: $e');
+    } finally {
+      _finishLoading();
     }
   }
 
