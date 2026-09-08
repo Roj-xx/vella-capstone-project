@@ -4,6 +4,7 @@ import '../services/auth_service.dart';
 import '../widgets/shared/widgets/widgets.dart';
 import 'registration_screen.dart';
 import 'login_screen.dart';
+import 'no_internet_screen.dart';
 import 'dashboard_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -77,6 +78,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // Kung may aktibong session pa, huwag payagang makapasok ulit sa
     // registration flow — deretso sa dashboard hanggang mag-logout.
     if (await AuthService.isSignedIn()) {
+      if (!mounted) return;
+      try {
+        await AuthService.restoreSession();
+      } catch (_) {
+        // Offline — huwag i-Dashboard nang walang user data; ipakita ang
+        // "No Internet" screen sa halip.
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const NoInternetScreen()),
+          (route) => false,
+        );
+        return;
+      }
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,

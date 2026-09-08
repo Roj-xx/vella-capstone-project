@@ -342,7 +342,7 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
   final ApiClient _apiClient = ApiClient();
 
   VellaUser get _user =>
-      UserSession().currentUser ?? UserSession().defaultMockUser;
+      UserSession().currentUser!;
 
   List<_HistoryYearGroup> _groups = List.of(_mockDonationHistory);
   int _totalDonations = _mockDonationHistory

@@ -49,7 +49,7 @@ class _DonationScreenState extends State<DonationScreen>
   bool _isSearchExpanded = false;
 
   VellaUser get _user =>
-      UserSession().currentUser ?? UserSession().defaultMockUser;
+      UserSession().currentUser!;
 
   bool get _isEligibleToDonate =>
       isCurrentlyEligible(UserSession().donorStatus);
@@ -229,7 +229,7 @@ class _DonationScreenState extends State<DonationScreen>
 
   void _openSideMenu() {
     final session = UserSession();
-    final user = session.currentUser ?? session.defaultMockUser;
+    final user = session.currentUser!;
     showAppSideMenu(
       context: context,
       name: user.name,

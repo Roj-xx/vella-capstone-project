@@ -169,7 +169,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
   void initState() {
     super.initState();
     final session = UserSession();
-    _user = session.currentUser ?? session.defaultMockUser;
+    _user = session.currentUser!;
     _donorStatus = session.donorStatus;
 
     _shimmerController = AnimationController(

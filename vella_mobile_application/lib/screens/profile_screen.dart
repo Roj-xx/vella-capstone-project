@@ -68,7 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _loadUserData() {
     final session = UserSession();
     setState(() {
-      _user = session.currentUser ?? session.defaultMockUser;
+      _user = session.currentUser!;
       _status = session.donorStatus;
     });
   }

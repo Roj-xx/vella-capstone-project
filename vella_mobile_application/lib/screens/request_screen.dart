@@ -40,7 +40,7 @@ class _RequestScreenState extends State<RequestScreen>
   final bool _isProfileCompleteAndVerified = true;
 
   VellaUser get _user =>
-      UserSession().currentUser ?? UserSession().defaultMockUser;
+      UserSession().currentUser!;
 
   bool get _isEligibleToDonate =>
       isCurrentlyEligible(UserSession().donorStatus);
@@ -177,7 +177,7 @@ class _RequestScreenState extends State<RequestScreen>
 
   void _openSideMenu() {
     final session = UserSession();
-    final user = session.currentUser ?? session.defaultMockUser;
+    final user = session.currentUser!;
     showAppSideMenu(
       context: context,
       name: user.name,

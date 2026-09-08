@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import '../services/auth_service.dart';
 import 'dashboard_screen.dart';
+import 'no_internet_screen.dart';
 import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -178,8 +179,12 @@ class _SplashScreenState extends State<SplashScreen>
       try {
         await AuthService.restoreSession();
       } catch (_) {
-        // Hindi ma-load ang profile (hal. offline backend) — nananatili
-        // pa rin sa dashboard para hindi mawala ang login session.
+        // Walang internet — sa halip na i-Dashboard nang walang user data
+        // (hindi na gagamitin ang mock user), ipakita ang "No Internet"
+        // screen. Naka-save pa rin ang session sa device para ma-restore.
+        if (!mounted) return;
+        _goToNoInternet();
+        return;
       }
       if (!mounted) return;
       _goToDashboard();
@@ -194,6 +199,13 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const DashboardScreen()),
+    );
+  }
+
+  void _goToNoInternet() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const NoInternetScreen()),
     );
   }
 

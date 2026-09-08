@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
+import 'about_vella_screen.dart';
+import 'feedback_screen.dart';
+import 'help_center_screen.dart';
 import 'side_menu_item_tile.dart';
-import 'side_menu_placeholder_screen.dart';
 
 class SideMenuSupportSection extends StatelessWidget {
   const SideMenuSupportSection({super.key});
-
-  void _navigateTo(BuildContext context, String title) {
-    Navigator.pop(context); // Isara ang Side Menu Drawer
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SideMenuPlaceholderScreen(title: title),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +43,15 @@ class SideMenuSupportSection extends StatelessWidget {
                 iconColor: const Color(0xFF026AA2),
                 title: 'Help Center',
                 subtitle: 'Browse FAQs and support resources',
-                onTap: () => _navigateTo(context, 'Help Center'),
+                onTap: () {
+                  Navigator.pop(context); // Isara ang Side Menu Drawer
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const HelpCenterScreen(),
+                    ),
+                  );
+                },
               ),
               const Divider(height: 1, color: Color(0xFFF2F4F7)),
               SideMenuItemTile(
@@ -60,7 +60,15 @@ class SideMenuSupportSection extends StatelessWidget {
                 iconColor: const Color(0xFF027A48),
                 title: 'Send Feedback',
                 subtitle: 'Report issues or submit suggestions',
-                onTap: () => _navigateTo(context, 'Send Feedback'),
+                onTap: () {
+                  Navigator.pop(context); // Isara ang Side Menu Drawer
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const FeedbackScreen(),
+                    ),
+                  );
+                },
               ),
               const Divider(height: 1, color: Color(0xFFF2F4F7)),
               SideMenuItemTile(
@@ -69,7 +77,15 @@ class SideMenuSupportSection extends StatelessWidget {
                 iconColor: const Color(0xFF475467),
                 title: 'About VELLA',
                 subtitle: 'App info, version and developers',
-                onTap: () => _navigateTo(context, 'About VELLA'),
+                onTap: () {
+                  Navigator.pop(context); // Isara ang Side Menu Drawer
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AboutVellaScreen(),
+                    ),
+                  );
+                },
               ),
             ],
           ),

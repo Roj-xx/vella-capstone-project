@@ -994,7 +994,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       fontSize: _fieldFontSize,
                     ),
                     decoration: _inputDecoration(
-                      hintText: 'Optional',
+                      hintText: 'Leave blank only if not applicable',
                       prefixIcon: Icon(
                         Icons.person_outline,
                         color: const Color(0xFF98A2B3),

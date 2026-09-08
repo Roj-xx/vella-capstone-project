@@ -19,6 +19,10 @@ class VellaUser {
   final String donorType;
   final String lastDonationDate;
 
+  /// Araw kung kailan isinumite ang application (mula sa donor's
+  /// `submittedAt` sa backend). Empty hanggang wala pang donor submission.
+  final String applicationSubmittedDate;
+
   /// ID ng verified donor (hal. `VL-2026-0001`), galing sa admin-verified
   /// `donorId` sa backend. Empty pa kung hindi pa verified.
   final String donorId;
@@ -49,6 +53,7 @@ class VellaUser {
     this.address = 'Laon, Mogpog, Marinduque',
     this.donorType = 'Regular',
     this.lastDonationDate = '',
+    this.applicationSubmittedDate = '',
     this.donorId = '',
     this.region = 'Region IV-B (MIMAROPA)',
     this.province = 'Marinduque',
@@ -79,6 +84,7 @@ class VellaUser {
     String? address,
     String? donorType,
     String? lastDonationDate,
+    String? applicationSubmittedDate,
     String? donorId,
     String? region,
     String? province,
@@ -101,6 +107,8 @@ class VellaUser {
       address: address ?? this.address,
       donorType: donorType ?? this.donorType,
       lastDonationDate: lastDonationDate ?? this.lastDonationDate,
+      applicationSubmittedDate:
+          applicationSubmittedDate ?? this.applicationSubmittedDate,
       donorId: donorId ?? this.donorId,
       region: region ?? this.region,
       province: province ?? this.province,
@@ -193,7 +201,7 @@ class UserSession {
     String? municipality,
     String? barangay,
   }) {
-    final existing = currentUser ?? defaultMockUser;
+    final existing = currentUser!;
     currentUser = existing.copyWith(
       name: name,
       firstName: firstName,

@@ -51,10 +51,10 @@
 // ang scaling sa iba't ibang device sizes, lalo na sa mas maliliit na
 // Android phones kung saan madalas mag-overflow ang fixed px values.
 //
-// ⚠️ Ang `submittedDate` ay dynamic na parameter (default sa isang mock
-// value) hanggang wala pang totoong "date submitted" field ang
-// `VellaUser`/backend. Kapag available na ito sa totoong data, ipasa na
-// lang dito sa halip na gamitin ang default.
+// ✅ Ang `submittedDate` ay dynamic na — hinango mula sa totoong donor
+// `submittedAt` (via `VellaUser.applicationSubmittedDate`) kapag hindi
+// ipinasa ng caller. Ang lumang hardcoded na "July 12, 2026" default ay
+// inalis na; kung wala pang submission, nagpapakita ito ng "—".
 
 import 'package:flutter/material.dart';
 
@@ -70,7 +70,7 @@ class ViewApplicationScreen extends StatefulWidget {
   const ViewApplicationScreen({
     super.key,
     this.user,
-    this.submittedDate = 'July 12, 2026',
+    this.submittedDate = '',
   });
 
   /// Custom page route na may professional slide-up + fade transition —
@@ -85,7 +85,7 @@ class ViewApplicationScreen extends StatefulWidget {
   /// professional ang dating, consistent sa red/clean na tema ng app.
   static Route<void> route({
     VellaUser? user,
-    String submittedDate = 'July 12, 2026',
+    String submittedDate = '',
   }) {
     return PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 450),
@@ -149,7 +149,7 @@ class _ViewApplicationScreenState extends State<ViewApplicationScreen>
 
   VellaUser _resolveUser() {
     final session = UserSession();
-    return widget.user ?? session.currentUser ?? session.defaultMockUser;
+    return widget.user ?? session.currentUser!;
   }
 
   /// Ang `VellaUser.address` ay iisang string lang na "Barangay,
@@ -187,6 +187,14 @@ class _ViewApplicationScreenState extends State<ViewApplicationScreen>
     final province = addressParts[2];
     final region = _regionFor(province);
 
+    // Totoong petsa ng pag-submit (mula sa donor `submittedAt`) kapag
+    // available; kung wala pang submission, em-dash ang ipakita.
+    final submittedDate = widget.submittedDate.isNotEmpty
+        ? widget.submittedDate
+        : (vellaUser.applicationSubmittedDate.isNotEmpty
+              ? vellaUser.applicationSubmittedDate
+              : '—');
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -217,7 +225,7 @@ class _ViewApplicationScreenState extends State<ViewApplicationScreen>
               controller: _controller,
               interval: const Interval(0.0, 0.35, curve: Curves.easeOutCubic),
               offsetY: -14,
-              child: _StatusCard(submittedDate: widget.submittedDate),
+              child: _StatusCard(submittedDate: submittedDate),
             ),
             SizedBox(height: context.rs(20)),
             _FadeSlideIn(
@@ -230,7 +238,7 @@ class _ViewApplicationScreenState extends State<ViewApplicationScreen>
             _ApplicationProgress(
               controller: _controller,
               pulseController: _pulseController,
-              submittedDate: widget.submittedDate,
+              submittedDate: submittedDate,
             ),
             SizedBox(height: context.rs(20)),
             _FadeSlideIn(
@@ -238,7 +246,7 @@ class _ViewApplicationScreenState extends State<ViewApplicationScreen>
               interval: const Interval(0.72, 1.0, curve: Curves.easeOutCubic),
               offsetY: 18,
               child: _SubmittedInformationCard(
-                submittedDate: widget.submittedDate,
+                submittedDate: submittedDate,
                 user: vellaUser,
                 region: region,
                 province: province,
@@ -789,7 +797,9 @@ class _SubmittedInformationCard extends StatelessWidget {
                     ),
                     SizedBox(height: context.rs(2)),
                     Text(
-                      'Read-only · Submitted $submittedDate',
+                      submittedDate == '—'
+                          ? 'Read-only application'
+                          : 'Read-only · Submitted $submittedDate',
                       style: TextStyle(
                         fontFamily: 'GoogleSans',
                         fontSize: context.rf(10),

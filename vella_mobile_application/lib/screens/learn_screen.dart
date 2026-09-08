@@ -56,7 +56,7 @@ class _LearnScreenState extends State<LearnScreen>
   void initState() {
     super.initState();
     final session = UserSession();
-    _user = session.currentUser ?? session.defaultMockUser;
+    _user = session.currentUser!;
 
     _entranceController = AnimationController(
       vsync: this,

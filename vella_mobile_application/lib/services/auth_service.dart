@@ -116,6 +116,8 @@ class AuthService {
     final displayLastDonationDate =
         _formatDisplayDate(donor['lastDonationDate'] as String?);
 
+    final submittedAt = _submittedDateDisplay(donor['submittedAt']);
+
     UserSession().currentUser = VellaUser(
       firstName: profile['firstName'] as String? ?? '',
       lastName: profile['lastName'] as String? ?? '',
@@ -136,6 +138,7 @@ class AuthService {
       ),
       lastDonationDate: donor['lastDonationDate'] as String? ?? '',
       lastDonated: displayLastDonationDate,
+      applicationSubmittedDate: submittedAt,
       donationCount: totalDonations,
       donorId: donor['donorId'] as String? ?? '',
       region: profile['region'] as String? ?? '',
@@ -159,6 +162,25 @@ class AuthService {
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     return '${abbreviated[parsed.month - 1]}. ${parsed.day}, ${parsed.year}';
+  }
+
+  /// Kino-convert ang Firestore `submittedAt` timestamp (dumarating sa API
+  /// bilang `{ "_seconds": ..., "_nanoseconds": ... }`, o `null` kapag
+  /// hindi pa naisumite) papunta sa "Mon DD, YYYY". Empty kung wala.
+  static String _submittedDateDisplay(Object? submittedAt) {
+    if (submittedAt is Map) {
+      final seconds = submittedAt['_seconds'];
+      if (seconds is num) {
+        final date =
+            DateTime.fromMillisecondsSinceEpoch((seconds * 1000).round());
+        const abbreviated = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        ];
+        return '${abbreviated[date.month - 1]}. ${date.day}, ${date.year}';
+      }
+    }
+    return '';
   }
 
   /// Totoong logout: inaalis ang Firebase session at nire-reset ang local

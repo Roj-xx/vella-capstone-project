@@ -82,7 +82,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
   void _loadStoredUserData() {
     final session = UserSession();
-    _user = session.currentUser ?? session.defaultMockUser;
+    _user = session.currentUser!;
 
     _firstNameController.text = _user.firstName;
     _middleNameController.text = _user.middleName;
@@ -1877,7 +1877,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                           const SizedBox(height: 12),
 
                           _buildInputField(
-                            label: 'Middle Name (Optional)',
+                            label: 'Middle Name (Leave blank only if not applicable)',
                             controller: _middleNameController,
                             icon: Icons.person_outline_rounded,
                             fontSize: fieldTextSize,
