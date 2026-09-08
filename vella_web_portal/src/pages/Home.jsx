@@ -223,10 +223,10 @@ function Hero() {
               download
             >
               <img src={androidLogo} alt="" className="download-android-icon" />
-              Download APK (v1.1.4)
+              Download APK
             </a>
 
-            <p>Android App <span>•</span> Free Download</p>
+            <p>Android App <span>•</span> Free Download <span>•</span> (v1.1.4)</p>
           </div>
         </div>
         <div className="phone-stage" aria-hidden="true"><div className="phone-stage-glow" /><div className="phone phone-back"><img src={phoneBack} alt="" /></div><div className="phone phone-front"><img src={phoneFront} alt="" /></div></div>
