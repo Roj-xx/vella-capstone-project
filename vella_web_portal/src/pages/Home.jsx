@@ -219,14 +219,14 @@ function Hero() {
           <div className="hero-download">
             <a
               className="download-button"
-              href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.4/vella-v1.1.4.apk"
+              href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.5/vella-v1.1.5.apk"
               download
             >
               <img src={androidLogo} alt="" className="download-android-icon" />
               Download APK
             </a>
 
-            <p>Android App <span>•</span> Free Download <span>•</span> (v1.1.4)</p>
+            <p>Android App <span>•</span> Free Download <span>•</span> (v1.1.5)</p>
           </div>
         </div>
         <div className="phone-stage" aria-hidden="true"><div className="phone-stage-glow" /><div className="phone phone-back"><img src={phoneBack} alt="" /></div><div className="phone phone-front"><img src={phoneFront} alt="" /></div></div>
