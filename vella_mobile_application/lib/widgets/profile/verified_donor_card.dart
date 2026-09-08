@@ -77,18 +77,6 @@ class VerifiedDonorCard extends StatelessWidget {
           ],
         );
 
-        // Isang linya lang palagi: kapag lumagpas ang pangalan sa limit,
-        // lumiliit ang font para ang huling letra ay nasa gilid lang ng limit
-        // (hindi nag-e-ellipsis, hindi nag-w-wrap).
-        final namePainter = TextPainter(
-          text: TextSpan(text: compactName, style: nameStyle),
-          maxLines: 1,
-          textDirection: TextDirection.ltr,
-        )..layout();
-
-        final double nameFontSize =
-            s(21) * (nameMaxWidth / namePainter.width).clamp(0.0, 1.0);
-
         return Container(
           width: double.infinity,
           height: height,
@@ -200,15 +188,25 @@ class VerifiedDonorCard extends StatelessWidget {
                       SizedBox(height: s(3)),
                       // Compact name — middle name ay pinaikli sa unang letra
                       // (e.g. "Reyes" -> "R") at nililimitahan ang lapad para
-                      // hindi umabot sa Vella logo sa kanan.
+                      // hindi umabot sa Vella logo sa kanan. Nakabalot sa
+                      // FittedBox (scaleDown) para kapag masyadong mahaba,
+                      // lumiliit ang buong pangalan hanggang makita ang lahat —
+                      // hindi nag-e-ellipsis, hindi nag-w-wrap, hindi nag-clip
+                      // ng huling letra.
                       Align(
                         alignment: Alignment.centerLeft,
                         child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: nameMaxWidth),
-                          child: Text(
-                            compactName,
-                            maxLines: 1,
-                            style: nameStyle.copyWith(fontSize: nameFontSize),
+                          constraints:
+                              BoxConstraints(maxWidth: nameMaxWidth),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              compactName,
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              style: nameStyle,
+                            ),
                           ),
                         ),
                       ),
