@@ -1085,6 +1085,8 @@
 
   .footer-col-contact .footer-contact-line { margin: 0 0 .6rem; color: rgba(255, 235, 228, .68); font-family: "Plus Jakarta Sans", sans-serif; font-size: .92rem; font-weight: 400; line-height: 1.6; }
   .footer-col-contact .footer-contact-line:last-child { margin-bottom: 0; }
+  .footer-col-contact .footer-contact-link { text-decoration: underline; text-underline-offset: .14em; }
+  .footer-col-contact .footer-contact-link:hover { text-decoration-color: rgba(255, 235, 228, .9); }
 
   .footer-divider {
     width: 100%;
