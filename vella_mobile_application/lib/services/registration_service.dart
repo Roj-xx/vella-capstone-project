@@ -196,6 +196,19 @@ class RegistrationService {
     return Map<String, dynamic>.from(response['data'] ?? response);
   }
 
+  /// Sinesenyasan ang backend na TAPOS na ang registration nang walang donor
+  /// info (Skip for Now). Ang backend lang ang magpapasya kung may "incomplete
+  /// application" notification na ipapadala — guardado sa donorStatus kaya
+  /// isang beses lang ito mag-fi-fire. Best-effort: hindi ito makakaabala sa
+  /// paglipat papuntang dashboard kung mabigo ang tawag.
+  static Future<void> finishApplicationSkipped() async {
+    try {
+      await ApiClient().post('/users/finish-application', {'donorSkipped': true});
+    } catch (_) {
+      // Intentionally ignored — the notification is best-effort.
+    }
+  }
+
   static Future<Map<String, dynamic>> getDonorProfile() async {
     final response = await ApiClient().get('/donors/profile');
     return Map<String, dynamic>.from(response['data'] ?? response);

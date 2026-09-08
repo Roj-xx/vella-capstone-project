@@ -691,6 +691,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         createdDonor = await RegistrationService.submitDonorProfileResilient(
           donorPayload,
         );
+      } else {
+        // Na-skip ang donor info ("Skip for Now"): sabihin sa backend para
+        // magpadala ng "incomplete application" notice (kung kailangan).
+        await RegistrationService.finishApplicationSkipped();
       }
 
       final profile = Map<String, dynamic>.from(

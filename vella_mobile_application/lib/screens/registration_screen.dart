@@ -37,6 +37,12 @@ class _RegistrationScreenState extends State<RegistrationScreen>
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
 
+  /// Naaalala kung na-accept na ang EULA/Terms SA LOOB ng kasalukuyang app
+  /// session (runtime lang, hindi naka-save sa device). Kapag true na, ang
+  /// checkbox ay pwedeng i-toggle nang deretso nang hindi na binubuksan
+  /// muli ang Terms & Conditions page.
+  static bool sessionEulaAccepted = false;
+
   bool _acceptedTerms = false;
 
   bool _hasMinLength = false;
@@ -487,14 +493,18 @@ class _RegistrationScreenState extends State<RegistrationScreen>
   }
 
   /// Binuksan ang buong-screen na Terms and Conditions. Kapag in-accept ng
-  /// user, iti-tick ang checkbox (`_acceptedTerms = true`); kapag na-decline,
-  /// babalik lang sa form nang hindi tinatandaan ang consent.
+  /// user, iti-tick ang checkbox (`_acceptedTerms = true`) at itatanda sa
+  /// session (`sessionEulaAccepted = true`) para hindi na kailangang basahin
+  /// muli ng user ang page sa susunod na i-check nila ang checkbox. Kapag
+  /// na-decline (o na-back out), babalik lang sa form nang hindi tinatandaan
+  /// ang consent.
   void _openTermsAndConditions() {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => TermsAndConditionsScreen(
           onAccept: () {
+            _RegistrationScreenState.sessionEulaAccepted = true;
             if (mounted) setState(() => _acceptedTerms = true);
             Navigator.of(context).pop(true);
           },
@@ -993,8 +1003,23 @@ class _RegistrationScreenState extends State<RegistrationScreen>
                                         materialTapTargetSize:
                                             MaterialTapTargetSize.shrinkWrap,
                                         onChanged: (value) {
+                                          final checking = value ?? false;
+
+                                          // Subukang i-check for the FIRST time
+                                          // (at hindi pa na-accept ang EULA sa
+                                          // session na ito): huwag munang i-tick —
+                                          // buksan ang Terms & Conditions para
+                                          // basahin muna ito. Pagkatapos ma-
+                                          // accept, magiging normal toggle na.
+                                          if (checking &&
+                                              !_RegistrationScreenState
+                                                  .sessionEulaAccepted) {
+                                            _openTermsAndConditions();
+                                            return;
+                                          }
+
                                           setState(() {
-                                            _acceptedTerms = value ?? false;
+                                            _acceptedTerms = checking;
                                           });
                                         },
                                       ),

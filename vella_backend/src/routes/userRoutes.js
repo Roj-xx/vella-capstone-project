@@ -10,7 +10,14 @@ const {
     getProfile,
     updateProfile,
     updateProfileByAdmin,
+    finishApplication,
 } = require("../controllers/userController");
+
+router.post(
+    "/finish-application",
+    firebaseAuth,
+    finishApplication
+);
 
 router.post(
     "/profile",

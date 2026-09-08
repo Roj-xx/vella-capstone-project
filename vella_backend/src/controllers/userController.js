@@ -15,6 +15,10 @@ const {
     errorResponse,
 } = require("../helpers/response");
 
+const {
+    notifyApplicationIncompleteIfStillIncomplete,
+} = require("../services/notificationService");
+
 const createProfile = async (req, res) => {
     try {
         const { uid, email } = req.user;
@@ -126,9 +130,30 @@ const updateProfileByAdmin = async (req, res) => {
     }
 };
 
+const finishApplication = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        // Ang mobile registration ay tinatawag ito kapag natapos ang
+        // registration NANG WALANG donasyon info (Skip for Now). Fire-and-forget
+        // ang incomplete notice, at isang beses lang (nililimitahan ng status
+        // guard sa service layer).
+        await notifyApplicationIncompleteIfStillIncomplete(uid);
+
+        return successResponse(
+            res,
+            200,
+            "Application finalized successfully."
+        );
+    } catch (error) {
+        return errorResponse(res, 400, error.message);
+    }
+};
+
 module.exports = {
     createProfile,
     getProfile,
     updateProfile,
     updateProfileByAdmin,
+    finishApplication,
 };

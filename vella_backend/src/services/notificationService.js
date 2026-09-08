@@ -1,4 +1,5 @@
 const { admin, db, FieldValue } = require("../config/firebase");
+const { DONOR_STATUS } = require("../constants/enums");
 const { buildFullName } = require("../helpers/nameHelpers");
 
 // ---------------------------------------------------------------------------
@@ -157,6 +158,27 @@ const notifyApplicationPending = (uid) => {
         audience: "system",
         refs: { donorUserId: uid },
     });
+};
+
+/**
+ * Tinatawag sa sandaling "matapos" ng registrant ang registration NANG WALANG
+ * donor info (Skip for Now). Papadala lang ng "incomplete application" notice
+ * sa mga system users HABANG ang status ay INCOMPLETE pa — kapag lumipat na
+ * ito sa pending/verified/rejected, walang gagawin (no-op). Sa ganitong paraan
+ * ay isang beses lang magpapaalam, at hindi rin magpo-fire kapag nag-submit
+ * agad ng donor info (na siyang ha-handle ng pending notification).
+ */
+const notifyApplicationIncompleteIfStillIncomplete = async (uid) => {
+    if (!uid) return;
+
+    const userDoc = await db.collection("users").doc(uid).get();
+    if (!userDoc.exists) return;
+
+    const donorStatus = userDoc.data().donorStatus;
+
+    if (donorStatus !== DONOR_STATUS.INCOMPLETE) return;
+
+    await notifyApplicationIncomplete(uid);
 };
 
 const notifyApplicationApproved = (uid) => {
@@ -436,6 +458,7 @@ module.exports = {
     notifySystemUsers,
     notifyAllMobileUsers,
     notifyApplicationIncomplete,
+    notifyApplicationIncompleteIfStillIncomplete,
     notifyApplicationPending,
     notifyApplicationApproved,
     notifyApplicationRejected,

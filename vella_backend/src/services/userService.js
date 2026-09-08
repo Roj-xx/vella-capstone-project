@@ -6,9 +6,6 @@ const {
     REGISTRATION_TYPES,
 } = require("../constants/enums");
 const { buildFullName, decorateProfile } = require("../helpers/nameHelpers");
-const {
-    notifyApplicationIncomplete,
-} = require("./notificationService");
 
 const buildProfileFromParts = (profile) => {
     const nameParts = {
@@ -52,10 +49,11 @@ const createUserProfile = async (uid, email, profile) => {
         },
     });
 
-    // Add-on notifications: pinaalam sa mga system user na may bagong
-    // INCOMPLETE donor application. Fire-and-forget — hindi nito maaabala
-    // ang paggawa ng profile.
-    void notifyApplicationIncomplete(uid).catch(() => {});
+    // NOTE: Walang "incomplete application" notification dito. Ang notice na
+    // iyon ay naka-angkla sa "/users/finish-application" (tinatawag ng mobile
+    // registration kapag na-Skip ang donor info). Katwiran: sa normal na
+    // registration kung may donor info na isinubmit, PENDING notification lang
+    // dapat — hindi pwedeng maunahan ito ng incomplete notice.
 
     const createdUser = await userRef.get();
 
