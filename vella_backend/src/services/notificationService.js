@@ -28,7 +28,7 @@ const NOTIFICATION_TYPES = {
     ANNOUNCEMENT: "announcement",
 };
 
-const SYSTEM_ROLES = ["system_user", "system_admin"];
+const SYSTEM_ROLES = ["system_user"];
 
 const SYSTEM_USER_NAMES = {
     [NOTIFICATION_TYPES.NEW_APPLICATION]: {
