@@ -226,7 +226,7 @@ function Hero() {
               Download APK
             </a>
 
-            <p>Android App <span>•</span> Free Download <span>•</span> (v1.1.5)</p>
+            <p>Android App <span>•</span> (v1.1.5) <span>•</span><a className="release-notes-link" href="https://github.com/Roj-xx/vella-android-download/releases/tag/v1.1.5" target="_blank" rel="noopener noreferrer">View Release Notes</a></p>
           </div>
         </div>
         <div className="phone-stage" aria-hidden="true"><div className="phone-stage-glow" /><div className="phone phone-back"><img src={phoneBack} alt="" /></div><div className="phone phone-front"><img src={phoneFront} alt="" /></div></div>

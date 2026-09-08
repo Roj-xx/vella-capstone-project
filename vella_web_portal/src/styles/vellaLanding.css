@@ -427,6 +427,7 @@
   .download-button .download-android-icon { width: 1.6rem; height: 1.6rem; flex: 0 0 auto; object-fit: contain; }
   .hero-download p { width: 17.7rem; margin: .68rem 0 0 .1rem; color: rgba(205, 212, 222, .52); font-size: .72rem; line-height: 1.2; font-family: "Plus Jakarta Sans", sans-serif; font-weight: 500; animation: hero-label-in .55s cubic-bezier(.22, 1, .36, 1) .65s both; }
   .hero-download p span { margin: 0 .45rem; }
+  .hero-download p .release-notes-link { color: inherit; text-decoration: underline; text-underline-offset: .12em; }
   @keyframes button-breathe { 0%, 100% { box-shadow: 0 .95rem 2.2rem rgba(91, 8, 7, .42), 0 .18rem 0 rgba(255, 110, 77, .25) inset, 0 -0.15rem 0 rgba(99, 5, 5, .35) inset; } 50% { box-shadow: 0 1.15rem 2.55rem rgba(123, 12, 10, .52), 0 .18rem 0 rgba(255, 135, 104, .32) inset, 0 -0.15rem 0 rgba(99, 5, 5, .35) inset; } }
   @keyframes button-sheen { 0%, 35% { transform: rotate(18deg) translateX(-8rem); opacity: 0; } 48% { opacity: 1; } 65%, 100% { transform: rotate(18deg) translateX(30rem); opacity: 0; } }
   @keyframes hero-headline-in { from { opacity: 0; transform: translateY(24px); filter: blur(3px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
