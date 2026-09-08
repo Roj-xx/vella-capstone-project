@@ -12,7 +12,28 @@
           "package_name": "com.example.vella_mobileapp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "509480913302-m98ab6a4ptu1ggbv47tmk82c3iob4rku.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.vella_mobileapp",
+            "certificate_hash": "5abc4f33cfb1bb4051fc40c3f9f4a65ef0a9669e"
+          }
+        },
+        {
+          "client_id": "509480913302-pccq1p8ksso5p9ns26pg9ra5fh2q5kbk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.vella_mobileapp",
+            "certificate_hash": "07e48406b8b99e703fec42b45d71ddbcb73f01a9"
+          }
+        },
+        {
+          "client_id": "509480913302-93e45qoadchbbrp408eissd65vga93vb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC836qqlAf9xvs9KII9XyCHYz_YDxgiHDE"
@@ -20,7 +41,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "509480913302-93e45qoadchbbrp408eissd65vga93vb.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "509480913302-7ck188s44g7cqgookrk29v6ohm70ubvu.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.vellaMobileapp"
+              }
+            }
+          ]
         }
       }
     }

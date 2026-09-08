@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// Result ng isang matagumpay na Google sign-in (bago pa i-commit sa
@@ -84,6 +85,14 @@ class GoogleAuthService {
   }
 
   static void clearPending() {
+    pendingCredential = null;
+  }
+
+  /// I-reset ang internal state para sa unit tests (bawat test ay naglalagay
+  /// ng sariling fake platform). Hindi ginagamit sa production.
+  @visibleForTesting
+  static void resetForTesting() {
+    _initialized = false;
     pendingCredential = null;
   }
 

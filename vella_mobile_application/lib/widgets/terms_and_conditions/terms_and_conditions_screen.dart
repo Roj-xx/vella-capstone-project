@@ -1,17 +1,14 @@
 import 'dart:ui';
-
 import 'package:flutter/material.dart';
-
 import '../../core/theme/theme.dart';
 
-
 class TermsAndConditionsScreen extends StatefulWidget {
-  /// Tinatawag kapag pinindot ng user ang "Accept". Kung hindi ibinigay,
-  /// ang default behavior ay `Navigator.pop(context, true)`.
+  /// Called when the user accepts the EULA and Terms.
+  /// If not provided, the default behavior is Navigator.pop(context, true).
   final VoidCallback? onAccept;
 
-  /// Tinatawag kapag pinindot ng user ang "Decline". Kung hindi ibinigay,
-  /// ang default behavior ay `Navigator.pop(context, false)`.
+  /// Called when the user declines the EULA and Terms.
+  /// If not provided, the default behavior is Navigator.pop(context, false).
   final VoidCallback? onDecline;
 
   const TermsAndConditionsScreen({
@@ -25,15 +22,15 @@ class TermsAndConditionsScreen extends StatefulWidget {
       _TermsAndConditionsScreenState();
 }
 
-class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen>
+class _TermsAndConditionsScreenState
+    extends State<TermsAndConditionsScreen>
     with SingleTickerProviderStateMixin {
   final ScrollController _scrollController = ScrollController();
 
-  /// `true` kapag naabot na ng user ang dulo ng scrollable content —
-  /// dito lang naging enabled ang Accept button.
+  /// The Accept button becomes enabled only after the user reaches
+  /// the end of the agreement.
   bool _hasReadToEnd = false;
 
-  /// Controller para sa slide-up entrance animation ng floating action bar.
   late final AnimationController _barController;
   late final Animation<Offset> _barSlide;
   late final Animation<double> _barFade;
@@ -41,25 +38,37 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen>
   @override
   void initState() {
     super.initState();
+
     _scrollController.addListener(_handleScroll);
 
-    // Sakaling maiksi lang ang laman (walang overflow / walang need mag
-    // scroll), i-check agad kung "naabot" na agad ang dulo sa first frame.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScroll());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handleScroll();
+    });
 
     _barController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
+
     _barSlide = Tween<Offset>(
       begin: const Offset(0, 0.4),
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _barController, curve: Curves.easeOutCubic));
-    _barFade = CurvedAnimation(parent: _barController, curve: Curves.easeOut);
+    ).animate(
+      CurvedAnimation(
+        parent: _barController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
 
-    // I-slide up ang floating bar pagkatapos mag-render ng unang frame.
+    _barFade = CurvedAnimation(
+      parent: _barController,
+      curve: Curves.easeOut,
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _barController.forward();
+      if (mounted) {
+        _barController.forward();
+      }
     });
   }
 
@@ -75,14 +84,15 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen>
     if (!_scrollController.hasClients) return;
 
     final position = _scrollController.position;
-    // 24px threshold bago ang tunay na dulo — para hindi kailangang i-pixel
-    // perfect ng user ang pag-scroll bago ma-unlock ang Accept button.
+
     final reachedEnd =
         position.pixels >= (position.maxScrollExtent - 24) ||
             position.maxScrollExtent <= 0;
 
     if (reachedEnd && !_hasReadToEnd) {
-      setState(() => _hasReadToEnd = true);
+      setState(() {
+        _hasReadToEnd = true;
+      });
     }
   }
 
@@ -96,6 +106,7 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen>
 
   void _handleAccept() {
     if (!_hasReadToEnd) return;
+
     if (widget.onAccept != null) {
       widget.onAccept!();
     } else {
@@ -107,12 +118,12 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      // Wala nang AppBar — ang red banner + scroll content na mismo ang
-      // "header" ng screen.
       body: SafeArea(
         child: Stack(
           children: [
-            _TermsContent(scrollController: _scrollController),
+            _TermsContent(
+              scrollController: _scrollController,
+            ),
             Positioned(
               left: 20,
               right: 20,
@@ -136,14 +147,13 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen>
   }
 }
 
-/// Ang scrollable na katawan ng T&C — kasama na dito ang red banner
-/// (hindi na ito fixed), pamagat, "Last Updated" line, at lahat ng
-/// numbered sections. Bawat section ay unti-unting lumalabas (fade +
-/// slight rise) habang ini-scroll pababa.
+/// Scrollable EULA and Terms content.
 class _TermsContent extends StatefulWidget {
   final ScrollController scrollController;
 
-  const _TermsContent({required this.scrollController});
+  const _TermsContent({
+    required this.scrollController,
+  });
 
   @override
   State<_TermsContent> createState() => _TermsContentState();
@@ -152,13 +162,18 @@ class _TermsContent extends StatefulWidget {
 class _TermsContentState extends State<_TermsContent> {
   final List<GlobalKey> _sectionKeys =
       List.generate(_termsSections.length, (_) => GlobalKey());
+
   final Map<int, double> _revealFractions = {};
 
   @override
   void initState() {
     super.initState();
+
     widget.scrollController.addListener(_updateReveal);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateReveal());
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _updateReveal();
+    });
   }
 
   @override
@@ -167,32 +182,39 @@ class _TermsContentState extends State<_TermsContent> {
     super.dispose();
   }
 
-  /// Kinukuha ang posisyon ng bawat section relative sa viewport at
-  /// kino-compute kung gaano na ito "kalabas" (0 = di pa lumalabas,
-  /// 1 = fully visible/naipakita na).
   void _updateReveal() {
     if (!mounted) return;
+
     final viewportBox = context.findRenderObject() as RenderBox?;
+
     if (viewportBox == null) return;
+
     final viewportHeight = viewportBox.size.height;
 
     bool changed = false;
+
     for (int i = 0; i < _sectionKeys.length; i++) {
       final ctx = _sectionKeys[i].currentContext;
+
       if (ctx == null) continue;
+
       final box = ctx.findRenderObject() as RenderBox?;
+
       if (box == null || !box.attached) continue;
 
-      final position = box.localToGlobal(Offset.zero, ancestor: viewportBox);
+      final position = box.localToGlobal(
+        Offset.zero,
+        ancestor: viewportBox,
+      );
 
-      // Magsisimulang lumabas ang section kapag naabot na ito ng 88% ng
-      // taas ng viewport, at fully visible na sa loob ng susunod na
-      // ~120px na scroll.
       const revealStartFraction = 0.88;
       const revealDistance = 120.0;
+
       final threshold = viewportHeight * revealStartFraction;
 
-      double fraction = (threshold - position.dy) / revealDistance;
+      double fraction =
+          (threshold - position.dy) / revealDistance;
+
       fraction = fraction.clamp(0.0, 1.0);
 
       if (_revealFractions[i] != fraction) {
@@ -200,27 +222,34 @@ class _TermsContentState extends State<_TermsContent> {
         changed = true;
       }
     }
-    if (changed && mounted) setState(() {});
+
+    if (changed && mounted) {
+      setState(() {});
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       controller: widget.scrollController,
-      // Extra bottom padding para di ma-cover ng floating action bar
-      // ang huling bahagi ng content.
       padding: const EdgeInsets.only(bottom: 130),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _HelloBanner(),
+
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              22,
+              20,
+              28,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Terms and Conditions',
+                  'VELLA End-User License Agreement',
                   style: TextStyle(
                     fontFamily: 'GoogleSans',
                     fontSize: 20,
@@ -228,11 +257,16 @@ class _TermsContentState extends State<_TermsContent> {
                     color: AppColors.textPrimary,
                   ),
                 ),
+
                 const SizedBox(height: 5),
+
                 Row(
                   children: [
-                    Icon(Icons.access_time_rounded,
-                        size: 11, color: AppColors.textSubtle),
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 11,
+                      color: AppColors.textSubtle,
+                    ),
                     const SizedBox(width: 4),
                     const Text(
                       'Last Updated: September 1, 2026',
@@ -245,7 +279,9 @@ class _TermsContentState extends State<_TermsContent> {
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 18),
+
                 for (int i = 0; i < _termsSections.length; i++) ...[
                   _RevealingSection(
                     key: _sectionKeys[i],
@@ -254,9 +290,10 @@ class _TermsContentState extends State<_TermsContent> {
                   ),
                   const SizedBox(height: 18),
                 ],
+
                 Center(
                   child: Text(
-                    '— End of Terms and Conditions —',
+                    '— End of EULA and Terms —',
                     style: TextStyle(
                       fontFamily: 'GoogleSans',
                       fontSize: 10,
@@ -274,9 +311,7 @@ class _TermsContentState extends State<_TermsContent> {
   }
 }
 
-/// Ang pulang gradient card sa itaas na may "Hello!" greeting. Bahagi na
-/// ito ng scrollable column (di na fixed/sticky), kaya nag-scroll pababa
-/// kasama ng buong content.
+/// Top greeting banner.
 class _HelloBanner extends StatelessWidget {
   const _HelloBanner();
 
@@ -298,7 +333,12 @@ class _HelloBanner extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+      padding: const EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        22,
+      ),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -314,8 +354,9 @@ class _HelloBanner extends StatelessWidget {
           ),
           SizedBox(height: 5),
           Text(
-            'Before you can create an account, please read and accept '
-            'our terms & conditions.',
+            'Before you can create an account, please read and '
+            'accept the VELLA End-User License Agreement, Terms '
+            'and Conditions, and Privacy Policy.',
             textAlign: TextAlign.justify,
             style: TextStyle(
               fontFamily: 'GoogleSans',
@@ -331,9 +372,7 @@ class _HelloBanner extends StatelessWidget {
   }
 }
 
-/// Nag-wrap sa isang `_TermsSectionView` para magbigay ng "reveal"
-/// animation — fade in + slight upward rise habang tumataas ang
-/// `fraction` (0 to 1) mula sa scroll position.
+/// Animated section wrapper.
 class _RevealingSection extends StatelessWidget {
   final double fraction;
   final _TermsSection section;
@@ -349,19 +388,25 @@ class _RevealingSection extends StatelessWidget {
     return Opacity(
       opacity: fraction,
       child: Transform.translate(
-        offset: Offset(0, (1 - fraction) * 18),
-        child: _TermsSectionView(section: section),
+        offset: Offset(
+          0,
+          (1 - fraction) * 18,
+        ),
+        child: _TermsSectionView(
+          section: section,
+        ),
       ),
     );
   }
 }
 
-/// Isang numbered section ng T&C — bold ang title, justified ang body.
-/// Kung may `bullets`, isa-render itong bulleted list sa ilalim ng body.
+/// Individual agreement section.
 class _TermsSectionView extends StatelessWidget {
   final _TermsSection section;
 
-  const _TermsSectionView({required this.section});
+  const _TermsSectionView({
+    required this.section,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -378,8 +423,10 @@ class _TermsSectionView extends StatelessWidget {
             height: 1.4,
           ),
         ),
+
         if (section.body != null) ...[
           const SizedBox(height: 5),
+
           Text(
             section.body!,
             textAlign: TextAlign.justify,
@@ -392,12 +439,12 @@ class _TermsSectionView extends StatelessWidget {
             ),
           ),
         ],
-        if (section.bullets != null && section.bullets!.isNotEmpty) ...[
+
+        if (section.bullets != null &&
+            section.bullets!.isNotEmpty) ...[
           const SizedBox(height: 7),
+
           Padding(
-            // In-indent ang buong bullet list palayo sa kaliwang gilid
-            // para hindi ito kapantay/kapareho ng level ng title at body
-            // text sa itaas nito.
             padding: const EdgeInsets.only(left: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,13 +453,18 @@ class _TermsSectionView extends StatelessWidget {
                     (bullet) => Padding(
                       padding: const EdgeInsets.only(bottom: 5),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
                         children: [
                           const Padding(
-                            padding: EdgeInsets.only(top: 5.5, right: 8),
+                            padding: EdgeInsets.only(
+                              top: 5.5,
+                              right: 8,
+                            ),
                             child: CircleAvatar(
                               radius: 2.2,
-                              backgroundColor: AppColors.accent_color,
+                              backgroundColor:
+                                  AppColors.accent_color,
                             ),
                           ),
                           Expanded(
@@ -441,9 +493,7 @@ class _TermsSectionView extends StatelessWidget {
   }
 }
 
-/// Ang floating "liquid glass" pill na naglalaman ng Decline at Accept
-/// buttons. Lumulutang lang ito sa ibabaw ng content — walang full-width
-/// na solid background/shadow container gaya ng dati.
+/// Floating glass action bar.
 class _LiquidGlassActionBar extends StatelessWidget {
   final bool isAcceptEnabled;
   final VoidCallback onDecline;
@@ -460,7 +510,10 @@ class _LiquidGlassActionBar extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        filter: ImageFilter.blur(
+          sigmaX: 22,
+          sigmaY: 22,
+        ),
         child: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
@@ -480,8 +533,14 @@ class _LiquidGlassActionBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Expanded(child: _DeclineButton(onTap: onDecline)),
+              Expanded(
+                child: _DeclineButton(
+                  onTap: onDecline,
+                ),
+              ),
+
               const SizedBox(width: 8),
+
               Expanded(
                 child: _AcceptButton(
                   enabled: isAcceptEnabled,
@@ -499,7 +558,9 @@ class _LiquidGlassActionBar extends StatelessWidget {
 class _DeclineButton extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _DeclineButton({required this.onTap});
+  const _DeclineButton({
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -532,7 +593,10 @@ class _AcceptButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
 
-  const _AcceptButton({required this.enabled, required this.onTap});
+  const _AcceptButton({
+    required this.enabled,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -541,11 +605,12 @@ class _AcceptButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          // Kapag hindi pa na-unlock (hindi pa nababasa/na-scroll lahat),
-          // flat/translucent gray ang itsura — kapag naka-unlock na,
-          // lalabas ang parehong pulang gradient na ginagamit sa buong app.
-          gradient: enabled ? AppColors.accentLinearGradient : null,
-          color: enabled ? null : Colors.white.withValues(alpha: 0.35),
+          gradient:
+              enabled ? AppColors.accentLinearGradient : null,
+          color:
+              enabled
+                  ? null
+                  : Colors.white.withValues(alpha: 0.35),
         ),
         child: Material(
           color: Colors.transparent,
@@ -560,7 +625,9 @@ class _AcceptButton extends StatelessWidget {
                   fontFamily: 'GoogleSans',
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: enabled ? Colors.white : const Color(0xFF98A2B3),
+                  color: enabled
+                      ? Colors.white
+                      : const Color(0xFF98A2B3),
                 ),
               ),
             ),
@@ -571,7 +638,7 @@ class _AcceptButton extends StatelessWidget {
   }
 }
 
-/// Simpleng data holder para sa bawat numbered section ng T&C.
+/// Data model for each agreement section.
 class _TermsSection {
   final int number;
   final String title;
@@ -586,216 +653,374 @@ class _TermsSection {
   });
 }
 
-/// Buong laman ng VELLA Terms and Conditions, hango sa opisyal na T&C
-/// document (base sa SRS ng system) — ito ang direktang ipinapakita sa
-/// user sa screen na ito.
+/// -------------------------------------------------------------------------
+/// VELLA EULA / TERMS / PRIVACY CONTENT
+/// -------------------------------------------------------------------------
+
 final List<_TermsSection> _termsSections = [
   const _TermsSection(
     number: 1,
-    title: 'Introduction and Acceptance of Terms',
+    title: 'Acceptance and License Grant',
     body:
         'Welcome to VELLA — Virtual Enhanced Lifeline for Lifeblood '
-        'Accessibility — a centralized web-based and mobile blood '
-        'donation and management system designed to support the '
-        'Provincial Health Office (PHO) and partner healthcare '
-        'institutions in addressing blood supply–demand challenges '
-        'within the province.\n\n'
-        'By creating an account, registering as a donor, or otherwise '
-        'accessing or using VELLA, you agree to be bound by these Terms '
-        'and Conditions. If you do not agree with any part of these '
-        'Terms, you must not use the App.',
+        'Accessibility — a mobile and web-based blood donation and '
+        'management system designed to support the Provincial Health '
+        'Office (PHO), Marinduque Provincial Hospital (MPH), partner '
+        'healthcare institutions, and registered blood donors.\n\n'
+        'By downloading, installing, accessing, creating an account '
+        'for, or using VELLA, you acknowledge that you have read, '
+        'understood, and agree to be bound by this End-User License '
+        'Agreement (EULA), these Terms and Conditions, and the '
+        'applicable Privacy Policy. If you do not agree to these '
+        'terms, you must not access or use the System.\n\n'
+        'Subject to your compliance with these terms, the VELLA '
+        'project team grants you a limited, non-exclusive, '
+        'non-transferable, non-sublicensable, and revocable license '
+        'to access and use VELLA solely for its intended purposes.',
   ),
+
   const _TermsSection(
     number: 2,
-    title: 'Account Registration and Management',
+    title: 'Nature and Purpose of VELLA',
     body:
-        'To use VELLA\'s donor features, you must register an account '
-        'through the mobile application by providing accurate, current, '
-        'and complete information. You are responsible for maintaining '
-        'the confidentiality of your login credentials and for all '
-        'activities that occur under your account.',
-    bullets: [
-      'VELLA provides a password recovery feature — keep your registered contact information up to date.',
-      'Administrators access a separate web-based portal using secure, role-based credentials with restricted functionality.',
-      'VELLA may, in the future, expand access to include subscription-based access for external institutions.',
-      'You may only maintain one donor account. Impersonation or false donor information is prohibited.',
-    ],
+        'VELLA is a technology platform developed to facilitate '
+        'blood donation coordination, donor registration, donor '
+        'record management, donation-drive participation, blood '
+        'request coordination, educational information, and related '
+        'administrative functions.\n\n'
+        'VELLA is intended to support, and not replace, the work of '
+        'qualified healthcare professionals and authorized '
+        'administrators. Information displayed through the System '
+        'should not be interpreted as a medical diagnosis, medical '
+        'prescription, or professional medical advice.',
   ),
+
   const _TermsSection(
     number: 3,
-    title: 'Donor Profile Completion and Validation',
+    title: 'Account Registration and Security',
     body:
-        'You may create and update a basic personal profile, and '
-        'optionally submit additional donor-related information (e.g., '
-        'blood type, medical history relevant to donation) for '
-        'validation. Providing this information unlocks full donor '
-        'features such as joining donation drives or responding to '
-        'blood requests.',
+        'To access donor features, you must create an account and '
+        'provide accurate, current, and complete information. You '
+        'are responsible for maintaining the confidentiality of '
+        'your account credentials and for activities performed '
+        'through your account.',
     bullets: [
-      'Your basic profile may be automatically matched against existing donor records — you will review and confirm any match.',
-      'Depending on your information, your account may be Incomplete, Pending, Verified, or Rejected.',
-      'Administrators review and approve or reject submitted profiles based on accuracy, completeness, and eligibility criteria.',
-      'Submitting false, misleading, or fraudulent donor or medical information is strictly prohibited and may lead to suspension or termination.',
+      'You must provide truthful and accurate information during registration.',
+      'You must not impersonate another person or create an account using another person\'s identity.',
+      'You must not share your password or intentionally provide access to your account to unauthorized individuals.',
+      'You should immediately report suspected unauthorized access or account compromise.',
+      'You may only maintain one donor account unless otherwise authorized by the System administrators.',
     ],
   ),
+
   const _TermsSection(
     number: 4,
-    title: 'Donor Records and Data Management',
+    title: 'Donor Profile and Validation',
     body:
-        'Administrators may view, create, and update donor records, '
-        'including manually creating records for individuals without a '
-        'VELLA account (e.g., walk-in donors). The System stores donor '
-        'records — including personal, eligibility, and donation '
-        'history information — to support accurate tracking and '
-        'coordination of blood donation services. Records are updated '
-        'upon administrator verification of completed donations.',
+        'Registered donors may create and update their personal '
+        'profile and may submit additional donor-related information '
+        'for validation. Depending on the information submitted and '
+        'the result of administrative review, an account may be '
+        'classified as Incomplete, Pending, Verified, or Rejected.',
+    bullets: [
+      'Information submitted by donors may be reviewed by authorized administrators.',
+      'Basic information may be matched against existing donor records to reduce duplicate records.',
+      'You are responsible for reviewing the accuracy of information associated with your account.',
+      'False, misleading, fraudulent, or intentionally inaccurate information may result in suspension or termination.',
+      'Verification of an account does not guarantee that a person is medically eligible to donate blood.',
+    ],
   ),
+
   const _TermsSection(
     number: 5,
-    title: 'Donation Drives and Blood Requests',
+    title: 'Donor Records and Donation History',
     body:
-        'Administrators may create, update, reschedule, or cancel '
-        'donation drives and blood requests, which are published to '
-        'donors within the App. To join a donation drive or respond to '
-        'a blood request, you may be required to complete a '
-        'pre-donation eligibility assessment, meet donation interval '
-        'requirements, hold a verified donor status, and/or have a '
-        'matching blood type.',
-    bullets: [
-      'The eligibility assessment is a preliminary screening tool only — it is not a medical diagnosis or a guarantee of fitness to donate.',
-      'Final eligibility is determined by qualified medical personnel at the point of donation.',
-      'Attendance is recorded upon confirmed presence; a donation is marked verified only upon administrator confirmation.',
-      'Signing up to participate does not guarantee a donation will occur, as this is subject to on-site medical screening.',
-    ],
+        'VELLA may maintain donor records and donation history to '
+        'support the coordination and monitoring of blood donation '
+        'activities. Authorized administrators may create or update '
+        'records, including records for individuals who participate '
+        'in donation activities without having a VELLA account.\n\n'
+        'Donation records are intended to reflect verified '
+        'information supplied or confirmed by authorized personnel. '
+        'Users must not attempt to manipulate, falsify, or interfere '
+        'with donation records.',
   ),
+
   const _TermsSection(
     number: 6,
-    title: 'Rewards and Achievements',
+    title: 'Donation Drives and Blood Requests',
     body:
-        'VELLA may grant non-monetary rewards, achievements, or '
-        'recognitions based on verified donations or successful '
-        'referrals. Rewards and points have no cash value, are '
-        'non-transferable, and cannot be exchanged or redeemed for cash. '
-        'VELLA reserves the right to modify, suspend, or revoke rewards '
-        'obtained through fraudulent activity.',
-  ),
-  const _TermsSection(
-    number: 7,
-    title: 'Educational Content',
-    body:
-        'VELLA provides preloaded and periodically updated educational '
-        'content related to blood donation for general informational '
-        'purposes only. This content does not constitute medical advice '
-        'and should not replace professional medical consultation. '
-        'Content is managed by authorized administrators and may not be '
-        'reproduced or distributed outside the App without consent.',
-  ),
-  const _TermsSection(
-    number: 8,
-    title: 'Notifications',
-    body:
-        'By registering an account, you consent to receive notifications '
-        'relating to donation drives, blood requests, eligibility '
-        'reminders, donation status updates, rewards, and other relevant '
-        'platform updates. Notifications may be targeted based on your '
-        'profile information (e.g., blood type, eligibility status). '
-        'Some critical notifications may not be optional.',
-  ),
-  const _TermsSection(
-    number: 9,
-    title: 'Data Privacy',
-    body:
-        'VELLA collects and processes personal information, including '
-        'sensitive health-related and blood donation data, in '
-        'accordance with the Data Privacy Act of 2012 (Republic Act No. '
-        '10173) and its Implementing Rules and Regulations. Your '
-        'information is used solely for purposes directly related to '
-        'donor verification, coordination of donation activities, and '
-        'reporting for the Provincial Health Office and partner '
-        'institutions.\n\n'
-        'Full details on how your data is collected, used, stored, and '
-        'protected — as well as your rights as a data subject — are set '
-        'out in our separate Privacy Policy, which forms part of these '
-        'Terms by reference.',
-  ),
-  const _TermsSection(
-    number: 10,
-    title: 'User Conduct',
-    body: 'You agree not to:',
+        'Authorized administrators may publish, update, reschedule, '
+        'or cancel blood donation drives and blood requests through '
+        'VELLA. Registered donors may participate in available '
+        'activities subject to applicable eligibility requirements.',
     bullets: [
-      'Provide false, fraudulent, or misleading personal, medical, or donor information.',
-      'Attempt to gain unauthorized access to another user\'s account or to administrative functions.',
-      'Interfere with, disrupt, or attempt to circumvent the security or proper functioning of the System.',
-      'Use the App for any unlawful purpose or in violation of applicable law.',
-      'Misuse the rewards or referral system through fraudulent sign-ups or false donation claims.',
+      'Pre-donation assessments provided through VELLA are preliminary screening tools only.',
+      'A preliminary assessment does not constitute a medical diagnosis or guarantee eligibility to donate.',
+      'Final eligibility is determined by qualified medical personnel during the actual donation screening process.',
+      'Registering for a donation drive does not guarantee that a donation will occur.',
+      'Responding to a blood request does not guarantee that the donor will ultimately be selected or medically cleared.',
+      'Donation information may be updated only after appropriate confirmation or verification by authorized personnel.',
     ],
   ),
+
+  const _TermsSection(
+    number: 7,
+    title: 'Rewards and Achievements',
+    body:
+        'VELLA may provide non-monetary rewards, achievements, '
+        'recognitions, or similar features based on verified '
+        'donations or other qualifying activities.\n\n'
+        'Rewards, points, badges, and achievements have no inherent '
+        'cash value unless expressly stated otherwise by an '
+        'authorized program administrator. VELLA may modify, '
+        'suspend, correct, or revoke rewards associated with '
+        'fraudulent, duplicated, or invalid activities.',
+  ),
+
+  const _TermsSection(
+    number: 8,
+    title: 'Educational and Informational Content',
+    body:
+        'VELLA may provide educational materials and informational '
+        'content relating to blood donation, donor preparation, '
+        'eligibility, and related topics.\n\n'
+        'Such content is provided for general informational purposes '
+        'and does not constitute professional medical advice. Users '
+        'should consult qualified healthcare professionals for '
+        'individual medical concerns or decisions.',
+  ),
+
+  const _TermsSection(
+    number: 9,
+    title: 'Notifications and Communications',
+    body:
+        'By creating an account, you may receive service-related '
+        'communications necessary for the operation of VELLA, '
+        'including donation-drive announcements, blood-request '
+        'notifications, eligibility reminders, donation status '
+        'updates, account notifications, security notices, and '
+        'important system updates.\n\n'
+        'Where notification preferences are available, users may '
+        'manage optional notifications through the App. Certain '
+        'operational, security, or service-related communications '
+        'may remain necessary for the proper functioning of the '
+        'account.',
+  ),
+
+  const _TermsSection(
+    number: 10,
+    title: 'Privacy and Protection of Personal Information',
+    body:
+        'VELLA collects and processes personal information and, '
+        'where necessary for its intended functions, sensitive '
+        'personal information such as health and blood '
+        'donation-related information.\n\n'
+        'The processing of personal information shall be conducted '
+        'in accordance with Republic Act No. 10173, also known as '
+        'the Data Privacy Act of 2012, its Implementing Rules and '
+        'Regulations, and applicable privacy regulations and '
+        'issuances.\n\n'
+        'Information may be processed for purposes including account '
+        'management, donor verification, donation-drive '
+        'coordination, blood-request coordination, donation history '
+        'management, eligibility screening support, notifications, '
+        'reporting, system security, and other purposes necessary '
+        'for the lawful operation and improvement of VELLA.\n\n'
+        'VELLA follows the principle that personal information '
+        'collected should be relevant and reasonably necessary for '
+        'the declared and legitimate purposes of processing.\n\n'
+        'For complete information regarding the categories of '
+        'information collected, purposes and lawful bases of '
+        'processing, recipients, retention periods, security '
+        'measures, data-subject rights, and privacy-related '
+        'procedures, please refer to the VELLA Privacy Policy.',
+  ),
+
   const _TermsSection(
     number: 11,
-    title: 'Intellectual Property',
+    title: 'Ongoing Project, Research, Demonstration, and Presentation',
     body:
-        'All content, trademarks, logos, and materials available through '
-        'VELLA — excluding user-submitted personal data — are the '
-        'property of the Provincial Health Office, partner healthcare '
-        'institutions, or their licensors. You may not reproduce, '
-        'distribute, or create derivative works from this content '
-        'without prior written consent.',
+        'VELLA is an ongoing technology project that may undergo '
+        'continued development, testing, evaluation, improvement, '
+        'and refinement. As part of the development and evaluation '
+        'of the System, VELLA may be demonstrated or presented in '
+        'academic, technical, institutional, research, or project '
+        'related settings.\n\n'
+        'When presenting or demonstrating VELLA, reasonable measures '
+        'shall be taken to protect personal information and prevent '
+        'unnecessary disclosure of identifiable donor information. '
+        'Where practical, presentations, demonstrations, reports, '
+        'screenshots, videos, publications, and other project '
+        'materials shall use anonymized, de-identified, aggregated, '
+        'or simulated information rather than identifiable personal '
+        'data.\n\n'
+        'Personal information shall not be intentionally disclosed '
+        'in project presentations merely for demonstration purposes '
+        'where such disclosure is unnecessary to demonstrate the '
+        'functionality of the technology.\n\n'
+        'The purpose of presenting VELLA is to demonstrate and '
+        'evaluate the functionality, capabilities, innovation, and '
+        'potential applications of the technology and not to expose '
+        'or publicly disclose the personal information of its users.',
   ),
+
   const _TermsSection(
     number: 12,
-    title: 'Disclaimers and Limitation of Liability',
+    title: 'User Responsibilities and Prohibited Conduct',
     body:
-        'VELLA is provided on an "as is" and "as available" basis. '
-        'VELLA is a coordination and information tool — it does not '
-        'replace professional medical judgment. Final eligibility to '
-        'donate blood, and the safety of any donation, is determined by '
-        'qualified medical personnel at the point of donation. To the '
-        'fullest extent permitted by law, VELLA and its partner '
-        'institutions shall not be liable for indirect, incidental, or '
-        'consequential damages arising from your use of the App, except '
-        'where such liability arises from gross negligence or willful '
-        'misconduct.',
+        'By using VELLA, you agree to use the System responsibly, '
+        'lawfully, and only for its intended purposes.',
+    bullets: [
+      'Provide accurate and truthful personal, donor, and medical information.',
+      'Do not attempt to access another person\'s account or information without authorization.',
+      'Do not attempt to access administrative functions without authorization.',
+      'Do not interfere with, disrupt, damage, or circumvent the security or operation of VELLA.',
+      'Do not use VELLA for unlawful, fraudulent, abusive, or malicious activities.',
+      'Do not intentionally submit false donation information or manipulate rewards and achievements.',
+      'Do not collect, copy, disclose, or distribute another user\'s personal information without authorization.',
+      'Do not use information obtained through VELLA for purposes unrelated to the legitimate operation of the System.',
+    ],
   ),
+
   const _TermsSection(
     number: 13,
-    title: 'Account Suspension and Termination',
+    title: 'Intellectual Property and Software Ownership',
     body:
-        'We reserve the right to suspend or terminate your account if '
-        'you violate these Terms, provide fraudulent information, or '
-        'engage in conduct that compromises the integrity of the System '
-        'or the safety of the blood donation process. You may request '
-        'the deactivation or deletion of your account at any time, '
-        'subject to applicable record-retention requirements under law.',
+        'VELLA — Virtual Enhanced Lifeline for Lifeblood '
+        'Accessibility — including its software, source code, '
+        'system architecture, user interface, design elements, '
+        'documentation, branding, and other proprietary materials '
+        'is owned by the VELLA project team and/or its lawful '
+        'licensors, unless otherwise expressly identified.\n\n'
+        'The Provincial Health Office (PHO), Marinduque Provincial '
+        'Hospital (MPH), partner institutions, administrators, and '
+        'users are granted only the rights necessary to access and '
+        'use VELLA for its intended purposes. Use of VELLA does not '
+        'transfer ownership of the software or intellectual '
+        'property to any user or participating institution.\n\n'
+        'User-submitted personal information remains subject to '
+        'applicable data privacy laws and does not become the '
+        'property of the VELLA project team merely because it is '
+        'submitted to the System.',
   ),
+
   const _TermsSection(
     number: 14,
-    title: 'Changes to These Terms',
+    title: 'License Restrictions',
     body:
-        'We may update these Terms from time to time to reflect changes '
-        'in the System\'s features, legal requirements, or operational '
-        'needs. Material changes will be communicated through the App '
-        'or via your registered contact information. Continued use of '
-        'VELLA after such changes constitutes your acceptance of the '
-        'updated Terms.',
+        'Except as expressly permitted by this EULA or applicable '
+        'law, you may not:',
+    bullets: [
+      'Copy, reproduce, distribute, publish, or commercially exploit VELLA or any portion of the System without authorization.',
+      'Modify, adapt, translate, or create derivative works based on the System without authorization.',
+      'Reverse engineer, decompile, disassemble, or attempt to obtain the source code of the System.',
+      'Rent, lease, sell, sublicense, transfer, or provide unauthorized access to VELLA.',
+      'Remove, alter, or conceal copyright, trademark, ownership, or proprietary notices contained in the System.',
+      'Attempt to bypass, disable, or interfere with authentication, security controls, or other technical safeguards.',
+    ],
   ),
+
   const _TermsSection(
     number: 15,
-    title: 'Governing Law and Dispute Resolution',
+    title: 'System Availability and Changes',
     body:
-        'These Terms shall be governed by and construed in accordance '
-        'with the laws of the Republic of the Philippines. Any disputes '
-        'shall first be addressed through good-faith consultation with '
-        'the Provincial Health Office, and if unresolved, shall be '
-        'subject to the jurisdiction of the appropriate courts within '
-        'the province.',
+        'VELLA is an ongoing project and may be modified, updated, '
+        'temporarily unavailable, or discontinued in whole or in '
+        'part at any time as development, testing, maintenance, '
+        'security, operational, or institutional requirements '
+        'change.\n\n'
+        'Features, functionality, interfaces, and available '
+        'services may therefore change without prior notice where '
+        'reasonably necessary. Reasonable efforts may be made to '
+        'communicate significant changes affecting users.',
   ),
+
   const _TermsSection(
     number: 16,
+    title: 'Disclaimers and Limitation of Liability',
+    body:
+        'VELLA is provided on an "as is" and "as available" basis '
+        'to the extent permitted by applicable law. VELLA is a '
+        'coordination and information technology platform and does '
+        'not replace professional medical judgment, laboratory '
+        'testing, medical screening, or healthcare services.\n\n'
+        'Final eligibility to donate blood and the safety of an '
+        'individual donation are determined by qualified medical '
+        'professionals and applicable blood-donation protocols.\n\n'
+        'To the fullest extent permitted by applicable law, the '
+        'VELLA project team and participating institutions shall '
+        'not be liable for indirect, incidental, special, or '
+        'consequential damages arising from the use or inability '
+        'to use the System, except where liability cannot lawfully '
+        'be excluded, including liability arising from applicable '
+        'law, gross negligence, or willful misconduct.',
+  ),
+
+  const _TermsSection(
+    number: 17,
+    title: 'Suspension, Termination, and Effect of Termination',
+    body:
+        'Access to VELLA may be suspended or terminated if a user '
+        'violates this EULA or Terms and Conditions, provides '
+        'fraudulent information, misuses the System, attempts '
+        'unauthorized access, compromises system security, or '
+        'engages in conduct that threatens the integrity or safety '
+        'of the blood donation process.\n\n'
+        'Users may request account deactivation or deletion, '
+        'subject to applicable legal, regulatory, medical-record, '
+        'and legitimate record-retention requirements.\n\n'
+        'Upon termination, the user\'s license to access and use '
+        'VELLA shall cease. Provisions concerning intellectual '
+        'property, privacy, limitation of liability, dispute '
+        'resolution, and other provisions that by their nature '
+        'should survive termination shall remain effective.',
+  ),
+
+  const _TermsSection(
+    number: 18,
+    title: 'Changes to this EULA and Terms',
+    body:
+        'These terms may be updated from time to time to reflect '
+        'changes in the System, applicable laws, security '
+        'requirements, institutional arrangements, or project '
+        'development.\n\n'
+        'Material changes may be communicated through the App or '
+        'other appropriate communication channels. Where required, '
+        'users may be asked to review and accept the updated '
+        'version before continuing to use certain features.\n\n'
+        'Each accepted version should be identifiable by its '
+        'corresponding version number and effective date.',
+  ),
+
+  const _TermsSection(
+    number: 19,
+    title: 'Governing Law and Dispute Resolution',
+    body:
+        'This EULA and these Terms and Conditions shall be governed '
+        'by and construed in accordance with the laws of the '
+        'Republic of the Philippines.\n\n'
+        'The parties shall first attempt to resolve disputes '
+        'arising from or relating to the use of VELLA through '
+        'good-faith consultation and appropriate administrative '
+        'channels. If a dispute cannot be resolved amicably, it '
+        'may be brought before a court of competent jurisdiction '
+        'in accordance with applicable Philippine law.',
+  ),
+
+  const _TermsSection(
+    number: 20,
     title: 'Contact Information',
     body:
-        'For questions, concerns, or requests relating to these Terms, '
-        'please contact the Provincial Health Office through the '
-        'contact details provided within the App or on official PHO '
-        'communication channels.',
+        'For questions, concerns, requests, or clarifications '
+        'regarding this EULA, Terms and Conditions, or the use of '
+        'VELLA, users may contact the VELLA project team through '
+        'the official contact information provided within the '
+        'Application or through the designated official '
+        'communication channels of the project and participating '
+        'institutions.\n\n'
+        'Privacy-related concerns and requests may also be directed '
+        'through the privacy contact information identified in the '
+        'VELLA Privacy Policy.',
   ),
 ];

@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../core/theme/theme.dart';
 import '../services/auth_service.dart';
 import '../services/google_auth_service.dart';
@@ -303,6 +304,11 @@ class _LoginScreenState extends State<LoginScreen>
         final maybe = await GoogleAuthService.signIn();
         if (maybe == null) return; // Kinansela ng user.
         result = maybe;
+      } on GoogleSignInException catch (e) {
+        _showCustomSnackBar(
+          'Unable to sign in with Google. ${e.description}',
+        );
+        return;
       } on Exception {
         _showCustomSnackBar(
           'Unable to sign in with Google. Please try again.',

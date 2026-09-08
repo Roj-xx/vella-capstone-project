@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../core/theme/theme.dart';
 import '../services/google_auth_service.dart';
 import '../services/registration_service.dart';
@@ -381,6 +382,11 @@ class _RegistrationScreenState extends State<RegistrationScreen>
       GoogleAuthResult? result;
       try {
         result = await GoogleAuthService.signIn();
+      } on GoogleSignInException catch (e) {
+        _showCustomSnackBar(
+          'Unable to sign up with Google. ${e.description}',
+        );
+        return;
       } on Exception {
         _showCustomSnackBar(
           'Unable to sign up with Google. Please try again.',
