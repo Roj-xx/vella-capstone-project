@@ -424,8 +424,7 @@
   .download-button::before { content: ""; position: absolute; inset: -70% auto -70% -28%; width: 18%; background: rgba(255, 244, 228, .25); filter: blur(.7rem); transform: rotate(18deg) translateX(-8rem); animation: button-sheen 5.5s ease-in-out 1s infinite; pointer-events: none; z-index: 0; }
   .download-button:hover { transform: translateY(-4px) scale(1.012); background: linear-gradient(180deg, #ed3518 0%, #d32110 55%, #b9140b 100%); box-shadow: 0 1.2rem 2.7rem rgba(117, 12, 9, .55), 0 .18rem 0 rgba(255, 135, 104, .3) inset, 0 -0.15rem 0 rgba(99, 5, 5, .35) inset; animation-play-state: paused; }
   .download-button:focus-visible { outline: 2px solid #ffd4ca; outline-offset: 4px; }
-  .download-button svg { width: 1.65rem; height: 1.65rem; flex: 0 0 auto; fill: currentColor; transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
-  .download-button:hover svg { transform: translateY(-1px) scale(1.04); }
+  .download-button .download-android-icon { width: 1.6rem; height: 1.6rem; flex: 0 0 auto; object-fit: contain; }
   .hero-download p { margin: .68rem 0 0 .1rem; color: rgba(205, 212, 222, .52); font-size: .9rem; font-family: "Plus Jakarta Sans", sans-serif; font-weight: 500; animation: hero-label-in .55s cubic-bezier(.22, 1, .36, 1) .65s both; }
   .hero-download p span { margin: 0 .58rem; }
   @keyframes button-breathe { 0%, 100% { box-shadow: 0 .95rem 2.2rem rgba(91, 8, 7, .42), 0 .18rem 0 rgba(255, 110, 77, .25) inset, 0 -0.15rem 0 rgba(99, 5, 5, .35) inset; } 50% { box-shadow: 0 1.15rem 2.55rem rgba(123, 12, 10, .52), 0 .18rem 0 rgba(255, 135, 104, .32) inset, 0 -0.15rem 0 rgba(99, 5, 5, .35) inset; } }

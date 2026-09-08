@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import vellaLogo from "../assets/vella-landing/vella-white 1.png";
 import phoneFront from "../assets/vella-landing/phone-front.png";
 import phoneBack from "../assets/vella-landing/phone-back.png";
+import androidLogo from "../assets/vella-landing/android-logo.png";
 import donationDrives from "../assets/vella-landing/donation-drives.png";
 import bloodRequests from "../assets/vella-landing/blood-requests.png";
 import donorCard from "../assets/vella-landing/donor-card.png";
@@ -221,6 +222,7 @@ function Hero() {
               href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.4/vella-v1.1.4.apk"
               download
             >
+              <img src={androidLogo} alt="" className="download-android-icon" />
               Download APK (v1.1.4)
             </a>
 
