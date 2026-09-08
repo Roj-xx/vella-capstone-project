@@ -8,6 +8,7 @@ class AppNotification {
   final String message;
   final DateTime? createdAt;
   final bool isRead;
+  final Map<String, dynamic>? refs;
 
   const AppNotification({
     required this.id,
@@ -16,7 +17,16 @@ class AppNotification {
     required this.message,
     required this.createdAt,
     required this.isRead,
+    this.refs,
   });
+
+  String? get url {
+    final value = refs?['url'];
+    if (value is String && value.trim().isNotEmpty) {
+      return value.trim();
+    }
+    return null;
+  }
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     return AppNotification(
@@ -26,6 +36,9 @@ class AppNotification {
       message: json['message'] as String? ?? '',
       createdAt: _parseDate(json['createdAt']),
       isRead: json['isRead'] == true,
+      refs: json['refs'] is Map
+          ? Map<String, dynamic>.from(json['refs'] as Map)
+          : null,
     );
   }
 

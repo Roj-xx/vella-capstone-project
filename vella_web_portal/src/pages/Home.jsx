@@ -218,10 +218,10 @@ function Hero() {
           <div className="hero-download">
             <a
               className="download-button"
-              href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.2/vella-v1.1.2.apk"
+              href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.4/vella-v1.1.4.apk"
               download
             >
-              Download APK
+              Download APK (v1.1.4)
             </a>
 
             <p>Android App <span>•</span> Free Download</p>

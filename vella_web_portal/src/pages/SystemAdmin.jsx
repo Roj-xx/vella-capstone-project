@@ -13,13 +13,18 @@ import {
   FiEyeOff,
   FiRefreshCw,
   FiLogOut,
+  FiSend,
+  FiExternalLink,
 } from "react-icons/fi";
 
 import api from "../services/api";
+import { notificationStore } from "../services/notificationStore";
 import { useAuth } from "../context/AuthContext";
 import { buildFullName } from "../lib/nameUtil";
 
 const RED_GRADIENT = "linear-gradient(135deg, #C8102E 0%, #870013 100%)";
+
+const VELLA_PORTAL_URL = "https://vella-capstone-project.vercel.app";
 
 export default function SystemAdmin() {
   const { profile, logout } = useAuth();
@@ -62,6 +67,61 @@ export default function SystemAdmin() {
 
   // ----- Search filter -----
   const [query, setQuery] = useState("");
+
+  // ----- Broadcast / version notification state -----
+  const [showBroadcast, setShowBroadcast] = useState(false);
+  const [broadcastSending, setBroadcastSending] = useState(false);
+  const [broadcastError, setBroadcastError] = useState("");
+  const [broadcastSuccess, setBroadcastSuccess] = useState("");
+  const [broadcastForm, setBroadcastForm] = useState({
+    title: "",
+    message: "",
+    url: VELLA_PORTAL_URL,
+  });
+
+  const applyVersionPreset = () => {
+    setBroadcastError("");
+    setBroadcastForm({
+      title: "New version available!",
+      message:
+        "A new version of VELLA (v1.1.x) is now available. Tap to open the website and download the latest update.",
+      url: VELLA_PORTAL_URL,
+    });
+  };
+
+  const handleBroadcast = async (e) => {
+    e.preventDefault();
+    setBroadcastError("");
+    setBroadcastSuccess("");
+
+    if (!broadcastForm.title.trim() || !broadcastForm.message.trim()) {
+      setBroadcastError("Title and message are required.");
+      return;
+    }
+
+    setBroadcastSending(true);
+    try {
+      await notificationStore.sendBroadcast({
+        title: broadcastForm.title.trim(),
+        message: broadcastForm.message.trim(),
+        url: broadcastForm.url.trim(),
+      });
+      setShowBroadcast(false);
+      setBroadcastSuccess("Notification sent to all mobile users.");
+      setBroadcastForm({
+        title: "",
+        message: "",
+        url: VELLA_PORTAL_URL,
+      });
+    } catch (error) {
+      setBroadcastError(
+        error.response?.data?.message ||
+          "Unable to send the notification. Please try again."
+      );
+    } finally {
+      setBroadcastSending(false);
+    }
+  };
 
   const loadAccounts = useCallback(async () => {
     setLoadingList(true);
@@ -193,6 +253,20 @@ export default function SystemAdmin() {
             </div>
 
             <button
+              onClick={() => {
+                setBroadcastError("");
+                setBroadcastSuccess("");
+                setShowBroadcast((v) => !v);
+              }}
+              className="flex items-center gap-2 px-4 py-2 text-white rounded-full shadow-sm hover:opacity-95 transition-all cursor-pointer text-sm font-bold"
+              style={{ background: RED_GRADIENT }}
+              title="Send a notification to mobile users"
+            >
+              <FiSend className="text-base" />
+              {showBroadcast ? "Close" : "Send Notification"}
+            </button>
+
+            <button
               onClick={handleLogout}
               className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-[#C8102E] hover:bg-red-50 rounded-xl font-bold text-sm transition-colors cursor-pointer"
             >
@@ -264,6 +338,154 @@ export default function SystemAdmin() {
             <span>{actionError}</span>
           </div>
         )}
+
+        {/* SUCCESS BANNER (broadcast) */}
+        <AnimatePresence>
+          {broadcastSuccess && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="flex items-start gap-2 px-4 py-3 mb-4 bg-emerald-50 border border-emerald-100 rounded-xl text-sm text-emerald-700 font-semibold"
+            >
+              <FiCheckCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{broadcastSuccess}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* SEND NOTIFICATION MODAL */}
+        <AnimatePresence>
+          {showBroadcast && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+              onClick={() => setShowBroadcast(false)}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-lg bg-white rounded-2xl shadow-2xl"
+              >
+                <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200/80">
+                  <div>
+                    <h2 className="font-black text-slate-900 text-base">
+                      Send Notification to Mobile Users
+                    </h2>
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                      Sent to every donor using the VELLA mobile app.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowBroadcast(false)}
+                    className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                    aria-label="Close send notification modal"
+                  >
+                    <FiX className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleBroadcast} className="p-6 space-y-4">
+                  <div className="flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={applyVersionPreset}
+                      className="px-4 py-2 text-xs font-bold text-[#C8102E] border border-[#C8102E]/20 rounded-full hover:bg-red-50 transition-colors cursor-pointer"
+                    >
+                      New version available preset
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-black uppercase tracking-widest text-slate-600 mb-1.5 block">
+                      Title <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      value={broadcastForm.title}
+                      onChange={(e) =>
+                        setBroadcastForm((f) => ({
+                          ...f,
+                          title: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. New version available"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/10 focus:border-[#870013] font-medium text-slate-800"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-black uppercase tracking-widest text-slate-600 mb-1.5 block">
+                      Message <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      value={broadcastForm.message}
+                      onChange={(e) =>
+                        setBroadcastForm((f) => ({
+                          ...f,
+                          message: e.target.value,
+                        }))
+                      }
+                      rows={3}
+                      placeholder="What should donors know?"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/10 focus:border-[#870013] font-medium text-slate-800 resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-black uppercase tracking-widest text-slate-600 mb-1.5 block">
+                      Link (opened on tap)
+                    </label>
+                    <div className="relative">
+                      <FiExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                      <input
+                        value={broadcastForm.url}
+                        onChange={(e) =>
+                          setBroadcastForm((f) => ({
+                            ...f,
+                            url: e.target.value,
+                          }))
+                        }
+                        placeholder="https://..."
+                        className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/10 focus:border-[#870013] font-medium text-slate-800"
+                      />
+                    </div>
+                  </div>
+
+                  {broadcastError && (
+                    <div className="flex items-start gap-2 px-3.5 py-2.5 bg-red-50 border border-red-100 rounded-xl text-xs text-[#C8102E] font-semibold">
+                      <FiAlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                      <span>{broadcastError}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowBroadcast(false)}
+                      className="px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={broadcastSending}
+                      className="px-5 py-2.5 text-white text-sm font-bold flex items-center gap-2 rounded-full shadow-md hover:opacity-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      style={{ background: RED_GRADIENT }}
+                    >
+                      <FiSend className="text-base" />
+                      {broadcastSending ? "Sending..." : "Send Notification"}
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* CREATE ACCOUNT FORM */}
         <motion.div

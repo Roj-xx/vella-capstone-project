@@ -24,6 +24,7 @@ const NOTIFICATION_TYPES = {
     APPLICATION_INCOMPLETE: "application_incomplete",
     APPLICATION_APPROVED: "application_approved",
     APPLICATION_REJECTED: "application_rejected",
+    ANNOUNCEMENT: "announcement",
 };
 
 const SYSTEM_ROLES = ["system_user", "system_admin"];
@@ -108,7 +109,37 @@ const notifySystemUsers = async ({ type, title, message, refs }) => {
     await Promise.all(writes);
 };
 
-// --- Trigger helpers (called by the existing domain services) --------------
+/**
+ * Fans out an in-app notification to every mobile app user
+ * (e.g. a system admin broadcast about a new app version).
+ */
+const notifyAllMobileUsers = async ({ type, title, message, refs }) => {
+    let snapshot;
+    try {
+        snapshot = await db
+            .collection("users")
+            .where("role", "==", "mobile_user")
+            .get();
+    } catch (error) {
+        // If the fan-out query ever fails, never break the calling flow.
+        return;
+    }
+
+    const writes = [];
+    snapshot.forEach((doc) => {
+        if (doc.id) {
+            writes.push(
+                notifyUser(doc.id, { type, title, message, refs }).catch(
+                    () => {}
+                )
+            );
+        }
+    });
+
+    await Promise.all(writes);
+};
+
+// --- Trigger helpers (called by the existing domain services) -------------
 
 const notifyApplicationIncomplete = (uid) => {
     return notifyFromUserProfile(uid, {
@@ -352,6 +383,7 @@ const sendPushToUid = async (uid, { type, title, message, refs }) => {
     const dataPayload = {
         type: String(type),
         donorUserId: String(refs?.donorUserId || uid),
+        url: String(refs?.url || ""),
     };
 
     const invalidTokens = [];
@@ -402,6 +434,7 @@ module.exports = {
     NOTIFICATION_TYPES,
     notifyUser,
     notifySystemUsers,
+    notifyAllMobileUsers,
     notifyApplicationIncomplete,
     notifyApplicationPending,
     notifyApplicationApproved,

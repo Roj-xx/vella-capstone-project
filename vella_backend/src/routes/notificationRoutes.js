@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const firebaseAuth = require("../middleware/firebaseAuth");
+const systemAdminAuth = require("../middleware/systemAdminAuth");
 
 const {
     getNotificationsHandler,
@@ -10,7 +11,15 @@ const {
     markAllReadHandler,
     deleteNotificationHandler,
     setTokenHandler,
+    broadcastHandler,
 } = require("../controllers/notificationController");
+
+router.post(
+    "/broadcast",
+    firebaseAuth,
+    systemAdminAuth,
+    broadcastHandler
+);
 
 router.get(
     "/",

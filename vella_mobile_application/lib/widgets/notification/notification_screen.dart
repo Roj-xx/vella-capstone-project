@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/theme.dart';
 import '../../services/notification_center.dart';
@@ -74,6 +75,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       message: api.message,
       time: _timeLabelFor(api.createdAt),
       isRead: api.isRead,
+      url: api.url,
     );
   }
 
@@ -86,6 +88,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return _NotificationType.verifiedDonor;
       case 'application_rejected':
         return _NotificationType.applicationRejected;
+      case 'announcement':
+        return _NotificationType.announcement;
       default:
         return _NotificationType.badge;
     }
@@ -736,6 +740,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
           color: const Color(0xFFB54708),
           background: const Color(0xFFFFF6E5),
         );
+      case _NotificationType.announcement:
+        return _NotificationVisual(
+          icon: Icons.campaign_rounded,
+          color: const Color(0xFF175CD3),
+          background: const Color(0xFFEFF4FF),
+        );
     }
   }
 }
@@ -747,6 +757,7 @@ enum _NotificationType {
   appointment,
   badge,
   applicationRejected,
+  announcement,
 }
 
 String _actionLabelFor(_NotificationType type) {
@@ -763,6 +774,8 @@ String _actionLabelFor(_NotificationType type) {
       return 'View Rewards';
     case _NotificationType.applicationRejected:
       return 'View Profile';
+    case _NotificationType.announcement:
+      return 'Open Website';
   }
 }
 
@@ -780,6 +793,8 @@ String _routeFor(_NotificationType type) {
       return '/rewards';
     case _NotificationType.applicationRejected:
       return '/profile';
+    case _NotificationType.announcement:
+      return '';
   }
 }
 
@@ -790,6 +805,7 @@ class _NotificationItem {
   final String title;
   final String message;
   final String time;
+  final String? url;
   bool isRead;
 
   _NotificationItem({
@@ -800,6 +816,7 @@ class _NotificationItem {
     required this.message,
     required this.time,
     required this.isRead,
+    this.url,
   });
 }
 
@@ -1075,7 +1092,18 @@ class _NotificationDetailSheetState extends State<_NotificationDetailSheet>
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
-                      onPressed: widget.onGoToRelated,
+                      onPressed: () {
+                        final url = item.url;
+                        if (url != null) {
+                          Navigator.of(context).pop();
+                          launchUrl(
+                            Uri.parse(url),
+                            mode: LaunchMode.externalApplication,
+                          );
+                          return;
+                        }
+                        widget.onGoToRelated();
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.accent_color,
                         foregroundColor: Colors.white,

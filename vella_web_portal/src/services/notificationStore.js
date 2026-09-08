@@ -188,6 +188,10 @@ export const notificationStore = {
       // Best-effort lang.
     }
   },
+
+  async sendBroadcast({ title, message, url }) {
+    await api.post("/notifications/broadcast", { title, message, url });
+  },
 };
 
 export default notificationStore;

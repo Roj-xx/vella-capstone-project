@@ -4,6 +4,7 @@ const {
     markAllNotificationsRead,
     deleteNotification,
     setDeviceToken,
+    notifyAllMobileUsers,
 } = require("../services/notificationService");
 
 const {
@@ -94,6 +95,48 @@ const setTokenHandler = async (req, res) => {
     }
 };
 
+const broadcastHandler = async (req, res) => {
+    try {
+        const { title, message, url } = req.body;
+
+        if (!title || !title.trim()) {
+            return errorResponse(
+                res,
+                400,
+                "Notification title is required."
+            );
+        }
+
+        if (!message || !message.trim()) {
+            return errorResponse(
+                res,
+                400,
+                "Notification message is required."
+            );
+        }
+
+        await notifyAllMobileUsers({
+            type: "announcement",
+            title: title.trim(),
+            message: message.trim(),
+            refs: {
+                url:
+                    typeof url === "string" && url.trim()
+                        ? url.trim()
+                        : "",
+            },
+        });
+
+        return successResponse(
+            res,
+            201,
+            "Notification sent to all mobile users successfully."
+        );
+    } catch (error) {
+        return handleError(res, error);
+    }
+};
+
 const deleteNotificationHandler = async (req, res) => {
     try {
         const { uid } = req.user;
@@ -116,4 +159,5 @@ module.exports = {
     markAllReadHandler,
     deleteNotificationHandler,
     setTokenHandler,
+    broadcastHandler,
 };

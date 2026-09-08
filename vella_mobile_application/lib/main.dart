@@ -2,7 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'core/theme/theme.dart';
+import 'navigation/push_action.dart';
 import 'screens/splash_screen.dart';
 import 'firebase_options.dart';
 import 'services/notification_center.dart';
@@ -98,7 +100,32 @@ void _showForegroundBanner(RemoteMessage message) {
 void _openFromPush(RemoteMessage message) {
   final context = navigatorKey.currentContext;
   if (context == null) return;
-  _openNotificationScreen(context);
+
+  final data = message.data;
+  final destination = resolvePushDestination(
+    type: data['type'],
+    url: data['url'],
+  );
+
+  // I-refresh ang list para hindi mawala ang bagong notification sa inbox.
+  NotificationCenter.instance.refresh();
+
+  switch (destination) {
+    case PushDestination.website:
+      _openUrlInBrowser(data['url']);
+    case PushDestination.notifications:
+      _openNotificationScreen(context);
+  }
+}
+
+Future<void> _openUrlInBrowser(dynamic url) async {
+  final value = url is String && url.trim().isNotEmpty ? url.trim() : null;
+  if (value == null) return;
+  try {
+    await launchUrl(Uri.parse(value), mode: LaunchMode.externalApplication);
+  } catch (_) {
+    // Best-effort lang; kung mabigo, bukas pa rin ang notification list.
+  }
 }
 
 void _openNotificationScreen(BuildContext context) {
