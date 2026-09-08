@@ -24,7 +24,7 @@ import { buildFullName } from "../lib/nameUtil";
 
 const RED_GRADIENT = "linear-gradient(135deg, #C8102E 0%, #870013 100%)";
 
-const VELLA_PORTAL_URL = "https://vella-capstone-project.vercel.app";
+const VELLA_PORTAL_URL = "https://vella-savinglives.com";
 
 export default function SystemAdmin() {
   const { profile, logout } = useAuth();
