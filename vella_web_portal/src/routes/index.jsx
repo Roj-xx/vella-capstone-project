@@ -17,6 +17,7 @@ import SystemAdmin from "../pages/SystemAdmin";
 import RewardsLeaderboard from "../pages/RewardsLeaderboard";
 import EducationalContent from "../pages/EducationalContent";
 import ReportsAnalytics from "../pages/ReportsAnalytics";
+import ReleaseNotes from "../pages/ReleaseNotes";
 
 import SystemUserRoute from "../components/SystemUserRoute";
 import SystemAdminRoute from "../components/SystemAdminRoute";
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
         element: <Home />,
       },
     ],
+  },
+  {
+    path: "/releases",
+    element: <ReleaseNotes />,
   },
   {
     path: "/login",

@@ -76,7 +76,7 @@ const team = [
   },
 ];
 
-function HeroBackground() {
+export function HeroBackground() {
   const backgroundRef = useRef(null);
 
   useEffect(() => {
@@ -191,10 +191,6 @@ function Navbar() {
         <ul className="nav-links">
           {NAV_ITEMS.map(({ id, label }) => <li key={id}><a href={`#${id}`} className={activeSection === id ? "active" : undefined} aria-current={activeSection === id ? "page" : undefined}>{label}</a></li>)}
         </ul>
-        <Link className="nav-login" to="/login">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V8.5L12 5l6 3.5V20M9 20v-5h6v5M9 10h.01M12 10h.01M15 10h.01" /></svg>
-          Organization Login
-        </Link>
         <button type="button" className="nav-toggle" onClick={() => setIsMenuOpen((open) => !open)} aria-expanded={isMenuOpen} aria-controls="mobile-nav-panel" aria-label={isMenuOpen ? "Close menu" : "Open menu"}>
           <span className={`nav-toggle-bars${isMenuOpen ? " nav-toggle-open" : ""}`} aria-hidden="true"><span /><span /><span /></span>
         </button>
@@ -223,10 +219,10 @@ function Hero() {
               download
             >
               <img src={androidLogo} alt="" className="download-android-icon" />
-              Download APK
+              Get the App
             </a>
 
-            <p>Android App <span>•</span> (v1.1.5) <span>•</span><a className="release-notes-link" href="https://github.com/Roj-xx/vella-android-download/releases/tag/v1.1.5" target="_blank" rel="noopener noreferrer">View Release Notes</a></p>
+            <p>Android App <span>•</span> (v1.1.5) <span>•</span><Link className="release-notes-link" to="/releases">View Release Notes</Link></p>
           </div>
         </div>
         <div className="phone-stage" aria-hidden="true"><div className="phone-stage-glow" /><div className="phone phone-back"><img src={phoneBack} alt="" /></div><div className="phone phone-front"><img src={phoneFront} alt="" /></div></div>
@@ -321,7 +317,7 @@ function Footer() {
     observer.observe(section);
     return () => observer.disconnect();
   }, []);
-  return <footer className="site-footer" id="contact" ref={footerRef}><div className="footer-inner"><div className="footer-top"><div className="footer-brand"><a className="footer-logo" href="#top" aria-label="Vella home"><span className="footer-logo-mark" aria-hidden="true"><img src={vellaLogo} alt="" /></span><strong>VELLA</strong></a><p className="footer-tagline">Saving Lives. Just a Heartbeat Away.</p></div><div className="footer-col"><p className="footer-col-title">Explore</p><ul className="footer-links"><li><a href="#about">About VELLA</a></li><li><a href="#features">Features</a></li><li><a href="#donors">For Donors</a></li><li><a href="#organizations">For Organizations</a></li></ul></div><div className="footer-col"><p className="footer-col-title">Get VELLA</p><ul className="footer-links"><li><a href="#top">Download App</a></li><li><Link to="/login">Organization Login</Link></li></ul></div><div className="footer-col footer-col-contact"><p className="footer-col-title">Contact</p><ul className="footer-links"><li><a href="https://www.facebook.com/vella.savinglives" target="_blank" rel="noopener noreferrer">VELLA Facebook Page</a></li></ul></div></div><div className="footer-divider" role="presentation" /><div className="footer-bottom"><p className="footer-copyright">© 2026 VELLA. All rights reserved.</p></div></div></footer>;
+  return <footer className="site-footer" id="contact" ref={footerRef}><div className="footer-inner"><div className="footer-top"><div className="footer-brand"><a className="footer-logo" href="#top" aria-label="Vella home"><span className="footer-logo-mark" aria-hidden="true"><img src={vellaLogo} alt="" /></span><strong>VELLA</strong></a><p className="footer-tagline">Saving Lives. Just a Heartbeat Away.</p></div><div className="footer-col"><p className="footer-col-title">Explore</p><ul className="footer-links"><li><a href="#about">About VELLA</a></li><li><a href="#features">Features</a></li><li><a href="#donors">For Donors</a></li><li><a href="#organizations">For Organizations</a></li></ul></div><div className="footer-col"><p className="footer-col-title">Get VELLA</p><ul className="footer-links"><li><a href="#top">Download App</a></li></ul></div><div className="footer-col footer-col-contact"><p className="footer-col-title">Contact</p><ul className="footer-links"><li><a href="https://www.facebook.com/vella.savinglives" target="_blank" rel="noopener noreferrer">VELLA Facebook Page</a></li></ul></div></div><div className="footer-divider" role="presentation" /><div className="footer-bottom"><p className="footer-copyright">© 2026 VELLA. All rights reserved.</p></div></div></footer>;
 }
 
 export default function Home() {
