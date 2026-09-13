@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import Home from "../pages/Home";
 import Login from "../pages/Login";
@@ -19,6 +20,8 @@ import EducationalContent from "../pages/EducationalContent";
 import ReportsAnalytics from "../pages/ReportsAnalytics";
 import ReleaseNotes from "../pages/ReleaseNotes";
 
+const LegalDocs = lazy(() => import("../pages/LegalDocs"));
+
 import SystemUserRoute from "../components/SystemUserRoute";
 import SystemAdminRoute from "../components/SystemAdminRoute";
 
@@ -36,6 +39,14 @@ export const router = createBrowserRouter([
   {
     path: "/releases",
     element: <ReleaseNotes />,
+  },
+  {
+    path: "/privacy-policy",
+    element: (
+      <Suspense fallback={null}>
+        <LegalDocs />
+      </Suspense>
+    ),
   },
   {
     path: "/login",
