@@ -74,6 +74,111 @@ const getInitials = (name = "") =>
     .join("")
     .toUpperCase();
 
+const toDate = (value) => {
+  if (value == null) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === "object" && typeof value.toDate === "function")
+    return value.toDate();
+  if (typeof value === "object") {
+    const seconds = value._seconds ?? value.seconds;
+    if (typeof seconds === "number") return new Date(seconds * 1000);
+    return null;
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const buildRoster = (participants, donorList) => {
+  const donorMap = {};
+  (donorList || []).forEach((application) => {
+    donorMap[application.uid] = application;
+  });
+
+  return (participants || []).map((participant) => {
+    const donorApp = donorMap[participant.donorUid] || {};
+    const profile = donorApp.profile || {};
+    const donorInfo = donorApp.donor || {};
+
+    return {
+      id: participant.participantId,
+      participantId: participant.participantId,
+      driveId: participant.driveId,
+      donorUid: participant.donorUid,
+      donorId: participant.donorId,
+
+      name:
+        profile.fullName ||
+        participant.donorId ||
+        "Unverified Donor",
+
+      isVerified:
+        (donorApp.donorStatus || "") === "verified",
+
+      donorStatus:
+        donorApp.donorStatus || "incomplete",
+
+      avatar:
+        profile.profileImage ||
+        profile.photoUrl ||
+        "",
+
+      initial:
+        getInitials(
+          profile.fullName ||
+          participant.donorId
+        ),
+
+      contact:
+        profile.mobileNumber ||
+        profile.phone ||
+        "",
+
+      barangay:
+        profile.barangay ||
+        "",
+
+      municipality:
+        profile.municipality ||
+        "",
+
+      donorType:
+        donorInfo.donorType ||
+        "",
+
+      totalDonations:
+        donorApp.totalDonations ||
+        0,
+
+      bloodType:
+        donorInfo.bloodType ||
+        "",
+
+      sex:
+        profile.gender ||
+        "",
+
+      status:
+        participant.attendanceStatus ||
+        "joined",
+
+      donationStatus:
+        participant.donationStatus ||
+        "pending",
+
+      verificationOutcome:
+        participant.verificationOutcome ||
+        null,
+
+      remarks:
+        participant.remarks ||
+        "",
+
+      joinedAt:
+        toDate(participant.joinedAt),
+    };
+  });
+};
+
 // --- ATTENDANCE STATUS CELL ---
 const AttendanceStatusCell = ({ donor }) => {
   if (donor.status === "present") {
@@ -601,101 +706,12 @@ export default function ManageDrives() {
         ]);
 
         if (participantsRes.data?.success) {
-          const donorList = donorsRes.data?.data || [];
-
-          const donorMap = {};
-          donorList.forEach((application) => {
-            donorMap[application.uid] = application;
-          });
-
-          const mappedParticipants = (
-            participantsRes.data.data || []
-          ).map((participant) => {
-            const donorApp = donorMap[participant.donorUid] || {};
-            const profile = donorApp.profile || {};
-            const donorInfo = donorApp.donor || {};
-
-            return {
-              id: participant.participantId,
-              participantId: participant.participantId,
-              driveId: participant.driveId,
-              donorUid: participant.donorUid,
-              donorId: participant.donorId,
-
-              name:
-                profile.fullName ||
-                participant.donorId ||
-                "Unverified Donor",
-
-              isVerified:
-                (donorApp.donorStatus || "") === "verified",
-
-              donorStatus:
-                donorApp.donorStatus || "incomplete",
-
-              avatar:
-                profile.profileImage ||
-                profile.photoUrl ||
-                "",
-
-              initial:
-                getInitials(
-                  profile.fullName ||
-                  participant.donorId
-                ),
-
-              contact:
-                profile.mobileNumber ||
-                profile.phone ||
-                "",
-
-              barangay:
-                profile.barangay ||
-                "",
-
-              municipality:
-                profile.municipality ||
-                "",
-
-              donorType:
-                donorInfo.donorType ||
-                "",
-
-              totalDonations:
-                donorApp.totalDonations ||
-                0,
-
-              bloodType:
-                donorInfo.bloodType ||
-                "",
-
-              sex:
-                profile.gender ||
-                "",
-
-              status:
-                participant.attendanceStatus ||
-                "joined",
-
-              donationStatus:
-                participant.donationStatus ||
-                "pending",
-
-              verificationOutcome:
-                participant.verificationOutcome ||
-                null,
-
-              remarks:
-                participant.remarks ||
-                "",
-
-              joinedAt:
-                participant.joinedAt ||
-                null,
-            };
-          });
-
-          setRoster(mappedParticipants);
+          setRoster(
+            buildRoster(
+              participantsRes.data.data || [],
+              donorsRes.data?.data || []
+            )
+          );
         }
       } catch (error) {
         console.error(
@@ -1248,8 +1264,8 @@ export default function ManageDrives() {
       switch (activeSort) {
         case "oldest":
           return (
-            new Date(a.joinedAt?.toDate?.() || a.joinedAt || 0) -
-            new Date(b.joinedAt?.toDate?.() || b.joinedAt || 0)
+            new Date(a.joinedAt || 0) -
+            new Date(b.joinedAt || 0)
           );
 
         case "name-za":
@@ -1261,8 +1277,8 @@ export default function ManageDrives() {
         case "newest":
         default:
           return (
-            new Date(b.joinedAt?.toDate?.() || b.joinedAt || 0) -
-            new Date(a.joinedAt?.toDate?.() || a.joinedAt || 0)
+            new Date(b.joinedAt || 0) -
+            new Date(a.joinedAt || 0)
           );
       }
     });
@@ -1823,95 +1839,12 @@ export default function ManageDrives() {
                 ]);
 
                 if (participantsRes.data?.success) {
-                  const donorMap = {};
-
-                  (donorsRes.data?.data || []).forEach((application) => {
-                    donorMap[application.uid] = application;
-                  });
-
-                  const mappedParticipants = (
-                    participantsRes.data.data || []
-                  ).map((participant) => {
-                    const donorApp =
-                      donorMap[participant.donorUid] || {};
-
-                    const profile = donorApp.profile || {};
-                    const donorInfo = donorApp.donor || {};
-
-                    return {
-                      id: participant.participantId,
-                      participantId: participant.participantId,
-                      driveId: participant.driveId,
-                      donorUid: participant.donorUid,
-                      donorId: participant.donorId,
-
-                      name:
-                        profile.fullName ||
-                        participant.donorId,
-
-                      avatar:
-                        profile.profileImage ||
-                        profile.photoUrl ||
-                        "",
-
-                      initial:
-                        getInitials(
-                          profile.fullName ||
-                          participant.donorId
-                        ),
-
-                      contact:
-                        profile.mobileNumber ||
-                        profile.phone ||
-                        "",
-
-                      barangay:
-                        profile.barangay ||
-                        "",
-
-                      municipality:
-                        profile.municipality ||
-                        "",
-
-                      donorType:
-                        donorInfo.donorType ||
-                        "",
-
-                      totalDonations:
-                        donorApp.totalDonations ||
-                        0,
-
-                      bloodType:
-                        donorInfo.bloodType ||
-                        "",
-
-                      sex:
-                        profile.gender ||
-                        "",
-
-                      status:
-                        participant.attendanceStatus ||
-                        "joined",
-
-                      donationStatus:
-                        participant.donationStatus ||
-                        "pending",
-
-                      verificationOutcome:
-                        participant.verificationOutcome ||
-                        null,
-
-                      remarks:
-                        participant.remarks ||
-                        "",
-
-                      joinedAt:
-                        participant.joinedAt ||
-                        null,
-                    };
-                  });
-
-                  setRoster(mappedParticipants);
+                  setRoster(
+                    buildRoster(
+                      participantsRes.data.data || [],
+                      donorsRes.data?.data || []
+                    )
+                  );
                 }
               }
             } catch (error) {

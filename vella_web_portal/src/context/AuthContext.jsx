@@ -43,6 +43,11 @@ export function AuthProvider({ children }) {
 
           setUser(firebaseUser);
 
+          // The profile has not been loaded yet. Keep "loading" true while we
+          // fetch it so route guards wait for the confirmed role instead of
+          // evaluating on an empty profile and bouncing the user back to login.
+          setLoading(true);
+
           const response = await api.get(
             "/users/profile",
             { timeout: 10000 }

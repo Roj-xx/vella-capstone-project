@@ -80,6 +80,70 @@ const getInitials = (name = "") =>
     .join("")
     .toUpperCase();
 
+const toDate = (value) => {
+  if (value == null) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === "object" && typeof value.toDate === "function")
+    return value.toDate();
+  if (typeof value === "object") {
+    const seconds = value._seconds ?? value.seconds;
+    if (typeof seconds === "number") return new Date(seconds * 1000);
+    return null;
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const buildRoster = (participants, donorList, donationRecords) => {
+  const donationMap = {};
+  (donationRecords || []).forEach((donation) => {
+    donationMap[donation.donorUid] = donation;
+  });
+
+  const donorMap = {};
+  (donorList || []).forEach((application) => {
+    donorMap[application.uid] = application;
+  });
+
+  return (participants || []).map((participant) => {
+    const donorApp = donorMap[participant.donorUid] || {};
+    const donation = donationMap[participant.donorUid] || {};
+    const profile = donorApp.profile || {};
+    const donorInfo = donorApp.donor || {};
+
+    return {
+      id: participant.participantId,
+      participantId: participant.participantId,
+      requestId: participant.requestId,
+      donorUid: participant.donorUid,
+      donorId: participant.donorId,
+
+      name: profile.fullName || participant.donorId,
+
+      isVerified:
+        (donorApp.donorStatus || "") === "verified",
+
+      donorStatus:
+        donorApp.donorStatus || "incomplete",
+
+      avatar: profile.profileImage || profile.photoUrl || "",
+      initial: getInitials(profile.fullName || participant.donorId),
+      contact: profile.mobileNumber || profile.phone || "",
+      barangay: profile.barangay || "",
+      municipality: profile.municipality || "",
+      donorType: donorInfo.donorType || "",
+      totalDonations: donorApp.totalDonations || 0,
+      bloodType: donorInfo.bloodType || "",
+      sex: profile.gender || "",
+      status: participant.attendanceStatus || "joined",
+      donationStatus: participant.donationStatus || "pending",
+      verificationOutcome: donation.bloodStatus || null,
+      remarks: participant.remarks || "",
+      joinedAt: toDate(participant.joinedAt),
+    };
+  });
+};
+
 // --- ATTENDANCE STATUS CELL ---
 const AttendanceStatusCell = ({ donor }) => {
   if (donor.status === "present") {
@@ -560,47 +624,13 @@ export default function ManageRequest() {
         ]);
 
         if (participantsRes.data?.success) {
-          const donorList = donorsRes.data?.data || [];
-          const donorMap = {};
-          const donationMap = {};
-          (donationsRes.data?.data || []).forEach((donation) => {
-            donationMap[donation.donorUid] = donation;
-          });
-          donorList.forEach((application) => {
-            donorMap[application.uid] = application;
-          });
-
-          const mappedParticipants = (participantsRes.data.data || []).map((participant) => {
-            const donorApp = donorMap[participant.donorUid] || {};
-            const donation = donationMap[participant.donorUid] || {};
-            const profile = donorApp.profile || {};
-            const donorInfo = donorApp.donor || {};
-
-            return {
-              id: participant.participantId,
-              participantId: participant.participantId,
-              requestId: participant.requestId,
-              donorUid: participant.donorUid,
-              donorId: participant.donorId,
-
-              name: profile.fullName || participant.donorId,
-              avatar: profile.profileImage || profile.photoUrl || "",
-              initial: getInitials(profile.fullName || participant.donorId),
-              contact: profile.mobileNumber || profile.phone || "",
-              barangay: profile.barangay || "",
-              municipality: profile.municipality || "",
-              donorType: donorInfo.donorType || "",
-              totalDonations: donorApp.totalDonations || 0,
-              bloodType: donorInfo.bloodType || "",
-              sex: profile.gender || "",
-              status: participant.attendanceStatus || "joined",
-              donationStatus: participant.donationStatus || "pending",
-              verificationOutcome: donation.bloodStatus || null,
-              remarks: participant.remarks || "",
-            };
-          });
-
-          setRoster(mappedParticipants);
+          setRoster(
+            buildRoster(
+              participantsRes.data.data || [],
+              donorsRes.data?.data || [],
+              donationsRes.data?.data || []
+            )
+          );
         }
       } catch (error) {
         console.error("Failed to fetch request participants:", error);
@@ -1045,14 +1075,20 @@ export default function ManageRequest() {
     .sort((a, b) => {
       switch (activeSort) {
         case "oldest":
-          return parseInt(a.id.slice(1), 10) - parseInt(b.id.slice(1), 10);
+          return (
+            new Date(a.joinedAt || 0) -
+            new Date(b.joinedAt || 0)
+          );
         case "name-za":
           return b.name.localeCompare(a.name);
         case "name-az":
           return a.name.localeCompare(b.name);
         case "newest":
         default:
-          return parseInt(b.id.slice(1), 10) - parseInt(a.id.slice(1), 10);
+          return (
+            new Date(b.joinedAt || 0) -
+            new Date(a.joinedAt || 0)
+          );
       }
     });
 
@@ -1606,48 +1642,25 @@ export default function ManageRequest() {
                 ]);
 
                 if (participantsRes.data?.success) {
-                  // We'll handle the mapping properly next.
-                  const updatedParticipants = participantsRes.data.data || [];
-
                   setRoster((prev) => {
                     const existingIds = new Set(prev.map((d) => d.id));
 
-                    const newParticipants = updatedParticipants.filter(
-                      (participant) => !existingIds.has(participant.participantId)
+                    const newParticipants = (
+                      participantsRes.data.data || []
+                    ).filter(
+                      (participant) =>
+                        !existingIds.has(participant.participantId)
                     );
 
-                    const donorMap = {};
-                    (donorsRes.data?.data || []).forEach((application) => {
-                      donorMap[application.uid] = application;
-                    });
+                    if (newParticipants.length === 0) return prev;
 
                     return [
                       ...prev,
-                      ...newParticipants.map((participant) => ({
-                        id: participant.participantId,
-                        participantId: participant.participantId,
-                        requestId: participant.requestId,
-                        donorUid: participant.donorUid,
-                        donorId: participant.donorId,
-                        name:
-                          donorMap[participant.donorUid]?.profile?.fullName ||
-                          participant.donorId,
-                        avatar:
-                          donorMap[participant.donorUid]?.profile?.profileImage ||
-                          donorMap[participant.donorUid]?.profile?.photoUrl ||
-                          "",
-                        initial:
-                          getInitials(
-                            donorMap[participant.donorUid]?.profile?.fullName ||
-                            participant.donorId
-                          ),
-                        bloodType: donor.bloodType || "",
-                        sex: donor.gender || "",
-                        status: participant.attendanceStatus || "joined",
-                        donationStatus: participant.donationStatus || "pending",
-                        verificationOutcome: null,
-                        remarks: participant.remarks || "",
-                      })),
+                      ...buildRoster(
+                        newParticipants,
+                        donorsRes.data?.data || [],
+                        []
+                      ),
                     ];
                   });
                 }
