@@ -26,7 +26,7 @@ import {
 
 import {
   buildFullName,
-  splitFullName,
+  NAME_SUFFIXES,
 } from "../../../lib/nameUtil";
 
 // --- LOCAL CUSTOM ICON IMPORTS FROM ICONS FOLDER ---
@@ -317,18 +317,18 @@ export default function EditDonorModal({ isOpen, onClose, donorData, onSave }) {
       : "bg-amber-50 text-[#F59E0B] border-amber-100";
 
   const [form, setForm] = useState(() => {
-    const nameParts = donorData?.firstName && donorData?.lastName
-      ? {
-          firstName: donorData.firstName,
-          lastName: donorData.lastName,
-          middleName: donorData.middleName || "",
-        }
-      : splitFullName(donorData?.firstName || donorData?.fullName || donorData?.name);
+    const nameParts = {
+      firstName: donorData?.firstName || "",
+      lastName: donorData?.lastName || "",
+      middleName: donorData?.middleName || "",
+      nameSuffix: donorData?.nameSuffix || "",
+    };
 
     return {
       firstName: nameParts.firstName,
       lastName: nameParts.lastName,
       middleName: nameParts.middleName,
+      nameSuffix: nameParts.nameSuffix || "",
 
       dob:
         toInputDate(
@@ -479,23 +479,18 @@ export default function EditDonorModal({ isOpen, onClose, donorData, onSave }) {
   useEffect(() => {
     if (!donorData) return;
 
-    const nameParts =
-      donorData.firstName && donorData.lastName
-        ? {
-            firstName: donorData.firstName,
-            lastName: donorData.lastName,
-            middleName: donorData.middleName || "",
-          }
-        : splitFullName(
-            donorData.firstName ||
-            donorData.fullName ||
-            donorData.name
-          );
+    const nameParts = {
+      firstName: donorData.firstName || "",
+      lastName: donorData.lastName || "",
+      middleName: donorData.middleName || "",
+      nameSuffix: donorData.nameSuffix || "",
+    };
 
     setForm({
       firstName: nameParts.firstName,
       lastName: nameParts.lastName,
       middleName: nameParts.middleName,
+      nameSuffix: nameParts.nameSuffix || "",
 
       dob:
         toInputDate(
@@ -695,6 +690,7 @@ export default function EditDonorModal({ isOpen, onClose, donorData, onSave }) {
       firstName: form.firstName,
       lastName: form.lastName,
       middleName: form.middleName || "",
+      nameSuffix: form.nameSuffix || "",
       fullName: buildFullName(form),
       dateOfBirth: form.dob,
       gender:
@@ -854,6 +850,28 @@ export default function EditDonorModal({ isOpen, onClose, donorData, onSave }) {
                   <EditableField label="First Name" icon={FiUser} value={form.firstName} onChange={updateField("firstName")} />
                   <EditableField label="Middle Name" icon={FiUser} value={form.middleName} onChange={updateField("middleName")} />
                   <EditableField label="Last Name" icon={FiUser} value={form.lastName} onChange={updateField("lastName")} />
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5 select-none">
+                      <FiUser className="w-3.5 h-3.5 text-slate-400 shrink-0 opacity-70" />
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        Suffix
+                      </span>
+                    </div>
+                    <CustomSelect
+                      value={form.nameSuffix || ""}
+                      onChange={(value) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          nameSuffix: value,
+                        }))
+                      }
+                      options={[
+                        { value: "", label: "None" },
+                        ...NAME_SUFFIXES.map((s) => ({ value: s, label: s })),
+                      ]}
+                      placeholder="Select"
+                    />
+                  </div>
                   <EditableField label="Date of Birth" icon={FiCalendar} type="date" value={form.dob} onChange={updateField("dob")} />
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-1.5 select-none">

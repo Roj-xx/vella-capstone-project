@@ -20,6 +20,7 @@ import ActiveBloodRequestsIconImg from "../assets/images/Icons/ActiveBloodReques
 import BloodBagIcon from "../assets/images/Illustrations/BloodBag.svg";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+import { getInitials } from "../lib/nameUtil";
 
 // --- CREATE BLOOD REQUEST MODAL + TOASTS ---
 import CreateBloodRequestModal from "../components/modals/RequestBlood/CreateBloodRequest";
@@ -53,13 +54,6 @@ const BLOOD_STOCK_LIMIT = 15;
 const ACTIVE_DRIVE_STATUSES = ["upcoming", "full", "ongoing", "rescheduled"];
 
 // --- NEEDS YOUR ATTENTION: pending donor application row helpers ---
-const getInitials = (fullName) => {
-  if (!fullName) return "—";
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-};
-
 const toAttentionItem = (app) => {  const raw = app.donor?.submittedAt;
   let ts = 0;
   if (raw && typeof raw === "object" && raw._seconds) ts = raw._seconds * 1000;

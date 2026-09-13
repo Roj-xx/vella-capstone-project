@@ -5,18 +5,25 @@ const {
     DONOR_STATUS,
     REGISTRATION_TYPES,
 } = require("../constants/enums");
-const { buildFullName, decorateProfile } = require("../helpers/nameHelpers");
+const {
+    buildFullName,
+    decorateProfile,
+    normalizeNameParts,
+} = require("../helpers/nameHelpers");
 
 const buildProfileFromParts = (profile) => {
     const nameParts = {
         firstName: profile?.firstName,
         lastName: profile?.lastName,
         middleName: profile?.middleName,
+        nameSuffix: profile?.nameSuffix,
     };
     return nameParts;
 };
 
 const createUserProfile = async (uid, email, profile) => {
+    profile = normalizeNameParts(profile);
+
     const userRef = db.collection("users").doc(uid);
 
     const userDoc = await userRef.get();
@@ -37,6 +44,7 @@ const createUserProfile = async (uid, email, profile) => {
             firstName: profile?.firstName,
             lastName: profile?.lastName,
             middleName: profile?.middleName,
+            nameSuffix: profile?.nameSuffix || "",
             dateOfBirth: profile?.dateOfBirth,
             gender: profile?.gender,
             mobileNumber: profile?.mobileNumber,
@@ -95,6 +103,7 @@ const updateUserProfile = async (uid, profile) => {
         "firstName",
         "lastName",
         "middleName",
+        "nameSuffix",
         "dateOfBirth",
         "gender",
         "mobileNumber",
@@ -114,7 +123,7 @@ const updateUserProfile = async (uid, profile) => {
     });
 
     await userRef.update({
-        profile: updatedProfile,
+        profile: normalizeNameParts(updatedProfile),
     });
 
     const updatedUser = await userRef.get();
@@ -143,6 +152,7 @@ const updateUserByAdmin = async (uid, profile) => {
         "firstName",
         "lastName",
         "middleName",
+        "nameSuffix",
         "dateOfBirth",
         "gender",
         "mobileNumber",
@@ -164,7 +174,7 @@ const updateUserByAdmin = async (uid, profile) => {
     });
 
     const updateData = {
-        profile: updatedProfile,
+        profile: normalizeNameParts(updatedProfile),
     };
 
     if (profile.accountStatus !== undefined) {

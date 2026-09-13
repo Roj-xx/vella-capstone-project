@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { FiX, FiCheck, FiUser, FiCalendar, FiPhone, FiEdit2 } from "react-icons/fi";
-import { buildFullName, splitFullName } from "../../../lib/nameUtil";
+import { buildFullName, getInitials, NAME_SUFFIXES } from "../../../lib/nameUtil";
 import {
   regions,
   provinces,
@@ -146,16 +146,12 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
   const [selectedMunicipality, setSelectedMunicipality] = useState("");
   const [selectedBarangay, setSelectedBarangay] = useState("");
 
-  const initialNameParts = () => {
-    if (donorData?.firstName && donorData?.lastName) {
-      return {
-        firstName: donorData.firstName,
-        lastName: donorData.lastName,
-        middleName: donorData.middleName || "",
-      };
-    }
-    return splitFullName(donorData?.firstName || donorData?.fullName || donorData?.name);
-  };
+  const initialNameParts = () => ({
+    firstName: donorData?.firstName || "",
+    lastName: donorData?.lastName || "",
+    middleName: donorData?.middleName || "",
+    nameSuffix: donorData?.nameSuffix || "",
+  });
 
   const [form, setForm] = useState(() => {
     const parts = initialNameParts();
@@ -163,6 +159,7 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
       firstName: parts.firstName,
       lastName: parts.lastName,
       middleName: parts.middleName,
+      nameSuffix: parts.nameSuffix || "",
       dob: toInputDate(donorData?.dateOfBirth || donorData?.dob),
       gender: formatGender(donorData?.gender),
       mobile: donorData?.mobileNumber || donorData?.mobile || "",
@@ -179,19 +176,18 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
   useEffect(() => {
     if (!donorData) return;
     const clean = (value) => (value === "—" ? "" : value);
-    const parts =
-      donorData.firstName && donorData.lastName
-        ? {
-            firstName: donorData.firstName,
-            lastName: donorData.lastName,
-            middleName: donorData.middleName || "",
-          }
-        : splitFullName(donorData.firstName || donorData.fullName || donorData.name);
+    const parts = {
+      firstName: donorData.firstName || "",
+      lastName: donorData.lastName || "",
+      middleName: donorData.middleName || "",
+      nameSuffix: donorData.nameSuffix || "",
+    };
 
     setForm({
       firstName: parts.firstName,
       lastName: parts.lastName,
       middleName: parts.middleName,
+      nameSuffix: parts.nameSuffix || "",
       dob: toInputDate(donorData.dateOfBirth || donorData.dob),
       gender: formatGender(donorData.gender),
       mobile: clean(donorData.mobileNumber || donorData.mobile || ""),
@@ -294,6 +290,7 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
       firstName: form.firstName,
       lastName: form.lastName,
       middleName: form.middleName || "",
+      nameSuffix: form.nameSuffix || "",
       fullName: buildFullName(form),
       dateOfBirth: form.dob,
       gender: toBackendGender(form.gender),
@@ -309,12 +306,9 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
   };
 
   const displayName = buildFullName(form) || "Pending Applicant";
-  const nameParts = displayName.trim().split(/\s+/);
   const initials =
     donorData?.initial ||
-    (nameParts.length > 1
-      ? `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toUpperCase()
-      : displayName.slice(0, 2).toUpperCase());
+    getInitials(displayName);
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 overflow-x-hidden">
@@ -424,6 +418,24 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
               <EditableField label="First Name" icon={FiUser} value={form.firstName} onChange={updateField("firstName")} />
               <EditableField label="Middle Name" icon={FiUser} value={form.middleName} onChange={updateField("middleName")} />
               <EditableField label="Last Name" icon={FiUser} value={form.lastName} onChange={updateField("lastName")} />
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 select-none">
+                  <FiUser className="w-3.5 h-3.5 text-slate-400 shrink-0 opacity-70" />
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Suffix</span>
+                </div>
+                <select
+                  value={form.nameSuffix || ""}
+                  onChange={updateField("nameSuffix")}
+                  className="w-full px-3 py-2 text-sm font-semibold text-slate-800 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/15 focus:border-[#F59E0B]/40 transition-colors cursor-pointer"
+                >
+                  <option value="">None</option>
+                  {NAME_SUFFIXES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <EditableField label="Date of Birth" icon={FiCalendar} type="date" value={form.dob} onChange={updateField("dob")} />
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 select-none">

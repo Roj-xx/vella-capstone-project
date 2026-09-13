@@ -5,6 +5,7 @@ import api from "../../../services/api";
 
 // --- IMPORT PHILIPPINE ADDRESS METHODS (LOCAL CANONICAL DATASET) ---
 import { regions, provinces, cities, barangays } from "../../../services/phAddress";
+import { NAME_SUFFIXES } from "../../../lib/nameUtil";
 
 // --- CUSTOM LOCAL ASSETS IMPORT ---
 import DoneIcon from "../../../assets/images/Icons/Done-Icon.png";
@@ -82,6 +83,7 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [middleName, setMiddleName] = useState("");
+  const [nameSuffix, setNameSuffix] = useState("");
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
@@ -135,7 +137,7 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
       : "border-slate-200 focus:ring-[#870013]/5 focus:border-[#870013]";
 
   const buildDisplayName = () =>
-    [firstName, middleName, lastName]
+    [firstName, middleName, lastName, nameSuffix]
       .map((part) => part.trim())
       .filter(Boolean)
       .join(" ");
@@ -206,7 +208,7 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
   // Reset all form fields back to defaults
   const resetFields = () => {
     setCurrentStep(1);
-    setFirstName(""); setLastName(""); setMiddleName("");
+    setFirstName(""); setLastName(""); setMiddleName(""); setNameSuffix("");
     setDob("");
     setGender(""); setMobileNumber("");
     setSelectedRegion(""); setSelectedProvince(""); setSelectedMunicipality(""); setSelectedBarangay("");
@@ -264,6 +266,7 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         middleName: middleName.trim(),
+        nameSuffix: nameSuffix.trim(),
         dateOfBirth: dob,
         gender: gender.toLowerCase(),
         mobileNumber: mobileNumber.startsWith("09")
@@ -442,7 +445,7 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
                 </div>
 
                 {/* Last Name */}
-                <div className="space-y-1.5 col-span-1 md:col-span-2">
+                <div className="space-y-1.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-600">Last Name <span className="text-red-500">*</span></label>
                   <input
                     type="text"
@@ -450,6 +453,20 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="e.g. Dela Cruz"
                     className={`w-full px-4 py-2.5 bg-white border rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all font-medium text-slate-800 ${fieldErrorClass(touchedStep1 && !lastName.trim())}`}
+                  />
+                </div>
+
+                {/* Suffix Name (Optional) */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600">Suffix <span className="text-slate-400 normal-case font-medium">(optional)</span></label>
+                  <CustomSelect
+                    value={nameSuffix}
+                    onChange={setNameSuffix}
+                    options={[
+                      { value: "", label: "None" },
+                      ...NAME_SUFFIXES.map((s) => ({ value: s, label: s })),
+                    ]}
+                    placeholder="Select suffix"
                   />
                 </div>
 

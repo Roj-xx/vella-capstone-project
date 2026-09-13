@@ -18,6 +18,7 @@ const checkManualMatch = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         } = req.body;
@@ -26,6 +27,7 @@ const checkManualMatch = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         });
@@ -68,6 +70,7 @@ const linkManualAccountHandler = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         } = req.body;
@@ -78,6 +81,7 @@ const linkManualAccountHandler = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         });
@@ -120,12 +124,14 @@ const getDuplicateEmailHandler = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
         } = req.query;
 
         const result = await getDuplicateEmail({
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         });
@@ -164,6 +170,7 @@ const linkGoogleAccountHandler = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         } = req.body;
@@ -173,6 +180,7 @@ const linkGoogleAccountHandler = async (req, res) => {
             firstName,
             lastName,
             middleName,
+            nameSuffix,
             mobileNumber,
             dateOfBirth,
         });

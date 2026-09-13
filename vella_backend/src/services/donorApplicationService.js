@@ -16,6 +16,7 @@ const {
 const {
     buildFullName,
     decorateProfile,
+    normalizeNameParts,
 } = require("../helpers/nameHelpers");
 
 const {
@@ -29,6 +30,8 @@ const {
 } = require("./notificationService");
 
 const createManualDonor = async (adminUid, data) => {
+    data = normalizeNameParts(data);
+
     const created = await db.runTransaction(async (transaction) => {
         const usersRef = db.collection("users");
         const donorsRef = db.collection("donors");
@@ -52,11 +55,13 @@ const createManualDonor = async (adminUid, data) => {
                     firstName: profile.firstName,
                     lastName: profile.lastName,
                     middleName: profile.middleName,
+                    nameSuffix: profile.nameSuffix,
                 }) ===
                 buildFullName({
                     firstName: data.firstName,
                     lastName: data.lastName,
                     middleName: data.middleName,
+                    nameSuffix: data.nameSuffix,
                 })
             );
         });
@@ -136,6 +141,7 @@ if (duplicateQuery.docs.length > 0 && nameMatches) {
                 firstName: data.firstName,
                 lastName: data.lastName,
                 middleName: data.middleName || "",
+                nameSuffix: data.nameSuffix || "",
                 dateOfBirth: data.dateOfBirth,
                 gender: data.gender,
                 mobileNumber: data.mobileNumber,
@@ -369,6 +375,7 @@ const updateDonorApplication = async (uid, data) => {
         "firstName",
         "lastName",
         "middleName",
+        "nameSuffix",
         "dateOfBirth",
         "gender",
         "mobileNumber",
@@ -383,6 +390,8 @@ const updateDonorApplication = async (uid, data) => {
             updatedProfile[field] = data[field];
         }
     });
+
+    updatedProfile = normalizeNameParts(updatedProfile);
 
     updatedProfile.fullName = buildFullName(updatedProfile);
 

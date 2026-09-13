@@ -8,6 +8,7 @@ import {
 
 import ApproveDonor from "./ApproveDonor";
 import api from "../../../services/api";
+import { getInitials } from "../../../lib/nameUtil";
 
 // --------------------------------------
 // BLOOD TYPE OPTIONS
@@ -72,17 +73,9 @@ export default function EditDonorIncompleteModal({
     donorData?.donorName ||
     "";
 
-  const nameParts = fullName
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
   const initials =
     donorData?.initial ||
-    (nameParts.length > 1
-      ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
-      : fullName.slice(0, 2).toUpperCase()) ||
-    "NA";
+    getInitials(fullName || "NA");
 
   return (
     <>

@@ -8,6 +8,7 @@ const {
 
 const {
     REGISTRATION_TYPES,
+    USER_ROLE,
 } = require("../constants/enums");
 
 const { buildFullName } = require("../helpers/nameHelpers");
@@ -118,40 +119,35 @@ const verifyGoogleIdToken = (googleIdToken) => {
 };
 
 // Hinahanap ang isang umiiral nang account (MANUAL o APP) na tumutugma
-// sa firstName+lastName+middleName + mobileNumber + dateOfBirth — parehong
-// susi ng dedup sa donorApplicationService. Hindi kasama ang mga na-migrate
-// nang account (MIGRATED) dahil may gumaganang login na ang mga iyon.
+// sa firstName+lastName+middleName+nameSuffix + dateOfBirth. Hindi na
+// kasama ang mobileNumber bilang kailangan para sa tugma, dahil maaaring
+// mapalitan ito sa paglipas ng panahon ng isang mobile user. Hindi rin
+// kasama ang mga na-migrate nang account (MIGRATED) dahil may gumaganang
+// login na ang mga iyon.
 //
 // Tandaan: hindi lahat ng account (lalo na ang APP) ay nag-iimbak ng
 // profile.fullName sa dokumento — kaya hindi tayo nag-query sa field na iyon.
-// Sa halip, mag-query sa selective na mobileNumber + dateOfBirth, at
-// kumpirmahin ang pangalan sa pamamagitan ng pagbuong ulit ng buildFullName
-// (kaparehong pattern ng createManualDonor).
+// Sa halip, mag-query sa dateOfBirth, at kumpirmahin ang pangalan sa
+// pamamagitan ng pagbuong ulit ng buildFullName (kaparehong pattern ng
+// createManualDonor).
 const findManualCandidate = async ({
     firstName,
     lastName,
     middleName,
-    mobileNumber,
+    nameSuffix,
     dateOfBirth,
 }) => {
-    const nameKey = buildFullName({ firstName, lastName, middleName });
-    const mobileKey = normalizeMobileNumber(mobileNumber);
+    const nameKey = buildFullName({ firstName, lastName, middleName, nameSuffix }).toLowerCase();
     const dobKey = normalizeDateOfBirth(dateOfBirth);
 
-    if (!nameKey || !mobileKey || !dobKey) {
+    if (!nameKey || !dobKey) {
         return null;
     }
 
     const snapshot = await db
         .collection("users")
-        .where("profile.mobileNumber", "==", mobileKey)
         .where("profile.dateOfBirth", "==", dobKey)
-        .limit(10)
         .get();
-
-    if (snapshot.empty) {
-        return null;
-    }
 
     // Kumpirmahin na tumutugma ang pangalan ng kandidato.
     const doc = snapshot.docs.find((candidateDoc) => {
@@ -161,7 +157,8 @@ const findManualCandidate = async ({
                 firstName: profile.firstName,
                 lastName: profile.lastName,
                 middleName: profile.middleName,
-            }) === nameKey
+                nameSuffix: profile.nameSuffix,
+            }).toLowerCase() === nameKey
         );
     });
 
@@ -171,17 +168,11 @@ const findManualCandidate = async ({
 
     const user = doc.data();
 
-    // Hindi ma-migrate ang account na na-migrate na (may auth user na).
-    if (user.registrationType === REGISTRATION_TYPES.MIGRATED) {
-        return null;
-    }
-
-    // Tanggapin ang tugma para sa MANUAL (pwedeng i-link) at APP (uulat na
-    // duplicate ito). Anumang ibang tipo, hindi ma-tutugma.
-    if (
-        user.registrationType !== REGISTRATION_TYPES.MANUAL &&
-        user.registrationType !== REGISTRATION_TYPES.APP
-    ) {
+    // Tanggapin ang tugma para sa LAHAT ng donor account (MANUAL, APP, at
+    // MIGRATED — lahat ng ito ay may USER role). Hindi lang manual records.
+    // Hindi isinasama ang mga system/admin account at iba pang non-donor na
+    // account, dahil ang record-found feature ay para sa mga donor.
+    if (user.role !== USER_ROLE.USER) {
         return null;
     }
 
@@ -207,6 +198,7 @@ const buildCandidateInfo = (user) => {
         firstName: profile.firstName || "",
         lastName: profile.lastName || "",
         middleName: profile.middleName || "",
+        nameSuffix: profile.nameSuffix || "",
         fullName:
             profile.fullName ||
             buildFullName(profile) ||
@@ -228,6 +220,7 @@ const linkManualAccount = async ({
     firstName,
     lastName,
     middleName,
+    nameSuffix,
     mobileNumber,
     dateOfBirth,
 }) => {
@@ -245,6 +238,7 @@ const linkManualAccount = async ({
         firstName,
         lastName,
         middleName,
+        nameSuffix,
         mobileNumber,
         dateOfBirth,
     });
@@ -320,6 +314,7 @@ const linkGoogleAccount = async ({
     firstName,
     lastName,
     middleName,
+    nameSuffix,
     mobileNumber,
     dateOfBirth,
 }) => {
@@ -349,6 +344,7 @@ const linkGoogleAccount = async ({
         firstName,
         lastName,
         middleName,
+        nameSuffix,
         mobileNumber,
         dateOfBirth,
     });
@@ -468,6 +464,7 @@ const getDuplicateEmail = async ({
     firstName,
     lastName,
     middleName,
+    nameSuffix,
     mobileNumber,
     dateOfBirth,
 }) => {
@@ -475,6 +472,7 @@ const getDuplicateEmail = async ({
         firstName,
         lastName,
         middleName,
+        nameSuffix,
         mobileNumber,
         dateOfBirth,
     });

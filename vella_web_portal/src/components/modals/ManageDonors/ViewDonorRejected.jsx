@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { FiX, FiUser, FiCalendar, FiPhone, FiXCircle, FiInfo } from "react-icons/fi";
 import api from "../../../services/api";
 import { titleCase } from "../../../lib/exportUtils";
+import { getInitials } from "../../../lib/nameUtil";
 
 // --- LOCAL CUSTOM ICON IMPORTS FROM ICONS FOLDER ---
 import CrossProfileIcon from "../../../assets/images/Icons/CrossProfile-Icon.png";
@@ -126,12 +127,9 @@ export default function ViewRejectedDonorModal({ isOpen, onClose, donorData, onE
 
   const safeFullName = name || "Unnamed Donor";
 
-  const nameParts = safeFullName.trim().split(/\s+/);
   const initials =
     donorData.initial ||
-    (nameParts.length > 1
-      ? `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toUpperCase()
-      : safeFullName.slice(0, 2).toUpperCase());
+    getInitials(safeFullName);
 
   const noPreviousDonation = !lastDonation || lastDonation.toLowerCase().includes("no previous");
   const displayDonorType = {

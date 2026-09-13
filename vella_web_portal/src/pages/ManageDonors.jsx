@@ -20,7 +20,7 @@ import api from "../services/api";
   import EditDonorIncompleteModal from "../components/modals/ManageDonors/EditDonorIncomplete";
   import ToastContainer from "../components/toast/ToastContainer";
   import { downloadExport, registrationLabel, titleCase, formatDate as exportFormatDate } from "../lib/exportUtils";
-  import { splitFullName } from "../lib/nameUtil";
+  import { getInitials } from "../lib/nameUtil";
 
   // --- LOCAL CUSTOM IMAGE ICON IMPORTS ---
   import CheckIcon from "../assets/images/Icons/Check-Icon.png";
@@ -212,24 +212,6 @@ import api from "../services/api";
       }
     };
 
-    const getInitials = (fullName) => {
-      if (!fullName) return "—";
-
-      const parts = fullName
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-
-      if (parts.length === 1) {
-        return parts[0].substring(0, 2).toUpperCase();
-      }
-
-      return (
-        parts[0][0] +
-        parts[parts.length - 1][0]
-      ).toUpperCase();
-    };
-
     const getEligibility = (nextEligible) => {
       if (!nextEligible) {
         return "Eligible";
@@ -293,8 +275,8 @@ import api from "../services/api";
         donor.verifiedAt || null;
 
       const timestamp = getTimestamp(
-        submittedAt ||
         verifiedAt ||
+        submittedAt ||
         application.createdAt
       );
 
@@ -332,6 +314,14 @@ import api from "../services/api";
         id: donor.donorId || null,
 
         name: fullName,
+
+        // Stored name parts — surfaced to the edit modals exactly as the user
+        // submitted them, so admins never have to re-derive the fields from a
+        // joined full name.
+        firstName: profile.firstName || "",
+        lastName: profile.lastName || "",
+        middleName: profile.middleName || "",
+        nameSuffix: profile.nameSuffix || "",
 
         initial: getInitials(fullName),
 
@@ -511,15 +501,14 @@ import api from "../services/api";
 
         const updatePayload = {
           // Personal Information
-          ...((updatedDonor && updatedDonor.firstName !== undefined)
+          ...((updatedDonor && updatedDonor.firstName && updatedDonor.lastName)
             ? {
                 firstName: updatedDonor.firstName,
                 lastName: updatedDonor.lastName,
                 middleName: updatedDonor.middleName || "",
+                nameSuffix: updatedDonor.nameSuffix || "",
               }
-            : splitFullName(
-                updatedDonor?.fullName || updatedDonor?.name
-              )),
+            : {}),
 
           dateOfBirth:
             updatedDonor.dateOfBirth ||
@@ -773,13 +762,14 @@ import api from "../services/api";
 
         const payload = {
           // Personal Information
-          ...((updatedDonor && updatedDonor.firstName !== undefined)
+          ...((updatedDonor && updatedDonor.firstName && updatedDonor.lastName)
             ? {
                 firstName: updatedDonor.firstName,
                 lastName: updatedDonor.lastName,
                 middleName: updatedDonor.middleName || "",
+                nameSuffix: updatedDonor.nameSuffix || "",
               }
-            : splitFullName(updatedDonor?.fullName)),
+            : {}),
           dateOfBirth: updatedDonor.dateOfBirth,
           gender:
             updatedDonor.gender === "Male"
@@ -1080,6 +1070,24 @@ import api from "../services/api";
       );
     };
 
+    // Location options mirror whatever municipality/barangay values are actually
+    // stored across all donor tabs (e.g. "Boac (Capital)", "Santa Cruz"), so the
+    // filter matches the current naming conventions exactly instead of a stale
+    // hardcoded list.
+    const allDonorRows = [
+      ...approvedData,
+      ...pendingData,
+      ...incompleteData,
+      ...rejectedData,
+    ];
+    const addressOptions = Array.from(
+      new Set(
+        allDonorRows
+          .map((donor) => donor.address)
+          .filter((addr) => addr && addr !== "—")
+      )
+    ).sort((a, b) => a.localeCompare(b));
+
     const sortOptions = [
       { id: "newest", label: "Newest First" },
       { id: "oldest", label: "Oldest First" },
@@ -1308,7 +1316,12 @@ import api from "../services/api";
                         <button onClick={() => setFilterStep("menu")} className="px-2 py-2 text-slate-400 hover:text-slate-700 text-xs font-bold flex items-center gap-1 cursor-pointer border-b border-slate-50 mb-1">
                           <FiChevronLeft /> Location
                         </button>
-                        {["Mogpog", "Sta. Cruz", "Boac", "Gasan", "Buenavista", "Torrijos"].map((loc) => {
+                        {addressOptions.length === 0 ? (
+                          <div className="px-4 py-6 text-center text-sm text-slate-400 font-medium">
+                            No donor locations available yet.
+                          </div>
+                        ) : (
+                          addressOptions.map((loc) => {
                           const isChecked = selectedAddresses.includes(loc);
                           return (
                             <button
@@ -1325,7 +1338,8 @@ import api from "../services/api";
                               </span>
                             </button>
                           );
-                        })}
+                        })
+                        )}
                         {selectedAddresses.length > 0 && (
                           <button onClick={() => setFilterStep("menu")} className="mt-1 w-full px-3 py-2 rounded-xl text-center text-xs font-bold text-red-600 hover:bg-red-50 cursor-pointer">
                             Done

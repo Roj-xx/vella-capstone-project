@@ -20,7 +20,7 @@ import {
 import api from "../services/api";
 import { notificationStore } from "../services/notificationStore";
 import { useAuth } from "../context/AuthContext";
-import { buildFullName } from "../lib/nameUtil";
+import { buildFullName, NAME_SUFFIXES } from "../lib/nameUtil";
 
 const RED_GRADIENT = "linear-gradient(135deg, #C8102E 0%, #870013 100%)";
 
@@ -56,7 +56,7 @@ export default function SystemAdmin() {
   // ----- Create-account form state -----
   const [showCreate, setShowCreate] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ firstName: "", lastName: "", middleName: "", email: "", password: "" });
+  const [form, setForm] = useState({ firstName: "", lastName: "", middleName: "", nameSuffix: "", email: "", password: "" });
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
@@ -161,7 +161,7 @@ export default function SystemAdmin() {
         response.data?.data?.profile?.fullName ||
         buildFullName(form);
       setCreateSuccess(`System user "${created}" created successfully.`);
-      setForm({ firstName: "", lastName: "", middleName: "", email: "", password: "" });
+      setForm({ firstName: "", lastName: "", middleName: "", nameSuffix: "", email: "", password: "" });
       setShowPassword(false);
       setShowCreate(false);
       loadAccounts();
@@ -517,7 +517,7 @@ export default function SystemAdmin() {
                   <label className="text-xs font-black uppercase tracking-widest text-slate-600 mb-1.5 block">
                     Full Name <span className="text-red-500">*</span>
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <input
                       value={form.firstName}
                       onChange={(e) =>
@@ -542,6 +542,20 @@ export default function SystemAdmin() {
                       placeholder="Last Name"
                       className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/10 focus:border-[#870013] font-medium text-slate-800"
                     />
+                    <select
+                      value={form.nameSuffix || ""}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, nameSuffix: e.target.value }))
+                      }
+                      className="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#870013]/10 focus:border-[#870013] font-medium cursor-pointer"
+                    >
+                      <option value="">Suffix (optional)</option>
+                      {NAME_SUFFIXES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 <div>

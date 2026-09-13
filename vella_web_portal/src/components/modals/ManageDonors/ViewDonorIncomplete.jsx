@@ -2,6 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { FiX, FiUser, FiCalendar, FiPhone, FiInfo } from "react-icons/fi";
 import { titleCase } from "../../../lib/exportUtils";
+import { getInitials } from "../../../lib/nameUtil";
 
 // --- LOCAL CUSTOM ICON IMPORTS FROM ICONS FOLDER ---
 import IncompleteProfileIcon from "../../../assets/images/Icons/IncompleteProfile-Icon.png";
@@ -134,13 +135,9 @@ export default function ViewIncompleteDonorModal({ isOpen, onClose, donorData, o
       ? registrationSource
       : registrationSourceFallback;
 
-  const nameParts = fullName.trim().split(/\s+/);
-
   const initials =
     donorData.initial ||
-    (nameParts.length > 1
-      ? `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toUpperCase()
-      : fullName.slice(0, 2).toUpperCase());
+    getInitials(fullName);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-x-hidden">

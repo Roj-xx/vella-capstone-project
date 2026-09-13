@@ -4,6 +4,7 @@ const {
     buildFullName,
     hasNameParts,
     decorateProfile,
+    normalizeNameParts,
 } = require("../helpers/nameHelpers");
 
 const withDecoratedProfile = (user) => ({
@@ -14,8 +15,13 @@ const withDecoratedProfile = (user) => ({
 // Creates a system_user account: a Firebase Auth user + a users/{uid} profile
 // document with role = "system_user". Only invoked by system_admin accounts.
 const createSystemUser = async (data) => {
-    const { email, password, firstName, lastName, middleName } = data;
-    const nameParts = { firstName, lastName, middleName };
+    const { email, password, firstName, lastName, middleName, nameSuffix } = data;
+    const nameParts = normalizeNameParts({
+        firstName,
+        lastName,
+        middleName,
+        nameSuffix,
+    });
 
     const normalizedEmail = String(email || "").trim().toLowerCase();
 
@@ -43,6 +49,7 @@ const createSystemUser = async (data) => {
             firstName: nameParts.firstName,
             lastName: nameParts.lastName,
             middleName: nameParts.middleName || "",
+            nameSuffix: nameParts.nameSuffix || "",
             profileImage: "",
             ...data.profile,
         },
@@ -103,6 +110,8 @@ const updateSystemUser = async (uid, data) => {
         throw new Error("Target account is not a system user.");
     }
 
+    data = normalizeNameParts(data);
+
     const updateData = {};
 
     const currentProfile = currentUser.profile || {};
@@ -110,6 +119,7 @@ const updateSystemUser = async (uid, data) => {
         firstName: currentProfile.firstName,
         lastName: currentProfile.lastName,
         middleName: currentProfile.middleName,
+        nameSuffix: currentProfile.nameSuffix,
     };
     const nextNameParts = {
         firstName:
@@ -124,6 +134,10 @@ const updateSystemUser = async (uid, data) => {
             data.middleName !== undefined
                 ? data.middleName
                 : currentNameParts.middleName || "",
+        nameSuffix:
+            data.nameSuffix !== undefined
+                ? data.nameSuffix
+                : currentNameParts.nameSuffix || "",
     };
 
     if (data.firstName !== undefined) {
@@ -134,6 +148,9 @@ const updateSystemUser = async (uid, data) => {
     }
     if (data.middleName !== undefined) {
         updateData["profile.middleName"] = data.middleName;
+    }
+    if (data.nameSuffix !== undefined) {
+        updateData["profile.nameSuffix"] = data.nameSuffix;
     }
 
     if (data.accountStatus !== undefined) {

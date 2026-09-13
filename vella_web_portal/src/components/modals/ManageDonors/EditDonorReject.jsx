@@ -32,7 +32,8 @@ import {
 } from "../../../services/phAddress";
 import {
   buildFullName,
-  splitFullName,
+  getInitials,
+  NAME_SUFFIXES,
 } from "../../../lib/nameUtil";
 
 const toInputDate = (value) => {
@@ -314,23 +315,18 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
   const [barangayName, setBarangayName] = useState("");
   // --- LOCAL FORM STATE INITIALIZATION ---
   const [formData, setFormData] = useState(() => {
-    const parts =
-      donorData?.firstName && donorData?.lastName
-        ? {
-            firstName: donorData.firstName,
-            lastName: donorData.lastName,
-            middleName: donorData.middleName || "",
-          }
-        : splitFullName(
-            donorData?.firstName ||
-            donorData?.fullName ||
-            donorData?.name
-          );
+    const parts = {
+      firstName: donorData?.firstName || "",
+      lastName: donorData?.lastName || "",
+      middleName: donorData?.middleName || "",
+      nameSuffix: donorData?.nameSuffix || "",
+    };
 
     return {
       firstName: parts.firstName,
       lastName: parts.lastName,
       middleName: parts.middleName,
+      nameSuffix: parts.nameSuffix || "",
       dateOfBirth: toInputDate(donorData?.dateOfBirth || donorData?.dob),
       gender: donorData?.gender || "",
       mobileNumber: donorData?.mobileNumber || donorData?.mobile || "",
@@ -357,23 +353,18 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
   useEffect(() => {
     if (!donorData) return;
 
-    const parts =
-      donorData.firstName && donorData.lastName
-        ? {
-            firstName: donorData.firstName,
-            lastName: donorData.lastName,
-            middleName: donorData.middleName || "",
-          }
-        : splitFullName(
-            donorData.firstName ||
-            donorData.fullName ||
-            donorData.name
-          );
+    const parts = {
+      firstName: donorData.firstName || "",
+      lastName: donorData.lastName || "",
+      middleName: donorData.middleName || "",
+      nameSuffix: donorData.nameSuffix || "",
+    };
 
     setFormData({
       firstName: parts.firstName,
       lastName: parts.lastName,
       middleName: parts.middleName,
+      nameSuffix: parts.nameSuffix || "",
       dateOfBirth: toInputDate(
         donorData.dateOfBirth ||
         donorData.dob
@@ -652,12 +643,9 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
   };
 
   const displayName = buildFullName(formData);
-  const nameParts = displayName.trim().split(/\s+/);
   const initials =
     donorData.initial ||
-    (nameParts.length > 1
-      ? `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toUpperCase()
-      : displayName.slice(0, 2).toUpperCase());
+    getInitials(displayName);
 
   return (
     <>
@@ -781,6 +769,28 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
                 <EditDataField label="First Name" icon={FiUser} name="firstName" value={formData.firstName} onChange={handleInputChange} />
                 <EditDataField label="Middle Name" icon={FiUser} name="middleName" value={formData.middleName} onChange={handleInputChange} />
                 <EditDataField label="Last Name" icon={FiUser} name="lastName" value={formData.lastName} onChange={handleInputChange} />
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 select-none">
+                    <FiUser className="w-3.5 h-3.5 text-slate-400 shrink-0 opacity-70" />
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      Suffix
+                    </span>
+                  </div>
+                  <CustomSelect
+                    value={formData.nameSuffix || ""}
+                    onChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        nameSuffix: value,
+                      }))
+                    }
+                    options={[
+                      { value: "", label: "None" },
+                      ...NAME_SUFFIXES.map((s) => ({ value: s, label: s })),
+                    ]}
+                    placeholder="Select"
+                  />
+                </div>
                 <EditDataField
                   label="Date of Birth"
                   icon={FiCalendar}

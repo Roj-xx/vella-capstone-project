@@ -10,6 +10,7 @@ import {
   FiCheckCircle,
   FiEdit2,
 } from "react-icons/fi";
+import { getInitials } from "../../../lib/nameUtil";
 import { titleCase } from "../../../lib/exportUtils";
 
 // --- LOCAL CUSTOM ICON IMPORTS FROM ICONS FOLDER ---
@@ -116,12 +117,9 @@ export default function ViewPendingDonorModal({ isOpen, onClose, donorData, onAp
         year: "numeric",
       })
     : "—";
-  const nameParts = fullName.trim().split(/\s+/);
   const initials =
     initial ||
-    (nameParts.length > 1
-      ? `${nameParts[0].charAt(0)}${nameParts[nameParts.length - 1].charAt(0)}`.toUpperCase()
-      : fullName.slice(0, 2).toUpperCase());
+    getInitials(fullName);
 
   const registrationSourceFallback =
     registrationType === "app" || registrationType === "mobile"
