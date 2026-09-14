@@ -110,8 +110,9 @@ class RegistrationService {
     required String firstName,
     required String lastName,
     String middleName = '',
+    String nameSuffix = '',
   }) {
-    return [firstName, middleName, lastName]
+    return [firstName, middleName, lastName, nameSuffix]
         .map((p) => p.trim())
         .where((p) => p.isNotEmpty)
         .join(' ');
@@ -121,6 +122,7 @@ class RegistrationService {
     required String firstName,
     required String lastName,
     String middleName = '',
+    String nameSuffix = '',
     required String dateOfBirth,
     required String gender,
     required String mobileNumber,
@@ -133,10 +135,12 @@ class RegistrationService {
       'firstName': firstName.trim(),
       'lastName': lastName.trim(),
       'middleName': middleName.trim(),
+      'nameSuffix': nameSuffix.trim(),
       'fullName': buildFullName(
         firstName: firstName,
         lastName: lastName,
         middleName: middleName,
+        nameSuffix: nameSuffix,
       ),
       'dateOfBirth': dateOfBirth,
       'gender': normalizeGender(gender),
@@ -314,6 +318,7 @@ class RegistrationService {
     required String firstName,
     required String lastName,
     String middleName = '',
+    String nameSuffix = '',
     required String mobileNumber,
     required String dateOfBirth,
   }) async {
@@ -324,6 +329,7 @@ class RegistrationService {
         'firstName': firstName,
         'lastName': lastName,
         'middleName': middleName,
+        'nameSuffix': nameSuffix,
         'mobileNumber': mobileNumber,
         'dateOfBirth': dateOfBirth,
       }),
@@ -347,6 +353,7 @@ class RegistrationService {
     required String firstName,
     required String lastName,
     String middleName = '',
+    String nameSuffix = '',
     required String mobileNumber,
     required String dateOfBirth,
   }) async {
@@ -359,6 +366,7 @@ class RegistrationService {
         'firstName': firstName,
         'lastName': lastName,
         'middleName': middleName,
+        'nameSuffix': nameSuffix,
         'mobileNumber': mobileNumber,
         'dateOfBirth': dateOfBirth,
       }),
@@ -381,6 +389,7 @@ class RegistrationService {
     required String firstName,
     required String lastName,
     String middleName = '',
+    String nameSuffix = '',
     required String mobileNumber,
     required String dateOfBirth,
   }) async {
@@ -392,6 +401,7 @@ class RegistrationService {
         'firstName': firstName,
         'lastName': lastName,
         'middleName': middleName,
+        'nameSuffix': nameSuffix,
         'mobileNumber': mobileNumber,
         'dateOfBirth': dateOfBirth,
       }),

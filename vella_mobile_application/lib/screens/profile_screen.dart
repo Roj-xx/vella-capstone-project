@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/theme/theme.dart';
+import '../core/utils/app_snackbar.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/user_session.dart';
@@ -121,13 +122,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (bytes.length > 5 * 1024 * 1024) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Profile picture must be 5MB or smaller.'),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        message: 'Profile picture must be 5MB or smaller.',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.error,
+      );
       return;
     }
 
@@ -160,24 +160,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isUploadingImage = false;
       });
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Profile picture updated!')),
-        );
+      showAppSnackBar(
+        context,
+        message: 'Profile picture updated!',
+        icon: Icons.check_circle_rounded,
+        iconColor: AppColors.success,
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() => _isUploadingImage = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Failed to update profile picture: '
-              '${error.toString().replaceFirst('Exception: ', '')}',
-            ),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        message: 'Failed to update profile picture: '
+            '${error.toString().replaceFirst('Exception: ', '')}',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.error,
+      );
     }
   }
 
@@ -405,13 +403,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showReferDonorComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Refer Donor — Coming Soon'),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Color.fromARGB(255, 247, 229, 231),
-      ),
-    );
+    showAppSnackBar(context, message: 'Refer Donor — Coming Soon');
   }
 
   void _onEditProfile({bool isCorrection = false, String? correctionRemarks}) {

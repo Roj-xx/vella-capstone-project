@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/theme.dart';
 import '../models/blood_request_model.dart';
+import '../utils/app_snackbar.dart';
 
 // Premium Bottom Sheet Modal para sa Blood Request Details
 class BloodRequestDetailsModal extends StatelessWidget {
@@ -114,11 +115,9 @@ class BloodRequestDetailsModal extends StatelessWidget {
                 Navigator.pop(context); // Isasara rin ang bottom details sheet
                 
                 // Navigation papunta sa Screening Questionnaire screen
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Redirecting to Screening Questionnaire...'),
-                    backgroundColor: AppColors.brandRed,
-                  ),
+                showAppSnackBar(
+                  context,
+                  message: 'Redirecting to Screening Questionnaire...',
                 );
               },
               style: ElevatedButton.styleFrom(

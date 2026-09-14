@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/modals/continue_as_new_donor_modal.dart';
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
+import '../core/utils/app_snackbar.dart';
 import '../services/auth_service.dart';
 import '../services/google_auth_service.dart';
 import '../services/registration_service.dart';
@@ -108,6 +109,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
           firstName: widget.info.firstName,
           lastName: widget.info.lastName,
           middleName: widget.info.middleName,
+          nameSuffix: widget.info.nameSuffix,
           mobileNumber: widget.info.mobileNumber,
           dateOfBirth: widget.info.dateOfBirth,
         );
@@ -131,6 +133,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
           firstName: widget.info.firstName,
           lastName: widget.info.lastName,
           middleName: widget.info.middleName,
+          nameSuffix: widget.info.nameSuffix,
           mobileNumber: widget.info.mobileNumber,
           dateOfBirth: widget.info.dateOfBirth,
         );
@@ -153,17 +156,12 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
     } catch (error) {
       if (!mounted) return;
       setState(() => _isLinking = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              error.toString().replaceFirst('Exception: ', ''),
-              style: const TextStyle(fontFamily: 'GoogleSans'),
-            ),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        message: error.toString().replaceFirst('Exception: ', ''),
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.error,
+      );
     }
   }
 

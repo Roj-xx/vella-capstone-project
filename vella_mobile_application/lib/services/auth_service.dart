@@ -122,10 +122,12 @@ class AuthService {
       firstName: profile['firstName'] as String? ?? '',
       lastName: profile['lastName'] as String? ?? '',
       middleName: profile['middleName'] as String? ?? '',
+      nameSuffix: profile['nameSuffix'] as String? ?? '',
       name: RegistrationService.buildFullName(
         firstName: profile['firstName'] as String? ?? '',
         lastName: profile['lastName'] as String? ?? '',
         middleName: profile['middleName'] as String? ?? '',
+        nameSuffix: profile['nameSuffix'] as String? ?? '',
       ),
       imageUrl: profile['profileImage'] as String? ?? '',
       bloodType: donor['bloodType'] as String? ?? '',

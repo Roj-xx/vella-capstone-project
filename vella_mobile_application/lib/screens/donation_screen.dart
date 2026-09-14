@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
+import '../core/utils/app_snackbar.dart';
 import '../core/modals/eligibility_details_modal.dart';
 import '../widgets/donation/donation_carousel.dart';
 import '../widgets/donation/donation_confirmation_sheet.dart';
@@ -211,20 +212,7 @@ class _DonationScreenState extends State<DonationScreen>
       : const [DriveState.open, DriveState.joined, DriveState.full];
 
   void _showComingSoon(String featureName) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.accent_color,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        content: Text(
-          '$featureName feature coming soon!',
-          style: const TextStyle(
-            fontFamily: 'GoogleSans',
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
+    showAppSnackBar(context, message: '$featureName feature coming soon!');
   }
 
   void _openSideMenu() {
@@ -316,24 +304,12 @@ class _DonationScreenState extends State<DonationScreen>
   }
 
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: const Color(0xFFB42318),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          content: Text(
-            message,
-            style: const TextStyle(
-              fontFamily: 'GoogleSans',
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      );
+    showAppSnackBar(
+      context,
+      message: message,
+      icon: Icons.error_outline_rounded,
+      iconColor: AppColors.error,
+    );
   }
 
   void _showCancelRegistrationModal(DonationDriveInfo drive) {

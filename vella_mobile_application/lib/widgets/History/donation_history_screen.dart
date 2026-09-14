@@ -46,159 +46,6 @@ class _HistoryYearGroup {
       entries.where((e) => e.category == 'BLOOD REQUEST').length;
 }
 
-final List<_HistoryYearGroup> _mockDonationHistory = [
-  _HistoryYearGroup(
-    year: 2026,
-    ageMarker: 26,
-    entries: const [
-      _HistoryEntry(
-        month: 'JUNE',
-        day: '20',
-        category: 'DONATION DRIVE',
-        title: 'National Blood Donor Month',
-        location: 'MarSU Gymnasium · Boac',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'AUGUST',
-        day: '10',
-        category: 'BLOOD REQUEST',
-        title: 'B+ Needed',
-        location: 'Torrijos Hospital · Torrijos',
-        status: 'Fulfilled',
-      ),
-      _HistoryEntry(
-        month: 'NOVEMBER',
-        day: '10',
-        category: 'BLOOD REQUEST',
-        title: 'B+ Needed',
-        location: 'Torrijos Hospital · Torrijos',
-        status: 'Fulfilled',
-      ),
-    ],
-  ),
-  _HistoryYearGroup(
-    year: 2025,
-    ageMarker: 25,
-    entries: const [
-      _HistoryEntry(
-        month: 'MARCH',
-        day: '14',
-        category: 'DONATION DRIVE',
-        title: 'Summer Blood Drive',
-        location: 'Boac Covered Court · Boac',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'JULY',
-        day: '02',
-        category: 'DONATION DRIVE',
-        title: 'Bakas ng Bayani Drive',
-        location: 'Gasan Municipal Hall · Gasan',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'OCTOBER',
-        day: '21',
-        category: 'BLOOD REQUEST',
-        title: 'O- Needed',
-        location: 'Marinduque Provincial Hospital · Boac',
-        status: 'Fulfilled',
-      ),
-    ],
-  ),
-  _HistoryYearGroup(
-    year: 2024,
-    ageMarker: 24,
-    entries: const [
-      _HistoryEntry(
-        month: 'FEBRUARY',
-        day: '09',
-        category: 'DONATION DRIVE',
-        title: 'Love Month Blood Drive',
-        location: 'Sta. Cruz Gymnasium · Sta. Cruz',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'JUNE',
-        day: '17',
-        category: 'DONATION DRIVE',
-        title: 'National Blood Donor Month',
-        location: 'MarSU Gymnasium · Boac',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'SEPTEMBER',
-        day: '05',
-        category: 'BLOOD REQUEST',
-        title: 'A+ Needed',
-        location: 'Torrijos Hospital · Torrijos',
-        status: 'Fulfilled',
-      ),
-    ],
-  ),
-  _HistoryYearGroup(
-    year: 2023,
-    ageMarker: 23,
-    entries: const [
-      _HistoryEntry(
-        month: 'APRIL',
-        day: '11',
-        category: 'DONATION DRIVE',
-        title: 'Buwan ng Dugo Drive',
-        location: 'Mogpog Plaza · Mogpog',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'AUGUST',
-        day: '28',
-        category: 'DONATION DRIVE',
-        title: 'Kadayawan Blood Drive',
-        location: 'Buenavista Gymnasium · Buenavista',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'DECEMBER',
-        day: '03',
-        category: 'BLOOD REQUEST',
-        title: 'B+ Needed',
-        location: 'Torrijos Hospital · Torrijos',
-        status: 'Fulfilled',
-      ),
-    ],
-  ),
-  _HistoryYearGroup(
-    year: 2022,
-    ageMarker: 22,
-    entries: const [
-      _HistoryEntry(
-        month: 'MAY',
-        day: '19',
-        category: 'DONATION DRIVE',
-        title: 'First-Time Donor Drive',
-        location: 'Boac Covered Court · Boac',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'SEPTEMBER',
-        day: '30',
-        category: 'DONATION DRIVE',
-        title: 'Harvest Season Drive',
-        location: 'Sta. Cruz Gymnasium · Sta. Cruz',
-        status: 'Completed',
-      ),
-      _HistoryEntry(
-        month: 'NOVEMBER',
-        day: '15',
-        category: 'BLOOD REQUEST',
-        title: 'O+ Needed',
-        location: 'Marinduque Provincial Hospital · Boac',
-        status: 'Fulfilled',
-      ),
-    ],
-  ),
-];
-
 const List<String> _monthNames = [
   'JANUARY',
   'FEBRUARY',
@@ -344,9 +191,8 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
   VellaUser get _user =>
       UserSession().currentUser!;
 
-  List<_HistoryYearGroup> _groups = List.of(_mockDonationHistory);
-  int _totalDonations = _mockDonationHistory
-      .fold<int>(0, (sum, g) => sum + g.entries.length);
+  List<_HistoryYearGroup> _groups = [];
+  int _totalDonations = 0;
   String _lastDonationDate = '';
 
   final Set<int> _expandedYears = {};
@@ -371,9 +217,8 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
   }
 
   Future<void> _loadHistory() async {
-    List<_HistoryYearGroup> loaded = List.of(_mockDonationHistory);
-    int totalDonations = _mockDonationHistory
-        .fold<int>(0, (sum, g) => sum + g.entries.length);
+    List<_HistoryYearGroup> loaded = [];
+    int totalDonations = 0;
     String lastDate = '';
 
     try {

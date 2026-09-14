@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/theme/theme.dart';
+import '../core/utils/app_snackbar.dart';
 import '../services/user_session.dart';
 import '../services/api_client.dart';
 import '../services/ph_address_service.dart';
@@ -38,6 +39,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   String _selectedGender = 'Female';
   String _selectedBloodType = 'B+';
   String _selectedDonorType = 'Regular';
+  String _selectedNameSuffix = 'None';
   String _profileImageUrl = '';
   bool _isUploadingImage = false;
 
@@ -58,6 +60,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   final List<String> _genders = ['Female', 'Male', 'Other'];
   final List<String> _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'];
   final List<String> _donorTypes = ['Regular', 'Occasional', 'First Time'];
+
+  // 'None' = walang suffix (ie-store bilang empty string sa backend).
+  final List<String> _nameSuffixes = ['None', 'Jr.', 'Sr.', 'II', 'III', 'IV', 'V'];
 
   // Animations
   late AnimationController _animController;
@@ -87,6 +92,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     _firstNameController.text = _user.firstName;
     _middleNameController.text = _user.middleName;
     _lastNameController.text = _user.lastName;
+    _selectedNameSuffix =
+        _user.nameSuffix.trim().isEmpty ? 'None' : _user.nameSuffix;
     _dobController.text = _toDisplayDate(_user.birthdate);
     _mobileController.text = _user.mobileNumber;
     _lastDonationController.text = _toDisplayDate(_user.lastDonationDate);
@@ -431,33 +438,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     const int maxBytes = 5 * 1024 * 1024;
     if (bytes.length > maxBytes) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          backgroundColor: Colors.white,
-          behavior: SnackBarBehavior.floating,
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(14)),
-          ),
-          content: Row(
-            children: [
-              Icon(Icons.error_outline_rounded, color: Color(0xFFD92D20), size: 18),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Profile picture must be 5MB or smaller.',
-                  style: TextStyle(
-                    fontFamily: 'GoogleSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF101828),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ));
+      showAppSnackBar(
+        context,
+        message: 'Profile picture must be 5MB or smaller.',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.error,
+      );
       return;
     }
 
@@ -487,65 +473,23 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         _isUploadingImage = false;
       });
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          backgroundColor: Colors.white,
-          behavior: SnackBarBehavior.floating,
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(14)),
-          ),
-          content: Row(
-            children: [
-              Icon(Icons.check_circle_rounded, color: Colors.green, size: 18),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Profile picture updated!',
-                  style: TextStyle(
-                    fontFamily: 'GoogleSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF101828),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ));
+      showAppSnackBar(
+        context,
+        message: 'Profile picture updated!',
+        icon: Icons.check_circle_rounded,
+        iconColor: AppColors.success,
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() => _isUploadingImage = false);
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          backgroundColor: Colors.white,
-          behavior: SnackBarBehavior.floating,
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(14)),
-          ),
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline_rounded, color: Color(0xFFD92D20), size: 18),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Failed to update profile picture: '
-                  '${error.toString().replaceFirst('Exception: ', '')}',
-                  style: const TextStyle(
-                    fontFamily: 'GoogleSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF101828),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ));
+      showAppSnackBar(
+        context,
+        message: 'Failed to update profile picture: '
+            '${error.toString().replaceFirst('Exception: ', '')}',
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.error,
+      );
     }
   }
 
@@ -681,6 +625,10 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   String get _combinedAddress =>
       '${_selectedBarangay ?? 'Laon'}, ${_selectedCity ?? 'Mogpog'}, ${_selectedProvince ?? 'Marinduque'}';
 
+  /// Ang suffix na i-s-store sa backend — 'None' ay nagiging empty string.
+  String get _storedNameSuffix =>
+      _selectedNameSuffix == 'None' ? '' : _selectedNameSuffix;
+
   bool _validateForm() {
     String? nameError;
     String? dobError;
@@ -744,6 +692,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       firstName: _firstNameController.text,
       lastName: _lastNameController.text,
       middleName: _middleNameController.text,
+      nameSuffix: _storedNameSuffix,
       dateOfBirth: RegistrationService.toApiDate(_dobController.text),
       gender: _selectedGender,
       mobileNumber: _mobileController.text,
@@ -772,41 +721,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   }
 
   void _showSaveError(Object error) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.white,
-          behavior: SnackBarBehavior.floating,
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
-          ),
-          content: Row(
-            children: [
-              Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.error,
-                size: 18,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Unable to save changes: '
-                  '${error.toString().replaceFirst('Exception: ', '')}',
-                  style: const TextStyle(
-                    fontFamily: 'GoogleSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF101828),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    showAppSnackBar(
+      context,
+      message: 'Unable to save changes: '
+          '${error.toString().replaceFirst('Exception: ', '')}',
+      icon: Icons.error_outline_rounded,
+      iconColor: AppColors.error,
+    );
   }
 
   Future<void> _onSaveChanges() async {
@@ -829,10 +750,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       firstName: _firstNameController.text,
       lastName: _lastNameController.text,
       middleName: _middleNameController.text,
+      nameSuffix: _storedNameSuffix,
       name: RegistrationService.buildFullName(
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         middleName: _middleNameController.text.trim(),
+        nameSuffix: _storedNameSuffix,
       ),
       bloodType: canEditDonor
           ? normalizeBloodTypeToApi(_selectedBloodType)
@@ -856,31 +779,11 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       UserSession().donorStatus = DonorStatus.pendingVerification;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: Colors.white,
-        behavior: SnackBarBehavior.floating,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
-        ),
-        content: const Row(
-          children: [
-            Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
-            SizedBox(width: 10),
-            Text(
-              'Profile changes saved successfully!',
-              style: TextStyle(
-                fontFamily: 'GoogleSans',
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF101828),
-              ),
-            ),
-          ],
-        ),
-      ),
+    showAppSnackBar(
+      context,
+      message: 'Profile changes saved successfully!',
+      icon: Icons.check_circle_rounded,
+      iconColor: AppColors.success,
     );
 
     Navigator.pop(context);
@@ -1046,10 +949,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       firstName: _firstNameController.text,
       lastName: _lastNameController.text,
       middleName: _middleNameController.text,
+      nameSuffix: _storedNameSuffix,
       name: RegistrationService.buildFullName(
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         middleName: _middleNameController.text.trim(),
+        nameSuffix: _storedNameSuffix,
       ),
       bloodType: canEditDonor
           ? normalizeBloodTypeToApi(_selectedBloodType)
@@ -1898,6 +1803,17 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                           ),
                           const SizedBox(height: 12),
 
+                          _buildDropdownField(
+                            label: 'Name Suffix',
+                            value: _selectedNameSuffix,
+                            items: _nameSuffixes,
+                            icon: Icons.person_add_alt_1_outlined,
+                            fontSize: fieldTextSize,
+                            onChanged: (val) =>
+                                setState(() => _selectedNameSuffix = val ?? 'None'),
+                          ),
+                          const SizedBox(height: 12),
+
                           _buildCalendarField(
                             label: 'Date of Birth',
                             controller: _dobController,
@@ -2323,6 +2239,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                   firstName: _firstNameController.text.trim(),
                                   lastName: _lastNameController.text.trim(),
                                   middleName: _middleNameController.text.trim(),
+                                  nameSuffix: _storedNameSuffix,
                                 ),
                               ),
                               _reviewRow(

@@ -27,6 +27,7 @@ class DonorMatchInfo {
   final String firstName;
   final String lastName;
   final String middleName;
+  final String nameSuffix;
   final String dateOfBirth;
   final String gender;
   final String address;
@@ -42,6 +43,7 @@ class DonorMatchInfo {
     this.firstName = '',
     this.lastName = '',
     this.middleName = '',
+    this.nameSuffix = '',
     required this.dateOfBirth,
     required this.gender,
     required this.address,

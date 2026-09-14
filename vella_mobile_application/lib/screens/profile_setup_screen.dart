@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme/theme.dart';
+import '../core/utils/app_snackbar.dart';
 import '../services/ph_address_service.dart';
 import '../services/registration_service.dart';
 import '../widgets/shared/widgets/widgets.dart';
@@ -55,6 +56,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       TextEditingController();
   final TextEditingController mobileController = TextEditingController();
 
+  String? selectedNameSuffix;
+
   DateTime? birthDate;
   String? selectedGender;
 
@@ -75,6 +78,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   final _step1FormKey = GlobalKey<FormState>();
 
   final List<String> genders = ['Male', 'Female', 'Prefer not to say'];
+
+  final List<String> nameSuffixes = ['Jr.', 'Sr.', 'II', 'III', 'IV', 'V'];
 
   final List<String> bloodTypes = [
     'A+',
@@ -463,6 +468,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         firstName: firstNameController.text.trim(),
         lastName: lastNameController.text.trim(),
         middleName: middleNameController.text.trim(),
+        nameSuffix: selectedNameSuffix ?? '',
         mobileNumber: mobileController.text.trim(),
         dateOfBirth: RegistrationService.formatDateForApi(birthDate),
       );
@@ -489,28 +495,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     firstName: firstNameController.text.trim(),
                     lastName: lastNameController.text.trim(),
                     middleName: middleNameController.text.trim(),
+                    nameSuffix: selectedNameSuffix ?? '',
                   ),
               firstName: candidate?['firstName'] as String? ??
                   firstNameController.text.trim(),
               lastName: candidate?['lastName'] as String? ??
                   lastNameController.text.trim(),
               middleName: candidate?['middleName'] as String? ?? '',
+              nameSuffix: candidate?['nameSuffix'] as String? ?? '',
               dateOfBirth: candidate?['dateOfBirth'] as String? ?? '',
               gender: candidate?['gender'] as String? ?? '',
               address: candidate?['address'] as String? ?? '',
               mobileNumber: candidate?['mobileNumber'] as String? ??
                   mobileController.text.trim(),
-              isDuplicate: candidate?['registrationType'] == 'app',
+              isDuplicate:
+                  candidate?['registrationType'] == 'app' ||
+                  candidate?['registrationType'] == 'migrated',
             )
           : DonorMatchInfo(
               fullName: RegistrationService.buildFullName(
                 firstName: firstNameController.text.trim(),
                 lastName: lastNameController.text.trim(),
                 middleName: middleNameController.text.trim(),
+                nameSuffix: selectedNameSuffix ?? '',
               ),
               firstName: firstNameController.text.trim(),
               lastName: lastNameController.text.trim(),
               middleName: middleNameController.text.trim(),
+              nameSuffix: selectedNameSuffix ?? '',
               dateOfBirth: RegistrationService.formatDateForApi(birthDate),
               gender: selectedGender ?? '',
               address: fullAddress,
@@ -532,6 +544,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       firstName: matchInfo.firstName,
                       lastName: matchInfo.lastName,
                       middleName: matchInfo.middleName,
+                      nameSuffix: matchInfo.nameSuffix,
                       mobileNumber: matchInfo.mobileNumber,
                       dateOfBirth: matchInfo.dateOfBirth,
                     );
@@ -640,6 +653,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         firstName: firstNameController.text,
         lastName: lastNameController.text,
         middleName: middleNameController.text,
+        nameSuffix: selectedNameSuffix ?? '',
         dateOfBirth: RegistrationService.formatDateForApi(birthDate),
         gender: selectedGender ?? '',
         mobileNumber: mobileController.text,
@@ -705,15 +719,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       final firstName = (profile['firstName'] as String? ?? profilePayload['firstName'] as String).trim();
       final lastName = (profile['lastName'] as String? ?? profilePayload['lastName'] as String).trim();
       final middleName = (profile['middleName'] as String? ?? profilePayload['middleName'] as String).trim();
+      final nameSuffix = (profile['nameSuffix'] as String? ?? profilePayload['nameSuffix'] as String).trim();
 
       UserSession().currentUser = VellaUser(
         firstName: firstName,
         lastName: lastName,
         middleName: middleName,
+        nameSuffix: nameSuffix,
         name: RegistrationService.buildFullName(
           firstName: firstName,
           lastName: lastName,
           middleName: middleName,
+          nameSuffix: nameSuffix,
         ),
         imageUrl: profile['profileImage'] as String? ?? '',
         bloodType: donor['bloodType'] as String? ?? '',
@@ -746,17 +763,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            message,
-            style: const TextStyle(fontFamily: 'GoogleSans'),
-          ),
-        ),
-      );
+    showAppSnackBar(context, message: message);
   }
 
   String _formatDate(DateTime date) {
@@ -1026,6 +1033,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       }
                       return null;
                     },
+                  ),
+                  SizedBox(height: _sectionGap),
+                  Text('Name Suffix', style: _labelStyle),
+                  SizedBox(height: 10 * _scale),
+                  _DropdownField<String>(
+                    value: selectedNameSuffix,
+                    hint: 'Select suffix',
+                    items: nameSuffixes,
+                    fontSize: _fieldFontSize,
+                    onChanged: (value) {
+                      setState(() => selectedNameSuffix = value);
+                    },
+                    decoration: _inputDecoration(
+                      hintText: 'Select suffix',
+                      prefixIcon: Icon(
+                        Icons.person_add_alt_1_outlined,
+                        color: const Color(0xFF98A2B3),
+                        size: _iconSize,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1621,6 +1648,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     firstName: firstNameController.text.trim(),
                     lastName: lastNameController.text.trim(),
                     middleName: middleNameController.text.trim(),
+                    nameSuffix: selectedNameSuffix ?? '',
                   ),
                   fontScale: _scale,
                 ),

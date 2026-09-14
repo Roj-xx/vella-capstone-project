@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 // Global Theme and Shared Widgets Imports
 import 'package:vella_mobileapp/core/theme/theme.dart';
 import 'package:vella_mobileapp/core/modals/eligibility_details_modal.dart';
+import 'package:vella_mobileapp/core/utils/app_snackbar.dart';
 
 // Explicit package imports to prevent compilation path analyzer errors
 import 'package:vella_mobileapp/screens/donation_screen.dart';
@@ -300,27 +301,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     );
   }
 
-  void _showComingSoon(String featureName, {bool light = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: light ? Colors.white : AppColors.accent_color,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: light
-              ? const BorderSide(color: Color(0xFFEAECF0))
-              : BorderSide.none,
-        ),
-        content: Text(
-          '$featureName feature coming soon!',
-          style: TextStyle(
-            fontFamily: 'GoogleSans',
-            fontWeight: FontWeight.w700,
-            color: light ? const Color(0xFF101828) : Colors.white,
-          ),
-        ),
-      ),
-    );
+  void _showComingSoon(String featureName) {
+    showAppSnackBar(context, message: '$featureName feature coming soon!');
   }
 
   void _openNotifications() {
@@ -851,7 +833,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
           icon: Icons.emoji_events_outlined,
           label: 'Rewards',
           badgeLabel: 'Soon',
-          onTap: () => _showComingSoon('Rewards', light: true),
+          onTap: () => _showComingSoon('Rewards'),
         ),
         _quickAction(
           icon: _showMoreActions

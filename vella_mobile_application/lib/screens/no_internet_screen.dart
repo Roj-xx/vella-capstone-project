@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
+import '../core/utils/app_snackbar.dart';
 import '../services/auth_service.dart';
 import '../services/user_session.dart';
 import 'dashboard_screen.dart';
@@ -42,17 +43,10 @@ class _NoInternetScreenState extends State<NoInternetScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              'Still no internet connection. Please check and try again.',
-              style: TextStyle(fontFamily: AppTextStyles.fontFamily),
-            ),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        message: 'Still no internet connection. Please check and try again.',
+      );
     }
   }
 

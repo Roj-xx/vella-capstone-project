@@ -6,6 +6,7 @@ class VellaUser {
   final String firstName;
   final String lastName;
   final String middleName;
+  final String nameSuffix;
   final String imageUrl;
   final String bloodType;
   final int donationCount;
@@ -42,6 +43,7 @@ class VellaUser {
     this.firstName = '',
     this.lastName = '',
     this.middleName = '',
+    this.nameSuffix = '',
     required this.imageUrl,
     required this.bloodType,
     this.donationCount = 0,
@@ -73,6 +75,7 @@ class VellaUser {
     String? firstName,
     String? lastName,
     String? middleName,
+    String? nameSuffix,
     String? imageUrl,
     String? bloodType,
     int? donationCount,
@@ -96,6 +99,7 @@ class VellaUser {
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       middleName: middleName ?? this.middleName,
+      nameSuffix: nameSuffix ?? this.nameSuffix,
       imageUrl: imageUrl ?? this.imageUrl,
       bloodType: bloodType ?? this.bloodType,
       donationCount: donationCount ?? this.donationCount,
@@ -188,6 +192,7 @@ class UserSession {
     String? firstName,
     String? lastName,
     String? middleName,
+    String? nameSuffix,
     required String bloodType,
     required String birthdate,
     required String gender,
@@ -207,6 +212,7 @@ class UserSession {
       firstName: firstName,
       lastName: lastName,
       middleName: middleName,
+      nameSuffix: nameSuffix,
       bloodType: bloodType,
       birthdate: birthdate,
       gender: gender,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/utils/app_snackbar.dart';
 import '../../core/theme/theme.dart';
 
 /// About VELLA — app info, tagline, bersyon, at mga may-gawa. Kasama rin
@@ -19,17 +20,10 @@ class AboutVellaScreen extends StatelessWidget {
       );
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              'Unable to open Facebook right now. Please try again.',
-              style: TextStyle(fontFamily: AppTextStyles.fontFamily),
-            ),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        message: 'Unable to open Facebook right now. Please try again.',
+      );
     }
   }
 

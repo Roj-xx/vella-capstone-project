@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'core/theme/theme.dart';
+import 'core/utils/app_snackbar.dart';
 import 'navigation/push_action.dart';
 import 'screens/splash_screen.dart';
 import 'firebase_options.dart';
@@ -78,23 +79,14 @@ void _showForegroundBanner(RemoteMessage message) {
   final notification = message.notification;
   if (context == null || notification == null) return;
 
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(
-          notification.title ?? notification.body ?? 'New notification',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontFamily: 'GoogleSans'),
-        ),
-        action: SnackBarAction(
-          label: 'View',
-          onPressed: () => _openNotificationScreen(context),
-        ),
-      ),
-    );
+  showAppSnackBar(
+    context,
+    message: notification.title ?? notification.body ?? 'New notification',
+    action: SnackBarAction(
+      label: 'View',
+      onPressed: () => _openNotificationScreen(context),
+    ),
+  );
 }
 
 void _openFromPush(RemoteMessage message) {

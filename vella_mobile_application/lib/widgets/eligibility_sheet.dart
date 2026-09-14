@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui';
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
+import '../core/utils/app_snackbar.dart';
 import 'donation/donation_drive_card.dart';
 
 class ScreeningQuestion {
@@ -479,15 +480,7 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
             child: InkWell(
               onTap: () {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Navigating to Learn Section...',
-                      style: TextStyle(fontFamily: 'GoogleSans'),
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                showAppSnackBar(context, message: 'Navigating to Learn Section...');
               },
               borderRadius: BorderRadius.circular(context.rs(14)),
               child: Center(

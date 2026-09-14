@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../core/theme/theme.dart';
+import '../core/utils/app_snackbar.dart';
 import '../services/google_auth_service.dart';
 import '../services/registration_service.dart';
 import '../widgets/shared/widgets/widgets.dart';
@@ -260,26 +261,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
   }
 
   void _showCustomSnackBar(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: Colors.white,
-        behavior: SnackBarBehavior.floating,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFE5E7EB)),
-        ),
-        content: Text(
-          text,
-          style: const TextStyle(
-            fontFamily: 'GoogleSans',
-            color: Color(0xFF1F2937),
-            fontSize: 13.5,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
-    );
+    showAppSnackBar(context, message: text);
   }
 
   String? _validateEmail(String? value) {

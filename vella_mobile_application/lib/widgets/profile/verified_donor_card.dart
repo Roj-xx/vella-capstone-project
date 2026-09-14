@@ -369,9 +369,12 @@ class VerifiedDonorCard extends StatelessWidget {
               ? middleName.substring(0, 2)
               : '${middleName[0].toUpperCase()}.';
 
-    return middleInitial.isEmpty
+    final suffix = user.nameSuffix.trim();
+    final baseName = middleInitial.isEmpty
         ? '$firstName $lastName'
         : '$firstName $middleInitial $lastName';
+
+    return suffix.isEmpty ? baseName : '$baseName $suffix';
   }
 
   /// I-format ang next-eligible date bilang "Mon DD, YYYY" (kapareho ng

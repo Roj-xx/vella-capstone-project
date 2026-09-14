@@ -50,7 +50,8 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
         '&dateOfBirth=${Uri.encodeQueryComponent(widget.info.dateOfBirth)}'
         '&firstName=${Uri.encodeQueryComponent(widget.info.firstName)}'
         '&lastName=${Uri.encodeQueryComponent(widget.info.lastName)}'
-        '&middleName=${Uri.encodeQueryComponent(widget.info.middleName)}',
+        '&middleName=${Uri.encodeQueryComponent(widget.info.middleName)}'
+        '&nameSuffix=${Uri.encodeQueryComponent(widget.info.nameSuffix)}',
       );
       final response = await http.get(uri);
       if (response.statusCode < 200 || response.statusCode >= 300) return;

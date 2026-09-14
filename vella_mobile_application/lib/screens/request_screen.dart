@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
+import '../core/utils/app_snackbar.dart';
 import '../core/models/blood_request_model.dart';
 import '../widgets/request/request_widgets.dart';
 import '../widgets/eligibility_sheet.dart';
@@ -1373,13 +1374,7 @@ class _RequestScreenState extends State<RequestScreen>
 
   void _showReferDonorComingSoon(BuildContext dialogContext) {
     Navigator.pop(dialogContext);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Refer Donor — Coming Soon'),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Color.fromARGB(255, 247, 229, 231),
-      ),
-    );
+    showAppSnackBar(context, message: 'Refer Donor — Coming Soon');
   }
 
   void _showNotEligibleYetModal() {
@@ -1391,13 +1386,7 @@ class _RequestScreenState extends State<RequestScreen>
       description:
           "Your required donation interval hasn't passed yet. Please wait until your next eligible date before donating again.",
       onReferDonor: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Refer Donor — Coming Soon'),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Color.fromARGB(255, 247, 229, 231),
-          ),
-        );
+        showAppSnackBar(context, message: 'Refer Donor — Coming Soon');
       },
     );
   }
@@ -1604,24 +1593,12 @@ class _RequestScreenState extends State<RequestScreen>
   }
 
   void _showErrorSnackBar(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: const Color(0xFFB42318),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          content: Text(
-            message,
-            style: const TextStyle(
-              fontFamily: AppTextStyles.fontFamily,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      );
+    showAppSnackBar(
+      context,
+      message: message,
+      icon: Icons.error_outline_rounded,
+      iconColor: AppColors.error,
+    );
   }
 
   void _showCancelRegistrationModal(BloodRequestModel request) {
