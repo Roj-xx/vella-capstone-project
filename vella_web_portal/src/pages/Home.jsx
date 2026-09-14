@@ -215,7 +215,7 @@ function Hero() {
           <div className="hero-download">
             <a
               className="download-button"
-              href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.5/vella-v1.1.5.apk"
+              href="https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.6/vella-v1.1.6.apk"
               download
             >
               <img src={androidLogo} alt="" className="download-android-icon" />
