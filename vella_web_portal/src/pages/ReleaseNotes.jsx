@@ -6,7 +6,7 @@ import { HeroBackground } from "./Home";
 import "../styles/vellaLanding.css";
 
 const DOWNLOAD_URL =
-  "https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.5/vella-v1.1.5.apk";
+  "https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.6/vella-v1.1.6.apk";
 
 function ReleasesNav() {
   return (
@@ -52,35 +52,47 @@ function ReleasesContent() {
         <article className="release-card">
           <header className="release-card-head">
             <span className="release-badge">Beta Release</span>
-            <h2 className="release-title">VELLA Android Application — v1.1.5</h2>
+            <h2 className="release-title">VELLA Android Application — v1.1.6</h2>
             <p className="release-subtitle">Virtual Enhanced Lifeline for Lifeblood Accessibility</p>
             <p className="release-p">
-              This release introduces improvements to application stability, user
-              support, and offline handling, providing users with a more reliable and
-              informative experience while using VELLA.
+              This release delivers a more consistent and polished experience across
+              the application, improves donor record matching, and introduces
+              enhancements to profile management and donation history.
             </p>
           </header>
 
           <h3 className="release-h2">What's New</h3>
 
-          <h4 className="release-h3">Support Section</h4>
+          <h4 className="release-h3">Unified Notification Style</h4>
           <ul className="release-list">
-            <li>Added a new <strong>Support</strong> section to the application sidebar.</li>
-            <li>
-              Added the following support and information screens:
-              <ul className="release-sublist">
-                <li><strong>Help Center</strong> — Provides frequently asked questions (FAQs) and basic assistance for users.</li>
-                <li><strong>Send Feedback</strong> — Allows users to submit feedback regarding their experience with VELLA.</li>
-                <li><strong>About VELLA</strong> — Provides information about the application and its purpose.</li>
-              </ul>
-            </li>
+            <li>Standardized the look and feel of alerts, messages, and notifications throughout the application.</li>
+            <li>Replaced the previously varied notification styles with a single, consistent white rounded-card design.</li>
+            <li>Improved clarity of success, error, and informational messages across all screens.</li>
           </ul>
 
-          <h4 className="release-h3">No Internet Connection Handling</h4>
+          <h4 className="release-h3">Donor Record Matching Enhancement</h4>
           <ul className="release-list">
-            <li>Added improved handling for situations where the device has <strong>no internet connection</strong>.</li>
-            <li>Users are now properly informed when network connectivity is unavailable.</li>
-            <li>Helps prevent confusing errors when attempting to use features that require an internet connection.</li>
+            <li>Enhanced how the application matches basic information against existing donor records to reduce duplicate records.</li>
+            <li>Now considers the complete set of identifying details provided during registration.</li>
+            <li>Improved handling of recorded accounts that match an existing record.</li>
+          </ul>
+
+          <h4 className="release-h3">Profile Management Improvements</h4>
+          <ul className="release-list">
+            <li>Added the ability to select a <strong>Name Suffix</strong> (Jr., Sr., II, III, IV, V) when setting up and editing your profile.</li>
+            <li>Suffix preferences are saved with your profile and reflected in your records.</li>
+          </ul>
+
+          <h4 className="release-h3">Address Lists Organization</h4>
+          <ul className="release-list">
+            <li>Regions, provinces, municipalities, and barangays are now listed in alphabetical order.</li>
+            <li>Making address selection faster and easier to navigate.</li>
+          </ul>
+
+          <h4 className="release-h3">Donation History</h4>
+          <ul className="release-list">
+            <li>Donation history now reflects your actual records retrieved from the system.</li>
+            <li>Improved the way donation history is loaded and displayed.</li>
           </ul>
 
           <h4 className="release-h3">Bug Fixes and Improvements</h4>
@@ -95,8 +107,8 @@ function ReleasesContent() {
             <table className="release-table">
               <tbody>
                 <tr><th>Application</th><td>VELLA — Virtual Enhanced Lifeline for Lifeblood Accessibility</td></tr>
-                <tr><th>Application Version</th><td><code>1.1.5 (Build 6)</code></td></tr>
-                <tr><th>Release Version</th><td><code>v1.1.5</code></td></tr>
+                <tr><th>Application Version</th><td><code>1.1.6 (Build 7)</code></td></tr>
+                <tr><th>Release Version</th><td><code>v1.1.6</code></td></tr>
                 <tr><th>Release Type</th><td>Beta</td></tr>
                 <tr><th>Platform</th><td>Android</td></tr>
                 <tr><th>Build Type</th><td>Release</td></tr>
