@@ -222,7 +222,7 @@ function Hero() {
               Get the App
             </a>
 
-            <p>Android App <span>•</span> (v1.1.5) <span>•</span><Link className="release-notes-link" to="/releases">View Release Notes</Link></p>
+            <p>Android App <span>•</span> (v1.1.6) <span>•</span><Link className="release-notes-link" to="/releases">View Release Notes</Link></p>
           </div>
         </div>
         <div className="phone-stage" aria-hidden="true"><div className="phone-stage-glow" /><div className="phone phone-back"><img src={phoneBack} alt="" /></div><div className="phone phone-front"><img src={phoneFront} alt="" /></div></div>
