@@ -1,8 +1,7 @@
-import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import vellaLogo from "../assets/vella-landing/vella-white 1.png";
-import { HeroBackground } from "./Home";
-import "../styles/vellaLanding.css";
+import { HeroBackground, WebsiteFooter } from "./Home";
+import "../styles/landing.css";
 
 function PrivacyNav() {
   return (
@@ -221,25 +220,7 @@ function PrivacyContent() {
 }
 
 function PrivacyFooter() {
-  const footerRef = useRef(null);
-  useEffect(() => {
-    const section = footerRef.current;
-    if (!section) return undefined;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) {
-      section.classList.add("footer-visible");
-      return undefined;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        section.classList.add("footer-visible");
-        observer.disconnect();
-      }
-    }, { threshold: 0.15 });
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
-  return <footer className="site-footer" id="contact" ref={footerRef}><div className="footer-inner"><div className="footer-top"><div className="footer-brand"><Link className="footer-logo" to="/" aria-label="Vella home"><span className="footer-logo-mark" aria-hidden="true"><img src={vellaLogo} alt="" /></span><strong>VELLA</strong></Link><p className="footer-tagline">Saving Lives. Just a Heartbeat Away.</p></div><div className="footer-col"><p className="footer-col-title">Explore</p><ul className="footer-links"><li><a href="/#about">About VELLA</a></li><li><a href="/#features">Features</a></li><li><a href="/#donors">For Donors</a></li><li><a href="/#organizations">For Organizations</a></li><li><a href="/privacy-policy">Privacy Policy</a></li></ul></div><div className="footer-col"><p className="footer-col-title">Get VELLA</p><ul className="footer-links"><li><a href="/#top">Download App</a></li></ul></div><div className="footer-col footer-col-contact"><p className="footer-col-title">Contact</p><ul className="footer-links"><li><a href="https://www.facebook.com/vella.savinglives" target="_blank" rel="noopener noreferrer">VELLA Facebook Page</a></li></ul></div></div><div className="footer-divider" role="presentation" /><div className="footer-bottom"><p className="footer-copyright">© 2026 VELLA. All rights reserved.</p></div></div></footer>;
+  return <WebsiteFooter />;
 }
 
 export default function PrivacyPolicy() {

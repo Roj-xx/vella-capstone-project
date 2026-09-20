@@ -1,0 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap");
+
+html {
+  scroll-behavior: smooth;
+}
+
+body:has(.vella-landing-page) { background: #0b0002; }
+body:has(.vella-landing-page) #root > div { display: block; background: transparent; }
+body:has(.vella-landing-page) #root > div > header { display: none; }
+body:has(.vella-landing-page) #root > div > main { display: block; }

@@ -18,8 +18,7 @@ import SystemAdmin from "../pages/SystemAdmin";
 import RewardsLeaderboard from "../pages/RewardsLeaderboard";
 import EducationalContent from "../pages/EducationalContent";
 import ReportsAnalytics from "../pages/ReportsAnalytics";
-import ReleaseNotes from "../pages/ReleaseNotes";
-
+const ReleaseNotes = lazy(() => import("../pages/ReleaseNotes"));
 const LegalDocs = lazy(() => import("../pages/LegalDocs"));
 
 import SystemUserRoute from "../components/SystemUserRoute";
@@ -38,7 +37,11 @@ export const router = createBrowserRouter([
   },
   {
     path: "/releases",
-    element: <ReleaseNotes />,
+    element: (
+      <Suspense fallback={null}>
+        <ReleaseNotes />
+      </Suspense>
+    ),
   },
   {
     path: "/privacy-policy",

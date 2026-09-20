@@ -1,0 +1,643 @@
+/* =========================================
+   Section: Meet the Team Behind VELLA
+   Premium Technology / SaaS Team Showcase
+   Uniform Portrait Baselines, Equal Card Heights & Layered Depth
+   ========================================= */
+
+.team-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* Deep burgundy-to-near-black gradient — distinct from the CTA section */
+  background-color: #160205;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 48%, rgba(189, 0, 27, 0.14) 0%, rgba(96, 0, 0, 0.08) 45%, transparent 72%),
+    radial-gradient(ellipse 50% 60% at 85% 25%, rgba(204, 136, 0, 0.035) 0%, transparent 60%),
+    linear-gradient(175deg, #180306 0%, #240509 30%, #30070D 62%, #1a0306 100%);
+  color: #FFF5F0;
+  padding: clamp(3.5rem, 7vh, 5.5rem) 1.5rem clamp(4rem, 8vh, 6rem);
+  font-family: "Poppins", sans-serif;
+  border-top: 1px solid rgba(224, 43, 18, 0.16);
+  border-bottom: 1px solid rgba(224, 43, 18, 0.14);
+}
+
+/* Faint tactile film grain texture overlay */
+.team-section::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.022;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* =========================================
+   Atmospheric Ambient Moving Gradients & Curves
+   (Subtle, refined background depth)
+   ========================================= */
+
+.team-background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+/* Center soft crimson glow */
+.team-bg-glow-center {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(36rem, 68vw, 72rem);
+  aspect-ratio: 1.4;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(189, 0, 27, 0.15) 0%,
+    rgba(96, 0, 0, 0.08) 45%,
+    transparent 72%
+  );
+  filter: blur(6.5rem);
+  animation: team-ambient-pulse 14s ease-in-out infinite alternate;
+}
+
+/* Crimson glow around profiles */
+.team-bg-glow-crimson {
+  position: absolute;
+  top: 55%;
+  left: 28%;
+  transform: translate(-50%, -50%);
+  width: clamp(28rem, 48vw, 52rem);
+  aspect-ratio: 1.25;
+  background: radial-gradient(
+    circle,
+    rgba(224, 43, 18, 0.12) 0%,
+    rgba(100, 10, 18, 0.05) 50%,
+    transparent 72%
+  );
+  filter: blur(5.5rem);
+  animation: team-ambient-drift-left 16s ease-in-out infinite alternate;
+}
+
+/* Faint warm gold/amber glow near edge */
+.team-bg-glow-gold {
+  position: absolute;
+  top: 25%;
+  right: 18%;
+  transform: translate(50%, -50%);
+  width: clamp(22rem, 36vw, 38rem);
+  aspect-ratio: 1.2;
+  background: radial-gradient(
+    circle,
+    rgba(255, 210, 122, 0.05) 0%,
+    rgba(240, 90, 60, 0.025) 48%,
+    transparent 70%
+  );
+  filter: blur(5.5rem);
+  animation: team-ambient-drift-right 12s ease-in-out infinite alternate-reverse;
+}
+
+/* Faint decorative curved arc across team area for visual continuity */
+.team-bg-arc {
+  position: absolute;
+  top: 36%;
+  left: 0;
+  width: 100%;
+  height: 280px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Darker vignette around corners */
+.team-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 85% 85% at 50% 50%,
+    transparent 45%,
+    rgba(12, 1, 4, 0.7) 100%
+  );
+  pointer-events: none;
+}
+
+@keyframes team-ambient-pulse {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(-49%, -52%) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-52%, -48%) scale(0.95);
+    opacity: 0.85;
+  }
+}
+
+@keyframes team-ambient-drift-left {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-46%, -46%) scale(1.05);
+  }
+  100% {
+    transform: translate(-54%, -53%) scale(0.96);
+  }
+}
+
+@keyframes team-ambient-drift-right {
+  0% {
+    transform: translate(50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(46%, -47%) scale(1.08);
+  }
+  100% {
+    transform: translate(53%, -53%) scale(0.94);
+  }
+}
+
+/* =========================================
+   Container & Section Header
+   ========================================= */
+
+.team-container {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 76rem);
+  margin: 0 auto;
+}
+
+.team-header {
+  text-align: center;
+  max-width: 44rem;
+  margin: 0 auto clamp(2.5rem, 5vh, 4rem); /* Increased vertical breathing room */
+}
+
+.team-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.72rem, 0.8vw, 0.82rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #FFA255;
+  background: rgba(224, 43, 18, 0.12);
+  border: 1px solid rgba(255, 162, 85, 0.22);
+  padding: 0.3rem 0.85rem 0.3rem 0.7rem;
+  border-radius: 999px;
+  margin-bottom: 0.85rem;
+}
+
+.team-eyebrow-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #FFA255;
+  box-shadow: 0 0 0.45rem rgba(255, 162, 85, 0.65);
+  flex-shrink: 0;
+}
+
+.team-title {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: #FFF5F0;
+  margin: 0 0 0.75rem;
+}
+
+.team-title-highlight {
+  display: inline-block;
+  background: linear-gradient(135deg, #FFD27A 0%, #F05A3C 48%, #D71920 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+.team-description {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.92rem, 1vw, 1.05rem);
+  font-weight: 400;
+  line-height: 1.55;
+  color: rgba(255, 245, 240, 0.72);
+  max-width: 38rem;
+  margin: 0 auto;
+}
+
+/* =========================================
+   Grid Wrapper & Subtle Vertical Line Separators
+   ========================================= */
+
+.team-grid-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Subtle decorative vertical lines behind the cards */
+.team-decorative-grid-lines {
+  position: absolute;
+  inset: -1.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.team-grid-line {
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(189, 0, 27, 0.12) 25%,
+    rgba(255, 162, 85, 0.08) 60%,
+    transparent 100%
+  );
+  margin: 0 auto;
+}
+
+.team-members-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(1.25rem, 2vw, 2rem);
+  align-items: stretch;
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================
+   Individual Premium Profile Cards
+   Translucent Burgundy Glass Surface & Equal Heights
+   ========================================= */
+
+.team-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  /* Dark translucent burgundy / glass surface */
+  background: linear-gradient(180deg, rgba(30, 5, 11, 0.76) 0%, rgba(16, 2, 6, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(189, 0, 27, 0.22);
+  border-radius: clamp(1.25rem, 1.6vw, 1.5rem);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  outline: none;
+  cursor: default;
+  overflow: hidden; /* Ensures razor-sharp corner radii and seamless internal layers */
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms ease,
+    box-shadow 320ms ease;
+  will-change: transform;
+}
+
+/* =========================================
+   Portrait Chamber & Unified Visual Baselines
+   Identical dimensions and vertical alignment across cards
+   ========================================= */
+
+.team-card__portrait-frame {
+  position: relative;
+  width: 100%;
+  /* Fixed, consistent portrait container height for every member */
+  height: clamp(14.5rem, 18.5vw, 17rem);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Subtle inner ambient glow behind cutout */
+.team-card__portrait-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(189, 0, 27, 0.24) 0%,
+    rgba(96, 0, 0, 0.08) 50%,
+    transparent 75%
+  );
+  filter: blur(1.5rem);
+  pointer-events: none;
+  z-index: 1;
+  transition: background 320ms ease;
+}
+
+/* Cutout image wrap: positions every portrait at the exact bottom baseline */
+.team-card__img-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 2;
+  padding: 0 0.5rem;
+}
+
+.team-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+  transition:
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 350ms ease;
+}
+
+/* Soft gradient fade overlay between the image and the information area */
+.team-card__portrait-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    transparent 62%,
+    rgba(20, 3, 7, 0.5) 82%,
+    rgba(14, 2, 5, 0.95) 100%
+  );
+}
+
+/* =========================================
+   Card Content Area: Name & Role
+   Consistent baseline alignment and wrapping behavior
+   ========================================= */
+
+.team-card__content {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 1.15rem 1.15rem 1.45rem;
+  border-top: 1px solid rgba(189, 0, 27, 0.14); /* Thin decorative divider */
+  background: rgba(12, 2, 4, 0.5); /* Slightly darker lower section */
+  border-radius: 0 0 clamp(1.25rem, 1.6vw, 1.5rem) clamp(1.25rem, 1.6vw, 1.5rem);
+}
+
+.team-card__content-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.team-card__name {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(1.02rem, 1.1vw, 1.16rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: #FFF5F0;
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.015em;
+  min-height: 2.5rem; /* Ensures all names align on identical baseline */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: color 300ms ease;
+}
+
+.team-card__role {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.76rem, 0.82vw, 0.84rem);
+  font-weight: 500;
+  line-height: 1.42;
+  color: #FFA255; /* Subtle VELLA warm amber/crimson accent */
+  margin: 0;
+  letter-spacing: 0.01em;
+  min-height: 2.65rem; /* Long roles wrap naturally without shifting card height */
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: center;
+}
+
+/* =========================================
+   Restrained Hover Micro-Interactions
+   Smooth, refined, no neon or excessive glow
+   ========================================= */
+
+.team-card:hover,
+.team-card:focus-visible {
+  transform: translateY(-5px);
+  border-color: rgba(240, 90, 60, 0.38);
+  box-shadow:
+    0 20px 42px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(189, 0, 27, 0.18);
+}
+
+.team-card:hover .team-card__portrait-glow,
+.team-card:focus-visible .team-card__portrait-glow {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(215, 25, 32, 0.32) 0%,
+    rgba(96, 0, 0, 0.12) 55%,
+    transparent 78%
+  );
+}
+
+.team-card:hover .team-card__img,
+.team-card:focus-visible .team-card__img {
+  transform: scale(1.02);
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65));
+}
+
+.team-card:hover .team-card__name,
+.team-card:focus-visible .team-card__name {
+  color: #FFD27A;
+}
+
+/* =========================================
+   Entrance Animations & Staggered Reveal
+   ========================================= */
+
+.team-header,
+.team-card {
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.team-header {
+  transform: translate3d(0, 22px, 0);
+}
+
+.team-card {
+  transform: translate3d(0, 22px, 0);
+}
+
+/* Viewport Entrance Trigger */
+.team-section.team-revealed .team-header {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 100ms;
+}
+
+/* Staggered Card Entrances */
+.team-section.team-revealed .team-card:nth-child(1) {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 180ms;
+}
+
+.team-section.team-revealed .team-card:nth-child(2) {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 280ms;
+}
+
+.team-section.team-revealed .team-card:nth-child(3) {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 380ms;
+}
+
+.team-section.team-revealed .team-card:nth-child(4) {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 480ms;
+}
+
+/* Out of viewport reset */
+.team-section:not(.team-revealed) .team-header,
+.team-section:not(.team-revealed) .team-card {
+  opacity: 0 !important;
+  transform: translate3d(0, 22px, 0) !important;
+}
+
+/* =========================================
+   Responsive Breakpoints
+   ========================================= */
+
+/* Tablet (880px and below) — Clean 2-Column Layout */
+@media (max-width: 880px) {
+  .team-section {
+    padding: clamp(3rem, 6vh, 4.5rem) 1.25rem;
+  }
+
+  .team-decorative-grid-lines {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .team-decorative-grid-lines .team-grid-line:nth-child(3),
+  .team-decorative-grid-lines .team-grid-line:nth-child(4),
+  .team-decorative-grid-lines .team-grid-line:nth-child(5) {
+    display: none;
+  }
+
+  .team-members-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem clamp(1.25rem, 3vw, 2rem);
+    max-width: 38rem;
+    margin: 0 auto;
+  }
+
+  .team-card__portrait-frame {
+    height: clamp(13.5rem, 34vw, 16rem);
+  }
+}
+
+/* Mobile (600px and below) — Clean 1-Column Layout */
+@media (max-width: 600px) {
+  .team-section {
+    padding: clamp(2.75rem, 5vh, 4rem) 1.25rem;
+  }
+
+  .team-header {
+    margin-bottom: 2rem;
+  }
+
+  .team-title {
+    font-size: clamp(1.75rem, 7.5vw, 2.25rem);
+  }
+
+  .team-description {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .team-decorative-grid-lines {
+    display: none;
+  }
+
+  .team-members-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    max-width: 21.5rem;
+    margin: 0 auto;
+  }
+
+  .team-card__portrait-frame {
+    height: 16rem;
+  }
+
+  .team-card__name {
+    min-height: auto;
+  }
+
+  .team-card__role {
+    min-height: auto;
+  }
+}
+
+/* Extra Narrow Screens (340px and below) */
+@media (max-width: 340px) {
+  .team-members-grid {
+    max-width: 17rem;
+  }
+
+  .team-card__portrait-frame {
+    height: 13.5rem;
+  }
+}
+
+/* =========================================
+   Reduced Motion Support
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .team-bg-glow-center,
+  .team-bg-glow-crimson,
+  .team-bg-glow-gold {
+    animation: none !important;
+  }
+
+  .team-header,
+  .team-card,
+  .team-card__img,
+  .team-card__portrait-glow {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .team-card:hover,
+  .team-card:hover .team-card__img {
+    transform: none !important;
+  }
+}

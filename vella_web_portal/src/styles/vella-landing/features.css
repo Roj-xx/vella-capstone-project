@@ -1,0 +1,1063 @@
+/* =========================================
+   Section 3 — Key Features (Moving Showcase Carousel)
+   ========================================= */
+
+.features-section {
+  position: relative;
+  isolation: isolate;
+  background-color: #FAF6F0; /* Clean Light/Warm Cream Background */
+  background-image:
+    radial-gradient(ellipse 65% 50% at 85% 15%, rgba(224, 43, 18, 0.035) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 45% at 15% 85%, rgba(199, 25, 12, 0.03) 0%, transparent 55%),
+    linear-gradient(180deg, #FAF6F0 0%, #F5EFE6 100%);
+  color: #2B0E14; /* Deep Burgundy for Section Header */
+  overflow: hidden;
+  padding: clamp(4.5rem, 8vh, 7rem) 0 clamp(4.5rem, 8vh, 6.5rem);
+  font-family: "Poppins", sans-serif;
+  border-top: 1px solid rgba(224, 43, 18, 0.08);
+}
+
+.features-container {
+  width: min(92%, 76rem);
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================
+   SECTION HEADER (Centered & Compact on Cream)
+   ========================================= */
+
+.features-header {
+  text-align: center;
+  max-width: 44rem;
+  margin: 0 auto clamp(2.5rem, 4.5vh, 3.5rem);
+}
+
+.features-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(.72rem, .8vw, .8rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #C7190C; /* VELLA Crimson Accent */
+  background: rgba(224, 43, 18, 0.08);
+  border: 1px solid rgba(224, 43, 18, 0.16);
+  padding: .32rem .85rem .32rem .7rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+
+.features-eyebrow-dot {
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: #E02B12;
+  box-shadow: 0 0 .4rem rgba(224, 43, 18, 0.55);
+  flex-shrink: 0;
+}
+
+.features-title {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(2rem, 3.8vw, 3rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  color: #2B0E14; /* Deep Burgundy */
+  margin: 0 0 .95rem;
+}
+
+.features-description {
+  font-size: clamp(.9375rem, 1.1vw, 1.05rem);
+  font-weight: 400;
+  line-height: 1.55;
+  color: #6B5E62; /* Subtle Warm-Gray */
+  margin: 0 auto;
+  max-width: 36rem;
+}
+
+/* =========================================
+   SHOWCASE WRAPPER (Houses Showcase + Outer Arrows)
+   ========================================= */
+
+.features-showcase-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Navigation Arrows (Vertically Centered, Overlapping Left/Right Boundaries) */
+.features-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(2.75rem, 3.5vw, 3.25rem);
+  height: clamp(2.75rem, 3.5vw, 3.25rem);
+  border-radius: 50%;
+  background: rgba(30, 8, 12, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #F5F1ED;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  box-shadow:
+    0 0.5rem 1.5rem rgba(0, 0, 0, 0.35),
+    0 0.15rem 0.5rem rgba(0, 0, 0, 0.2);
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 250ms ease,
+    border-color 250ms ease,
+    color 250ms ease,
+    box-shadow 250ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.features-carousel-arrow.arrow-prev {
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+.features-carousel-arrow.arrow-next {
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.features-carousel-arrow svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform 200ms ease;
+}
+
+.features-carousel-arrow:hover {
+  background: #C7190C;
+  border-color: #E02B12;
+  color: #FFFFFF;
+  box-shadow: 0 0.5rem 1.8rem rgba(224, 43, 18, 0.45);
+}
+
+.features-carousel-arrow.arrow-prev:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.features-carousel-arrow.arrow-next:hover {
+  transform: translate(50%, -50%) scale(1.06);
+}
+
+.features-carousel-arrow:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+.features-carousel-arrow.arrow-next:active {
+  transform: translate(50%, -50%) scale(0.96);
+}
+
+.features-carousel-arrow:focus-visible {
+  outline: 2px solid #E02B12;
+  outline-offset: 3px;
+}
+
+/* =========================================
+   ONE LARGE DARK FEATURE SHOWCASE
+   (VELLA Hero Palette: Deep Burgundy / Near-Black Red)
+   ========================================= */
+
+.features-dark-showcase {
+  position: relative;
+  isolation: isolate;
+  background-color: #180407; /* Deep burgundy / near-black red */
+  background-image:
+    linear-gradient(155deg, #22070D 0%, #170407 50%, #100204 100%);
+  color: #F5F1ED; /* Warm off-white text */
+  border-radius: clamp(1.6rem, 2.5vw, 2.25rem);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 1.5rem 3.5rem rgba(32, 6, 11, 0.22),
+    0 0.5rem 1.25rem rgba(32, 6, 11, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  padding: clamp(2.25rem, 4vw, 3.5rem) clamp(2.25rem, 4vw, 3.5rem) clamp(1.5rem, 2.5vw, 2rem);
+}
+
+/* Subtle showcase ambient top hairline */
+.features-dark-showcase::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 180, 160, 0.25) 50%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Faint outer vignette so the drifting glows never wash out the edges */
+.features-dark-showcase::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 130% 110% at 50% 50%, transparent 45%, rgba(8, 1, 3, 0.55) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* =========================================
+   AMBIENT DRIFTING LIGHT LAYERS
+   Large, heavily blurred radial gradients that move
+   very slowly (8-15s cycles) to give the showcase a
+   quiet sense of life without distracting from content.
+   ========================================= */
+
+.features-ambient-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(3.5rem);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+}
+
+.features-ambient-glow-crimson {
+  top: -18%;
+  right: -12%;
+  width: 46%;
+  height: 60%;
+  background: radial-gradient(circle, rgba(224, 43, 18, 0.32) 0%, transparent 70%);
+  animation: feat-drift-crimson 13s ease-in-out infinite;
+}
+
+.features-ambient-glow-burgundy {
+  bottom: -22%;
+  left: -14%;
+  width: 55%;
+  height: 65%;
+  background: radial-gradient(circle, rgba(130, 15, 25, 0.28) 0%, transparent 72%);
+  animation: feat-drift-burgundy 15.5s ease-in-out infinite;
+}
+
+.features-ambient-glow-amber {
+  top: 30%;
+  left: 38%;
+  width: 40%;
+  height: 45%;
+  background: radial-gradient(circle, rgba(240, 140, 80, 0.1) 0%, transparent 72%);
+  animation: feat-drift-amber 10.5s ease-in-out infinite;
+}
+
+@keyframes feat-drift-crimson {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-4%, 5%, 0) scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes feat-drift-burgundy {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(5%, -4%, 0) scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes feat-drift-amber {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate3d(-3%, -3%, 0) scale(1.05);
+    opacity: 0.85;
+  }
+}
+
+.features-showcase-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 4rem);
+  min-height: clamp(26rem, 52vh, 32rem);
+  position: relative;
+  z-index: 2;
+}
+
+/* =========================================
+   LEFT: Content & Faded Background Number
+   (Clean & Editorial — No Capsule Data)
+   ========================================= */
+
+.features-content-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 2;
+  padding: clamp(0.5rem, 1vw, 1.5rem) 0;
+}
+
+/* Large Faded Background Number with Subtle Slide Animation */
+.features-watermark-number {
+  position: absolute;
+  top: -2.5rem;
+  left: -0.75rem;
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(8.5rem, 16vw, 13.5rem);
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -.05em;
+  color: rgba(255, 255, 255, 0.038);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  will-change: transform, opacity;
+  animation: feat-watermark-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes feat-watermark-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.features-text-wrap {
+  position: relative;
+  z-index: 1;
+}
+
+/* Staggered text animations per slide change */
+.feat-anim-label {
+  animation: feat-text-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.feat-anim-title {
+  animation: feat-text-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.feat-anim-desc {
+  animation: feat-text-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+.feat-anim-progress {
+  animation: feat-text-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+@keyframes feat-text-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Small Label: FEATURE 01 */
+.features-label-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: 1.15rem;
+}
+
+.features-label-text {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(.8rem, .95vw, .9rem);
+  font-weight: 750;
+  letter-spacing: .09em;
+  color: #E02B12; /* VELLA Crimson Accent */
+}
+
+.features-label-line {
+  width: 2.2rem;
+  height: 2px;
+  background: linear-gradient(90deg, #E02B12 0%, rgba(224, 43, 18, 0.15) 100%);
+  border-radius: 1px;
+}
+
+.features-slide-title {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  margin: 0 0 1.25rem;
+}
+
+/* Two-Tone Title: Cream + Warm Orange/Coral/Crimson Gradient */
+.features-title-prefix {
+  display: block;
+  color: #FAF5EE; /* Warm off-white / cream */
+}
+
+.features-title-highlight {
+  display: inline-block;
+  background: linear-gradient(135deg, #FFD27A 0%, #F05A3C 52%, #D71920 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+.features-slide-desc {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(1.05rem, 1.2vw, 1.18rem);
+  font-weight: 400;
+  line-height: 1.65;
+  color: #C8BEC0; /* Warm off-white / gray */
+  margin: 0;
+  max-width: 32rem;
+}
+
+/* =========================================
+   PROGRESS STATUS (01 / 06 + line)
+   Now sits directly under the description, left-aligned
+   with the rest of the feature copy.
+   ========================================= */
+
+.features-progress-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .85rem;
+  margin-top: 1.5rem;
+}
+
+/* =========================================
+   RIGHT: Screenshot Visual
+   (Direct Screenshot Floating Naturally — No Device Frame, No Card, No Box, No Border, No Shadow Box)
+   ========================================= */
+
+.features-visual-pane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(24rem, 48vh, 32rem);
+  z-index: 2;
+}
+
+/* Mockup stage: handles slide change transition (upright — no rotation) */
+.features-mockup-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+/* Slide transitions:
+   opacity: 0 -> 1
+   translateX: 35px -> 0 (and -35px -> 0 on prev)
+   translateY: 10px -> 0
+   scale: 0.96 -> 1
+   The mockup always stays upright — no rotation.
+*/
+.features-mockup-stage.slide-next {
+  animation: feat-mockup-slide-next 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.features-mockup-stage.slide-prev {
+  animation: feat-mockup-slide-prev 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes feat-mockup-slide-next {
+  from {
+    opacity: 0;
+    transform: translate3d(35px, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes feat-mockup-slide-prev {
+  from {
+    opacity: 0;
+    transform: translate3d(-35px, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Mockup float container: subtle 4-8px vertical floating movement over 5.2s */
+.features-mockup-float {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  animation: feat-mockup-float 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes feat-mockup-float {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* Direct Floating Screenshot — ABSOLUTELY ZERO box, panel, card, border, or shadow box
+   Floats directly on dark burgundy background, always upright */
+.features-screenshot {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: clamp(24rem, 34vw, 30rem);
+  height: auto;
+  border-radius: clamp(1rem, 1.4vw, 1.35rem);
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* =========================================
+   FEATURE 06: LEARN & REWARDS (COMING SOON)
+   (Minimal Premium Editorial Visual — No Phone / Mockup)
+   ========================================= */
+
+.features-coming-soon-visual {
+  position: relative;
+  width: 100%;
+  max-width: clamp(20rem, 27vw, 24.5rem);
+  aspect-ratio: 3 / 4;
+  border-radius: clamp(1.2rem, 1.8vw, 1.6rem);
+  background: linear-gradient(155deg, rgba(38, 8, 14, 0.8) 0%, rgba(18, 3, 7, 0.92) 100%);
+  border: 1px solid rgba(224, 43, 18, 0.25);
+  box-shadow:
+    0 1.5rem 3.5rem rgba(0, 0, 0, 0.5),
+    0 0.5rem 1.25rem rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.25rem 1.75rem;
+  text-align: center;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.features-coming-soon-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(224, 43, 18, 0.18) 0%, transparent 65%);
+  filter: blur(2rem);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Large Faded "06" in Coming Soon Visual */
+.features-coming-soon-number {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(7.5rem, 12vw, 9.5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.038);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.features-coming-soon-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Abstract Education & Recognition Vectors */
+.features-coming-soon-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .85rem;
+  margin-bottom: 1.5rem;
+}
+
+.features-coming-soon-icon-wrap {
+  width: 3rem;
+  height: 3rem;
+  border-radius: .95rem;
+  background: rgba(224, 43, 18, 0.12);
+  border: 1px solid rgba(224, 43, 18, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FF7082;
+}
+
+.features-coming-soon-icon-wrap svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+/* Subtle "COMING SOON" Label Badge */
+.features-coming-soon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-family: "Montserrat", sans-serif;
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #E02B12 0%, #B81309 100%);
+  border: 1px solid rgba(255, 180, 160, 0.35);
+  padding: .35rem .95rem;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(224, 43, 18, 0.35);
+  margin-bottom: 1rem;
+}
+
+.features-coming-soon-dot {
+  width: .4rem;
+  height: .4rem;
+  border-radius: 50%;
+  background: #FFF;
+  box-shadow: 0 0 .35rem #FFF;
+}
+
+.features-coming-soon-title {
+  font-family: "Montserrat", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 750;
+  color: #FFFFFF;
+  margin: 0 0 .6rem;
+}
+
+.features-coming-soon-sub {
+  font-family: "Poppins", sans-serif;
+  font-size: .85rem;
+  line-height: 1.55;
+  color: #A89B9E;
+  margin: 0;
+  max-width: 16rem;
+}
+
+.features-counter-text {
+  font-family: "Montserrat", sans-serif;
+  font-size: .875rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #F5F1ED;
+}
+
+.features-counter-current {
+  color: #E02B12;
+}
+
+.features-counter-sep {
+  color: rgba(245, 241, 237, 0.35);
+  margin: 0 .2rem;
+}
+
+.features-counter-total {
+  color: #8C7B7E;
+}
+
+/* Subtle Progress Line */
+.features-progress-track {
+  width: clamp(5.5rem, 8vw, 8rem);
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.features-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FFD27A 0%, #F05A3C 52%, #D71920 100%);
+  border-radius: 999px;
+  transform-origin: left;
+  transition: width 80ms linear;
+}
+
+/* =========================================
+   EDITORIAL FEATURE NAVIGATION RAIL
+   (Below the Dark Showcase on Warm Cream)
+   ========================================= */
+
+.features-nav-rail {
+  margin-top: 2.25rem;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.features-nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .35rem;
+  padding: .85rem .6rem .85rem 0;
+  background: transparent;
+  border: none;
+  border-top: 2px solid rgba(43, 14, 20, 0.08); /* Subtle hairline separator */
+  color: #7A6D71;
+  text-align: left;
+  cursor: pointer;
+  transition: all 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.features-nav-item:hover {
+  color: #2B0E14;
+  border-top-color: rgba(224, 43, 18, 0.4);
+}
+
+.features-nav-item.nav-active {
+  color: #C7190C; /* VELLA Crimson Accent */
+  border-top-color: #E02B12;
+}
+
+.features-nav-item.nav-active .features-nav-num {
+  color: #E02B12;
+}
+
+.features-nav-item.nav-active .features-nav-title {
+  color: #2B0E14;
+  font-weight: 700;
+}
+
+.features-nav-num {
+  font-family: "Montserrat", sans-serif;
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .06em;
+  color: #9C8E92;
+  transition: color 200ms ease;
+}
+
+.features-nav-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.features-nav-title {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(.72rem, .8vw, .825rem);
+  font-weight: 600;
+  letter-spacing: .01em;
+  line-height: 1.3;
+  color: inherit;
+  transition: color 200ms ease, font-weight 200ms ease;
+}
+
+/* Feature 06 "COMING SOON" micro badge in navigation */
+.features-nav-tag {
+  display: inline-block;
+  font-family: "Montserrat", sans-serif;
+  font-size: .6rem;
+  font-weight: 750;
+  letter-spacing: .05em;
+  padding: .15rem .45rem;
+  border-radius: 4px;
+  background: rgba(224, 43, 18, 0.1);
+  color: #C7190C;
+  border: 1px solid rgba(224, 43, 18, 0.2);
+  white-space: nowrap;
+}
+
+.features-nav-item:focus-visible {
+  outline: 2px solid #E02B12;
+  outline-offset: 4px;
+}
+
+/* =========================================
+   ENTRANCE ANIMATION & VIEWPORT REPLAY
+   ========================================= */
+
+.features-header,
+.features-showcase-wrapper,
+.features-nav-rail {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.features-section.features-revealed .features-header {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 100ms;
+}
+
+.features-section.features-revealed .features-showcase-wrapper {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 240ms;
+}
+
+.features-section.features-revealed .features-nav-rail {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 380ms;
+}
+
+/* Out of viewport reset */
+.features-section:not(.features-revealed) .features-header,
+.features-section:not(.features-revealed) .features-showcase-wrapper,
+.features-section:not(.features-revealed) .features-nav-rail {
+  opacity: 0 !important;
+  transform: translate3d(0, 24px, 0) !important;
+}
+
+/* =========================================
+   RESPONSIVE BREAKPOINTS
+   ========================================= */
+
+/* Tablet (1040px and below) */
+@media (max-width: 1040px) {
+  .features-nav-rail {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 1rem;
+  }
+}
+
+/* Small Tablet (900px and below) */
+@media (max-width: 900px) {
+  .features-showcase-body {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .features-content-pane {
+    text-align: center;
+    align-items: center;
+  }
+
+  .features-watermark-number {
+    top: -2.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(6.5rem, 18vw, 9.5rem);
+    animation-name: feat-watermark-reveal-centered;
+  }
+
+  @keyframes feat-watermark-reveal-centered {
+    from {
+      opacity: 0;
+      transform: translate3d(-50%, 16px, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0) scale(1);
+    }
+  }
+
+  .features-label-badge {
+    justify-content: center;
+  }
+
+  .features-slide-desc {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .features-visual-pane {
+    min-height: auto;
+  }
+
+  .features-screenshot {
+    max-width: 20rem;
+  }
+
+  .features-coming-soon-visual {
+    max-width: 20rem;
+  }
+}
+
+/* Mobile (640px and below) */
+@media (max-width: 640px) {
+  .features-section {
+    padding: 3.5rem 0 3rem;
+  }
+
+  .features-header {
+    margin-bottom: 2rem;
+  }
+
+  .features-title {
+    font-size: clamp(1.7rem, 7.5vw, 2.15rem);
+  }
+
+  .features-description {
+    font-size: clamp(.875rem, 3.8vw, .95rem);
+  }
+
+  .features-dark-showcase {
+    padding: 1.85rem 1.25rem 1.5rem;
+    border-radius: 1.5rem;
+  }
+
+  .features-showcase-body {
+    gap: 1.75rem;
+    min-height: auto;
+  }
+
+  .features-watermark-number {
+    top: -1.75rem;
+    font-size: 5.8rem;
+  }
+
+  .features-slide-title {
+    font-size: clamp(1.4rem, 6vw, 1.8rem);
+    margin-bottom: .75rem;
+  }
+
+  .features-slide-desc {
+    font-size: clamp(.875rem, 3.7vw, .95rem);
+  }
+
+  /* Compact Arrows on Mobile: positioned at outer edges of showcase */
+  .features-carousel-arrow {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .features-carousel-arrow.arrow-prev {
+    left: 0.35rem;
+    transform: translateY(-50%);
+  }
+
+  .features-carousel-arrow.arrow-next {
+    right: 0.35rem;
+    transform: translateY(-50%);
+  }
+
+  .features-carousel-arrow.arrow-prev:hover {
+    transform: translateY(-50%) scale(1.06);
+  }
+
+  .features-carousel-arrow.arrow-next:hover {
+    transform: translateY(-50%) scale(1.06);
+  }
+
+  .features-carousel-arrow svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .features-screenshot {
+    max-width: 17.5rem;
+    border-radius: 1.15rem;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .features-coming-soon-visual {
+    max-width: 17rem;
+    padding: 1.75rem 1.25rem;
+  }
+
+  .features-coming-soon-number {
+    font-size: 6.5rem;
+  }
+
+  .features-progress-status {
+    margin-top: 1.1rem;
+    gap: .65rem;
+  }
+
+  .features-progress-track {
+    width: 4.5rem;
+  }
+
+  /* Horizontal touch-scrollable rail on mobile */
+  .features-nav-rail {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: .5rem;
+    gap: .75rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .features-nav-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .features-nav-item {
+    flex: 0 0 auto;
+    width: 11.5rem;
+    scroll-snap-align: start;
+    padding: .65rem .5rem .65rem 0;
+  }
+
+  .features-nav-title {
+    font-size: .75rem;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .features-header,
+  .features-showcase-wrapper,
+  .features-dark-showcase,
+  .features-nav-rail,
+  .features-text-wrap,
+  .feat-anim-label,
+  .feat-anim-title,
+  .feat-anim-desc,
+  .features-mockup-stage,
+  .features-mockup-float,
+  .features-watermark-number,
+  .features-carousel-arrow,
+  .features-ambient-glow {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .features-progress-fill {
+    transition: none !important;
+  }
+}

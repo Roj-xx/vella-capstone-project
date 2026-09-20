@@ -1,0 +1,680 @@
+/* =========================================
+   VELLA — Navbar & Section Navigation
+   Context-Aware Frosted Glass Header
+   ========================================= */
+
+/* Fixed Section Scroll Margin Offset (prevents navbar from overlapping section headers) */
+#home,
+#challenge,
+#features,
+#cta {
+  scroll-margin-top: clamp(4.75rem, 9vh, 6.5rem);
+}
+
+/* Team Section Specific: calibrated to clear navbar cleanly while keeping all 4 member cards fully in view */
+#team {
+  scroll-margin-top: clamp(4.25rem, 6.5vh, 5.25rem);
+}
+
+/* About Section Specific: ensures the floating navbar never covers the eyebrow while keeping the full section in view */
+#about {
+  scroll-margin-top: clamp(5.25rem, 8.5vh, 6.25rem);
+}
+
+.site-nav {
+  position: fixed;
+  inset: 1.75rem 0 auto;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100% - 2.5rem, 1440px);
+  margin-inline: auto;
+  padding: 0.5rem clamp(1rem, 3.5vw, 4.5rem);
+  box-sizing: border-box;
+  border-radius: 30px; /* 28–32px refined floating shape */
+  border: 1px solid transparent;
+  background-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    inset 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: hero-header-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* =========================================
+   Context-Aware Frosted Glass States (Scrolled)
+   ========================================= */
+
+.site-nav-glass {
+  padding-block: 0.55rem;
+}
+
+/* 1. DARK FROSTED GLASS (When over Hero, Challenge, Team, CTA) */
+.site-nav-glass.site-nav--dark {
+  background-color: rgba(38, 9, 13, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 10px 35px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+/* 2. LIGHT FROSTED GLASS (When over About, Features) */
+.site-nav-glass.site-nav--light {
+  background-color: rgba(247, 243, 238, 0.70);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 10px 35px rgba(38, 9, 13, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(20px) saturate(135%);
+}
+
+/* =========================================
+   Left: Brand / Wordmark & Logo Crossfade
+   ========================================= */
+
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(1.35rem, 1.8vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+  flex-shrink: 0;
+  outline: none;
+}
+
+.nav-brand-text-wrap {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  font-weight: 800;
+}
+
+.nav-brand-text {
+  grid-area: 1 / 1;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Dark context: warm off-white wordmark */
+.nav-brand-text--white {
+  color: #FFFAF7;
+  opacity: 1;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease;
+}
+
+.site-nav--dark .nav-brand:hover .nav-brand-text--white {
+  color: #FFFFFF;
+}
+
+/* Light context: vibrant crimson-to-scarlet red gradient matching the VELLA logo */
+.nav-brand-text--red {
+  background: linear-gradient(115deg, #7C0A15 0%, #B8141F 28%, #D71920 65%, #EB3426 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.25s ease;
+}
+
+.site-nav--light .nav-brand:hover .nav-brand-text--red {
+  filter: brightness(1.1);
+}
+
+/* In Light context */
+.site-nav--light .nav-brand-text--white {
+  opacity: 0;
+}
+
+.site-nav--light .nav-brand-text--red {
+  opacity: 1;
+}
+
+.nav-brand-mark {
+  position: relative;
+  display: block;
+  width: 2.15rem;
+  height: 2.3rem;
+  flex: 0 0 auto;
+}
+
+.nav-brand-logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+  pointer-events: none;
+}
+
+/* Dark context: White logo visible, Red logo hidden */
+.site-nav--dark .nav-brand-logo--white {
+  opacity: 1;
+}
+
+.site-nav--dark .nav-brand-logo--red {
+  opacity: 0;
+}
+
+/* Light context: Red logo visible, White logo hidden */
+.site-nav--light .nav-brand-logo--white {
+  opacity: 0;
+}
+
+.site-nav--light .nav-brand-logo--red {
+  opacity: 1;
+}
+
+.nav-brand:focus-visible {
+  outline: 2px solid #FFD27A;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* =========================================
+   Right: Section Navigation Links (Desktop)
+   ========================================= */
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem; /* Balanced 24px link spacing */
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links li {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.2rem 0.45rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.9375rem; /* 15px */
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: color 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark context links */
+.site-nav--dark .nav-links a {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.site-nav--dark .nav-links a:hover,
+.site-nav--dark .nav-links a:focus-visible {
+  color: #FFFFFF;
+}
+
+.site-nav--dark .nav-links a.active {
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* Light context links */
+.site-nav--light .nav-links a {
+  color: rgba(38, 9, 13, 0.68);
+}
+
+.site-nav--light .nav-links a:hover,
+.site-nav--light .nav-links a:focus-visible {
+  color: #D71920;
+}
+
+.site-nav--light .nav-links a.active {
+  color: #D71920;
+  font-weight: 600;
+}
+
+/* Active indicator: subtle crimson/gold accent underline */
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FFD27A 0%, #F05A3C 50%, #D71920 100%);
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    background 0.3s ease;
+}
+
+.nav-links a.active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Light context underline: high-contrast, vibrant crimson gradient */
+.site-nav--light .nav-links a::after {
+  background: linear-gradient(90deg, #96121B 0%, #D71920 50%, #EB3426 100%);
+}
+
+.site-nav--light .nav-links a.active::after {
+  background: linear-gradient(90deg, #96121B 0%, #D71920 50%, #EB3426 100%);
+  height: 2.5px;
+}
+
+.nav-links a:focus-visible {
+  outline: 2px solid #FFD27A;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* =========================================
+   Mobile Hamburger Toggle Button
+   ========================================= */
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  padding: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s ease;
+}
+
+/* Dark context toggle */
+.site-nav--dark .nav-toggle {
+  border: 1px solid rgba(255, 205, 172, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.site-nav--dark .nav-toggle:hover,
+.site-nav--dark .nav-toggle:focus-visible {
+  border-color: rgba(255, 229, 207, 0.7);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.site-nav--dark .nav-toggle-bars span {
+  background: #FFF8F2;
+}
+
+/* Light context toggle */
+.site-nav--light .nav-toggle {
+  border: 1px solid rgba(38, 9, 13, 0.18);
+  background: rgba(38, 9, 13, 0.04);
+}
+
+.site-nav--light .nav-toggle:hover,
+.site-nav--light .nav-toggle:focus-visible {
+  border-color: rgba(38, 9, 13, 0.35);
+  background: rgba(38, 9, 13, 0.08);
+}
+
+.site-nav--light .nav-toggle-bars span {
+  background: #26090D;
+}
+
+.nav-toggle:focus-visible {
+  outline: 2px solid #FFD27A;
+  outline-offset: 3px;
+}
+
+.nav-toggle:active {
+  transform: scale(0.94);
+}
+
+.nav-toggle-bars {
+  position: relative;
+  display: block;
+  width: 1.15rem;
+  height: 0.8rem;
+}
+
+.nav-toggle-bars span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease,
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-toggle-bars span:nth-child(1) {
+  top: 0;
+}
+.nav-toggle-bars span:nth-child(2) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.nav-toggle-bars span:nth-child(3) {
+  top: 100%;
+  transform: translateY(-100%);
+}
+
+.nav-toggle-open span:nth-child(1) {
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
+.nav-toggle-open span:nth-child(2) {
+  opacity: 0;
+}
+.nav-toggle-open span:nth-child(3) {
+  top: 50%;
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+/* =========================================
+   Responsive Nav Breakpoints
+   ========================================= */
+
+@media (max-width: 1040px) {
+  .site-nav {
+    width: min(100% - 2.5rem, 1440px);
+    padding: 0.45rem clamp(1rem, 3.5vw, 4.5rem);
+  }
+  .nav-links {
+    gap: 1.25rem; /* 20px link spacing on medium tablet/desktop */
+  }
+  .nav-links a {
+    font-size: 0.875rem; /* 14px */
+  }
+}
+
+@media (max-width: 900px) {
+  .site-nav {
+    width: min(100% - 2.5rem, 1440px);
+    padding: 0.45rem clamp(1rem, 3.5vw, 4.5rem);
+  }
+  .nav-links {
+    display: none;
+  }
+  .nav-toggle {
+    display: inline-flex;
+  }
+}
+
+/* =========================================
+   Mobile Navigation Drawer Overlay
+   ========================================= */
+
+.mobile-nav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(5.5rem, 14vw, 7rem) 1.25rem 1.5rem;
+  background: rgba(9, 0, 1, 0.65);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  overflow-x: hidden;
+}
+
+@media (max-width: 900px) {
+  .mobile-nav-overlay {
+    display: flex;
+    pointer-events: none;
+  }
+  .mobile-nav-overlay.mobile-nav-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.mobile-nav-panel {
+  width: min(100%, 24rem);
+  max-height: calc(100vh - 8rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 214, 178, 0.16);
+  background: linear-gradient(165deg, rgba(38, 9, 13, 0.98), rgba(18, 2, 5, 0.99));
+  box-shadow:
+    0 1.5rem 3.5rem rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 239, 220, 0.08);
+  padding: 1.25rem;
+  transform: translateY(-0.9rem) scale(0.97);
+  opacity: 0;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-panel {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.mobile-nav-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-nav-links li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mobile-nav-links a {
+  display: flex;
+  align-items: center;
+  padding: 0.9rem 0.85rem;
+  color: rgba(255, 245, 240, 0.85);
+  font-family: "Poppins", sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  border-radius: 0.75rem;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    padding-left 0.2s ease;
+}
+
+.mobile-nav-links a:hover,
+.mobile-nav-links a:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+  color: #FFFFFF;
+  padding-left: 1.15rem;
+}
+
+.mobile-nav-links a:focus-visible {
+  outline: 2px solid #FFD27A;
+  outline-offset: -2px;
+}
+
+.mobile-nav-links a.active {
+  color: #FFD27A;
+  font-weight: 600;
+  background: rgba(224, 43, 18, 0.15);
+}
+
+/* Light Context for Mobile Drawer */
+.mobile-nav-overlay--light .mobile-nav-panel {
+  border: 1px solid rgba(168, 19, 27, 0.18);
+  background: linear-gradient(165deg, rgba(250, 246, 240, 0.98), rgba(245, 239, 230, 0.98));
+  box-shadow:
+    0 1.5rem 3.5rem rgba(38, 9, 13, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.mobile-nav-overlay--light .mobile-nav-links li + li {
+  border-top-color: rgba(38, 9, 13, 0.08);
+}
+
+.mobile-nav-overlay--light .mobile-nav-links a {
+  color: rgba(38, 9, 13, 0.82);
+}
+
+.mobile-nav-overlay--light .mobile-nav-links a:hover,
+.mobile-nav-overlay--light .mobile-nav-links a:focus-visible {
+  background: rgba(38, 9, 13, 0.05);
+  color: #D71920;
+}
+
+.mobile-nav-overlay--light .mobile-nav-links a.active {
+  color: #D71920;
+  font-weight: 600;
+  background: rgba(224, 43, 18, 0.08);
+}
+
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li {
+  animation: mobile-nav-link-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li:nth-child(1) {
+  animation-delay: 0.05s;
+}
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li:nth-child(3) {
+  animation-delay: 0.15s;
+}
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li:nth-child(4) {
+  animation-delay: 0.2s;
+}
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li:nth-child(5) {
+  animation-delay: 0.25s;
+}
+.mobile-nav-overlay.mobile-nav-open .mobile-nav-links li:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+@keyframes mobile-nav-link-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-header-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   Mobile Viewport Breakpoints
+   ========================================= */
+
+@media (max-width: 700px) {
+  .site-nav {
+    inset: 1.15rem 0 auto;
+    width: calc(100% - 24px);
+    padding: 0.45rem 1rem;
+  }
+  .nav-brand-mark {
+    width: 1.6rem;
+    height: 1.75rem;
+  }
+  .nav-brand {
+    font-size: 1.22rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .site-nav {
+    inset: 1rem 0 auto;
+    width: calc(100% - 20px);
+    padding: 0.4rem 0.875rem;
+  }
+  .nav-brand-mark {
+    width: 1.45rem;
+    height: 1.6rem;
+  }
+  .nav-brand {
+    gap: 0.42rem;
+    font-size: 1.12rem;
+  }
+}
+
+/* =========================================
+   Reduced Motion
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav,
+  .nav-brand,
+  .nav-brand-logo,
+  .nav-brand-text,
+  .nav-links a,
+  .nav-toggle,
+  .nav-toggle-bars span,
+  .mobile-nav-panel,
+  .mobile-nav-links a {
+    transition: none !important;
+  }
+  .site-nav {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  .mobile-nav-overlay.mobile-nav-open .mobile-nav-links li {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

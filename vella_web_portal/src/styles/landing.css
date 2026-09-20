@@ -1,0 +1,16 @@
+/* =========================================
+   Landing — single stylesheet for the whole landing experience.
+   Imported by Home, ReleaseNotes, and LegalDocs.
+   Order matters: fonts -> navbar -> hero -> sections -> footer -> release pages.
+   ========================================= */
+
+@import "./vella-landing/fonts.css";
+@import "./vella-landing/navbar.css";
+@import "./vella-landing/hero.css";
+@import "./vella-landing/about-vella.css";
+@import "./vella-landing/challenge.css";
+@import "./vella-landing/features.css";
+@import "./vella-landing/team.css";
+@import "./vella-landing/cta.css";
+@import "./vella-landing/footer.css";
+@import "./vella-landing/releases.css";

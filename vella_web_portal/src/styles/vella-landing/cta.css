@@ -1,0 +1,491 @@
+/* =========================================
+   Section: Final CTA — "Be Someone's Hero"
+   Dark conversion section immediately before Footer
+   ========================================= */
+
+.cta-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #0b0002;
+  background-image:
+    linear-gradient(180deg, #180306 0%, #120104 42%, #0b0002 100%);
+  border-top: 1px solid rgba(224, 43, 18, 0.12);
+  padding: clamp(4.75rem, 8.5vh, 6.75rem) 1.5rem clamp(3.75rem, 7vh, 5.5rem);
+  font-family: "Poppins", sans-serif;
+  color: #FFFFFF;
+}
+
+/* =========================================
+   Atmospheric Ambient Moving Gradients
+   (10-15s slow continuous drifting cycles)
+   ========================================= */
+
+.cta-background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.cta-bg-glow-crimson {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(28rem, 50vw, 52rem);
+  aspect-ratio: 1.25;
+  background: radial-gradient(circle, rgba(224, 43, 18, 0.18) 0%, rgba(140, 10, 20, 0.07) 48%, transparent 70%);
+  filter: blur(5.5rem);
+  will-change: transform;
+  animation: cta-drift-crimson 14s ease-in-out infinite alternate;
+}
+
+.cta-bg-glow-gold {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(22rem, 38vw, 38rem);
+  aspect-ratio: 1.1;
+  background: radial-gradient(circle, rgba(255, 180, 80, 0.09) 0%, rgba(224, 70, 20, 0.035) 50%, transparent 70%);
+  filter: blur(5rem);
+  will-change: transform;
+  animation: cta-drift-gold 12s ease-in-out infinite alternate;
+}
+
+.cta-bg-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 75% at 50% 50%, transparent 35%, rgba(6, 0, 1, 0.6) 100%);
+}
+
+@keyframes cta-drift-crimson {
+  0% {
+    transform: translate3d(calc(-50% - 8%), calc(-50% - 6%), 0) scale(1);
+  }
+  50% {
+    transform: translate3d(calc(-50% + 10%), calc(-50% + 5%), 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(calc(-50% - 5%), calc(-50% + 8%), 0) scale(0.96);
+  }
+}
+
+@keyframes cta-drift-gold {
+  0% {
+    transform: translate3d(calc(-50% + 6%), calc(-50% + 8%), 0) scale(0.95);
+  }
+  50% {
+    transform: translate3d(calc(-50% - 8%), calc(-50% - 5%), 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(calc(-50% + 5%), calc(-50% - 8%), 0) scale(1);
+  }
+}
+
+/* =========================================
+   Content Container & Alignment
+   ========================================= */
+
+.cta-container {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 46rem);
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* =========================================
+   Eyebrow Badge
+   ========================================= */
+
+.cta-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(0.72rem, 0.8vw, 0.8rem);
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #FF7082;
+  background: rgba(224, 43, 18, 0.1);
+  border: 1px solid rgba(224, 43, 18, 0.24);
+  border-radius: 999px;
+  padding: 0.35rem 0.95rem 0.35rem 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.cta-eyebrow-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #E02B12;
+  box-shadow: 0 0 0.45rem #E02B12;
+  flex-shrink: 0;
+}
+
+/* =========================================
+   Main Heading: Two-Tone Cream + Gradient
+   ========================================= */
+
+.cta-heading {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(2.35rem, 5.4vw, 3.85rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0 0 1.15rem;
+}
+
+.cta-heading-plain {
+  color: #FAF5EE; /* Warm off-white / cream */
+}
+
+.cta-heading-highlight {
+  display: inline-block;
+  background: linear-gradient(135deg, #FFD27A 0%, #F05A3C 48%, #D71920 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent;
+}
+
+/* =========================================
+   Supporting Description
+   ========================================= */
+
+.cta-description {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.975rem, 1.2vw, 1.1rem);
+  font-weight: 400;
+  line-height: 1.65;
+  color: rgba(255, 240, 235, 0.72);
+  max-width: 33rem;
+  margin: 0 auto 2.15rem;
+}
+
+/* =========================================
+   Primary CTA Button
+   ========================================= */
+
+.cta-action-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.cta-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  height: 3.125rem; /* ~50px */
+  padding: 0 1.95rem;
+  font-family: "Montserrat", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+  text-decoration: none;
+  background: linear-gradient(135deg, #E02B12 0%, #C7190C 50%, #A01206 100%);
+  border: 1px solid rgba(255, 180, 160, 0.32);
+  border-radius: 999px;
+  box-shadow:
+    0 0.5rem 1.6rem rgba(224, 43, 18, 0.4),
+    0 0.15rem 0.5rem rgba(0, 0, 0, 0.3);
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms ease,
+    background 250ms ease;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cta-primary-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow:
+    0 0.75rem 2.2rem rgba(224, 43, 18, 0.54),
+    0 0.25rem 0.8rem rgba(0, 0, 0, 0.35);
+  background: linear-gradient(135deg, #EB341B 0%, #D41F10 50%, #AD1609 100%);
+}
+
+.cta-primary-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.cta-primary-btn:focus-visible {
+  outline: 2px solid #FFD27A;
+  outline-offset: 3px;
+}
+
+.cta-btn-arrow {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 200ms ease;
+}
+
+.cta-primary-btn:hover .cta-btn-arrow {
+  transform: translateX(3px);
+}
+
+/* =========================================
+   App Metadata Row
+   ========================================= */
+
+.cta-metadata {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: rgba(255, 235, 228, 0.58);
+  margin-bottom: 2.25rem;
+}
+
+.cta-meta-sep {
+  color: rgba(255, 235, 228, 0.3);
+  font-size: 0.75rem;
+}
+
+.cta-meta-notes {
+  color: rgba(255, 235, 228, 0.72);
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+
+.cta-meta-notes:hover {
+  color: #FFFFFF;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cta-meta-notes:focus-visible {
+  outline: 2px solid #FFD27A;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* =========================================
+   Heartbeat Detail (Minimal Pulse Line)
+   ========================================= */
+
+.cta-heartbeat-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.cta-heartbeat-svg {
+  width: clamp(16rem, 30vw, 22rem);
+  height: 2.25rem;
+  overflow: visible;
+}
+
+.cta-heartbeat-path-base {
+  stroke: rgba(224, 43, 18, 0.16);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cta-heartbeat-path-pulse {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cta-section.cta-revealed .cta-heartbeat-path-pulse {
+  stroke-dashoffset: 0;
+  transition-delay: 600ms;
+  animation: cta-heartbeat-glow 4s ease-in-out infinite 1.5s;
+}
+
+@keyframes cta-heartbeat-glow {
+  0%, 100% {
+    opacity: 0.65;
+    filter: drop-shadow(0 0 1px rgba(224, 43, 18, 0.2));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(224, 43, 18, 0.65));
+  }
+}
+
+/* =========================================
+   Entrance Animations & Sequenced Reveal
+   ========================================= */
+
+.cta-eyebrow,
+.cta-heading,
+.cta-description,
+.cta-action-wrap,
+.cta-metadata,
+.cta-heartbeat-wrap {
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cta-eyebrow {
+  transform: translate3d(0, 15px, 0);
+}
+
+.cta-heading {
+  transform: translate3d(0, 20px, 0);
+  transition-duration: 650ms;
+}
+
+.cta-description {
+  transform: translate3d(0, 15px, 0);
+}
+
+.cta-action-wrap {
+  transform: translate3d(0, 12px, 0) scale(0.97);
+}
+
+.cta-metadata {
+  transform: none;
+  transition-duration: 500ms;
+}
+
+.cta-heartbeat-wrap {
+  transform: translate3d(0, 10px, 0);
+  transition-duration: 700ms;
+}
+
+/* Viewport Visible State */
+.cta-section.cta-revealed .cta-eyebrow {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0ms;
+}
+
+.cta-section.cta-revealed .cta-heading {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 120ms;
+}
+
+.cta-section.cta-revealed .cta-description {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 240ms;
+}
+
+.cta-section.cta-revealed .cta-action-wrap {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 360ms;
+}
+
+.cta-section.cta-revealed .cta-metadata {
+  opacity: 1;
+  transition-delay: 480ms;
+}
+
+.cta-section.cta-revealed .cta-heartbeat-wrap {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 580ms;
+}
+
+/* Out of viewport reset */
+.cta-section:not(.cta-revealed) .cta-eyebrow,
+.cta-section:not(.cta-revealed) .cta-heading,
+.cta-section:not(.cta-revealed) .cta-description,
+.cta-section:not(.cta-revealed) .cta-action-wrap,
+.cta-section:not(.cta-revealed) .cta-metadata,
+.cta-section:not(.cta-revealed) .cta-heartbeat-wrap {
+  opacity: 0 !important;
+  transform: translate3d(0, 15px, 0) !important;
+}
+
+/* =========================================
+   Responsive Breakpoints
+   ========================================= */
+
+@media (max-width: 640px) {
+  .cta-section {
+    padding: 3.75rem 1.25rem 3.25rem;
+  }
+
+  .cta-eyebrow {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.85rem 0.3rem 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .cta-heading {
+    font-size: clamp(2rem, 9vw, 2.65rem);
+    margin-bottom: 0.95rem;
+  }
+
+  .cta-description {
+    font-size: 0.925rem;
+    line-height: 1.6;
+    margin-bottom: 1.75rem;
+  }
+
+  /* Single-row compact button on mobile */
+  .cta-primary-btn {
+    height: 3rem;
+    padding: 0 1.65rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .cta-metadata {
+    font-size: 0.78rem;
+    gap: 0.45rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .cta-heartbeat-svg {
+    width: 15rem;
+    height: 2rem;
+  }
+}
+
+/* =========================================
+   Reduced Motion
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-bg-glow-crimson,
+  .cta-bg-glow-gold,
+  .cta-heartbeat-path-pulse {
+    animation: none !important;
+  }
+
+  .cta-eyebrow,
+  .cta-heading,
+  .cta-description,
+  .cta-action-wrap,
+  .cta-metadata,
+  .cta-heartbeat-wrap,
+  .cta-heartbeat-path-pulse {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+

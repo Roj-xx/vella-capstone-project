@@ -1,0 +1,793 @@
+/* =========================================
+   Section: About VELLA
+   Professionally Art-Directed Editorial Layout with Continuous Real-User Photo Strip
+   Calibrated so the entire section (Header + Buttons + Photo Carousel) fits in viewport
+   ========================================= */
+
+.about-vella {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #F7F3EE;
+  color: #26090D;
+  padding: clamp(1.25rem, 2.2vh, 1.75rem) 0 clamp(2rem, 3.5vh, 2.75rem);
+  font-family: "Poppins", sans-serif;
+  border-top: 1px solid rgba(43, 14, 20, 0.06);
+}
+
+/* =========================================
+   Container & Section Header
+   ========================================= */
+
+.about-vella__container {
+  position: relative;
+  z-index: 1;
+  width: min(92%, 46rem);
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.about-vella__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+/* 1. Subtle Editorial Eyebrow (11–13px, 600, uppercase, letter-spacing 0.08em) */
+.about-vella__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.75rem; /* ~12px */
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #B8141F; /* VELLA crimson */
+  background: rgba(184, 20, 31, 0.05);
+  border: 1px solid rgba(184, 20, 31, 0.12);
+  padding: 0.2rem 0.65rem 0.2rem 0.55rem;
+  border-radius: 999px;
+  margin-bottom: 0.85rem;
+}
+
+.about-vella__eyebrow-dot {
+  width: 0.35rem; /* 5px solid indicator */
+  height: 0.35rem;
+  border-radius: 50%;
+  background: #B8141F;
+  flex-shrink: 0;
+}
+
+/* 2. Refined Editorial Heading (40–48px desktop, compact & powerful) */
+.about-vella__title {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(2.15rem, 2.9vw, 2.7rem);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: #26090D; /* Deep burgundy */
+  margin: 0 0 0.95rem;
+}
+
+.about-title-line {
+  display: block;
+}
+
+.about-vella__title-highlight {
+  background: linear-gradient(115deg, #96121B 0%, #C71920 40%, #E02B12 80%, #EB3426 100%);
+  background-size: 150% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+/* 3. Concise Editorial Description (max-width 650–700px) */
+.about-vella__description {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.95rem, 1vw, 1.05rem); /* ~15–16.5px */
+  font-weight: 400;
+  line-height: 1.55;
+  color: #5C4D52; /* Warm muted gray/burgundy */
+  max-width: 41rem;
+  margin: 0 auto;
+}
+
+/* =========================================
+   Great Text Entrance Animation (Plays on Every Navigation)
+   ========================================= */
+
+.about-text-enter .about-vella__eyebrow {
+  animation: about-reveal-eyebrow 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.about-text-enter .about-title-line-1 {
+  animation: about-reveal-title-1 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.about-text-enter .about-title-line-2 {
+  animation: about-reveal-title-2 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+}
+
+.about-text-enter .about-vella__title-highlight {
+  animation: about-shimmer-highlight 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.about-text-enter .about-vella__description {
+  animation: about-reveal-desc 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+
+.about-text-enter .about-selectors-row {
+  animation: about-reveal-controls 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+
+@keyframes about-reveal-eyebrow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    letter-spacing: 0.14em;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    letter-spacing: 0.08em;
+  }
+}
+
+@keyframes about-reveal-title-1 {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 20px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes about-reveal-title-2 {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes about-shimmer-highlight {
+  0% {
+    background-position: 100% center;
+    filter: drop-shadow(0 0 10px rgba(215, 25, 32, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(215, 25, 32, 0.2));
+  }
+  100% {
+    background-position: 0% center;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+
+@keyframes about-reveal-desc {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes about-reveal-controls {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* =========================================
+   4. Equal-Width Interactive Selectors Row
+   ========================================= */
+
+.about-selectors-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 44rem;
+  margin: 1.35rem auto 0;
+  box-sizing: border-box;
+}
+
+/* Selector Button Controls */
+.about-selector-btn {
+  width: 100%;
+  height: clamp(3.2rem, 4.5vw, 3.45rem);
+  padding: 0 1.25rem;
+  border-radius: 14px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(184, 20, 31, 0.14);
+  color: #26090D;
+  font-family: "Poppins", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(38, 9, 13, 0.03);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+/* Hover: subtle elevation, slight border color transition, very subtle background tint */
+.about-selector-btn:hover {
+  background-color: #FFFDFB;
+  border-color: rgba(184, 20, 31, 0.35);
+  box-shadow: 0 4px 14px rgba(38, 9, 13, 0.06);
+  transform: translateY(-1px);
+}
+
+.about-selector-btn:hover .about-selector-icon {
+  color: #D71920;
+}
+
+.about-selector-btn:hover .about-selector-arrow svg {
+  transform: translate(2px, -2px);
+  color: #B8141F;
+}
+
+.about-selector-btn:focus-visible {
+  outline: 2px solid #B8141F;
+  outline-offset: 2px;
+}
+
+/* Active State: VELLA burgundy/red border, subtle background tint, icon slightly more prominent, arrow rotates */
+.about-selector-btn--active {
+  background-color: #FFFBF9;
+  border-color: rgba(184, 20, 31, 0.55);
+  box-shadow: 0 4px 14px rgba(184, 20, 31, 0.08);
+}
+
+.about-selector-btn--active .about-selector-icon {
+  color: #D71920;
+  transform: scale(1.08);
+}
+
+.about-selector-btn--active .about-selector-arrow svg {
+  transform: rotate(90deg);
+  color: #B8141F;
+}
+
+.about-selector-btn--active:hover .about-selector-arrow svg {
+  transform: rotate(90deg) translate(1px, 1px);
+}
+
+/* Standalone Icons (18–20px) */
+.about-selector-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #B8141F;
+  flex-shrink: 0;
+  transition:
+    color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-selector-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  display: block;
+}
+
+.about-selector-label {
+  flex: 1;
+  text-align: left;
+  margin-left: 0.75rem;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #26090D;
+  letter-spacing: -0.01em;
+}
+
+/* Indicator Arrow ↗ */
+.about-selector-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: rgba(38, 9, 13, 0.45);
+  flex-shrink: 0;
+}
+
+.about-selector-arrow svg {
+  width: 1rem;
+  height: 1rem;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================
+   5. ONE Shared Expandable Content Panel Below Selectors
+   ========================================= */
+
+.about-shared-panel {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(-6px);
+  transition:
+    max-height 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: max-height, opacity, transform;
+}
+
+.about-shared-panel--open {
+  max-height: 380px;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.about-shared-panel-inner {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(184, 20, 31, 0.16);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  margin-top: 10px;
+  box-shadow: 0 4px 18px rgba(38, 9, 13, 0.04);
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.about-shared-panel-content {
+  animation: about-panel-content-fade 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes about-panel-content-fade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.about-shared-panel-badge {
+  display: inline-block;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #B8141F;
+  background: rgba(184, 20, 31, 0.06);
+  border: 1px solid rgba(184, 20, 31, 0.14);
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  margin-bottom: 0.55rem;
+}
+
+.about-shared-panel-heading {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(1.05rem, 1.25vw, 1.18rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #26090D;
+  margin: 0 0 0.45rem;
+}
+
+.about-shared-panel-text {
+  font-family: "Poppins", sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: #55484D;
+  margin: 0;
+}
+
+/* =========================================
+   6. Photo Marquee — Continuous Smooth Infinite Loop
+   ========================================= */
+
+.about-carousel-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  margin-top: clamp(1.5rem, 2.6vh, 2.25rem);
+  outline: none;
+}
+
+.about-carousel-wrap:focus-visible {
+  outline: 2px solid #B8141F;
+  outline-offset: 4px;
+}
+
+.about-marquee-container {
+  overflow: hidden;
+  width: 100%;
+  position: relative;
+  padding: 0.75rem 0;
+  user-select: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.25) 3%,
+    black 10%,
+    black 90%,
+    rgba(0, 0, 0, 0.25) 97%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.25) 3%,
+    black 10%,
+    black 90%,
+    rgba(0, 0, 0, 0.25) 97%,
+    transparent 100%
+  );
+}
+
+.about-marquee-track {
+  --marquee-speed: 42s; /* Easily adjustable marquee speed */
+  --marquee-gap: 20px;
+  display: flex;
+  gap: var(--marquee-gap);
+  align-items: center;
+  width: max-content;
+  user-select: none;
+  animation: about-marquee-scroll var(--marquee-speed) linear infinite;
+  animation-play-state: running;
+  will-change: transform;
+}
+
+.about-marquee-group {
+  display: flex;
+  gap: var(--marquee-gap);
+  padding-right: var(--marquee-gap);
+  flex-shrink: 0;
+}
+
+/* Pause marquee when section is outside viewport to conserve resources */
+.about-vella:not(.about-vella--in-view) .about-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Subtle gentle hover pause so users can view any photo */
+@media (hover: hover) and (pointer: fine) {
+  .about-marquee-container:hover .about-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes about-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Clean Editorial Photograph Tile */
+.about-photo-item {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(17.5rem, 22vw, 21.5rem); /* ~280–344px desktop */
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  overflow: hidden;
+  background-color: #EFECE6;
+  border: 1px solid rgba(43, 14, 20, 0.08);
+  box-shadow: 0 4px 16px rgba(38, 9, 13, 0.05);
+  transform: scale(1);
+  transform-origin: center center;
+  transition:
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 350ms ease;
+  will-change: transform;
+}
+
+.about-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Subtle edge depth overlay */
+.about-photo-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 65%, rgba(38, 9, 13, 0.14) 100%);
+  transition: opacity 300ms ease;
+}
+
+/* Subtle Hover Zoom on individual photo */
+@media (hover: hover) and (pointer: fine) {
+  .about-photo-item:hover {
+    z-index: 2;
+    transform: scale(1.03);
+    border-color: rgba(184, 20, 31, 0.22);
+    box-shadow: 0 8px 24px rgba(38, 9, 13, 0.09);
+  }
+}
+
+/* =========================================
+   7. Carousel Entrance Fade
+   ========================================= */
+
+.about-carousel-wrap {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 650ms cubic-bezier(0.22, 1, 0.36, 1) 320ms,
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1) 320ms;
+}
+
+.about-vella.about-vella--revealed .about-carousel-wrap {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.about-vella:not(.about-vella--revealed) .about-carousel-wrap {
+  opacity: 0 !important;
+  transform: translate3d(0, 16px, 0) !important;
+}
+
+/* =========================================
+   8. Official VELLA Facebook Community CTA
+   ========================================= */
+
+.about-facebook-cta {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: clamp(1.75rem, 3vh, 2.5rem);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.about-facebook-cta__inner {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.about-facebook-cta__headline {
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(1.15rem, 1.4vw, 1.35rem);
+  font-weight: 700;
+  color: #26090D;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin: 0 0 0.4rem;
+}
+
+.about-facebook-cta__text {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(0.88rem, 0.95vw, 0.95rem);
+  color: #5C4D52;
+  line-height: 1.55;
+  max-width: 28rem;
+  margin: 0 0 1rem;
+}
+
+.about-facebook-cta__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.15rem 0.55rem 1.25rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(184, 20, 31, 0.18);
+  color: #B8141F;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(38, 9, 13, 0.03);
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+}
+
+.about-facebook-cta__link:hover {
+  background-color: #FFFFFF;
+  border-color: rgba(184, 20, 31, 0.4);
+  color: #D71920;
+  box-shadow: 0 4px 14px rgba(184, 20, 31, 0.08);
+  transform: translateY(-1px);
+}
+
+.about-facebook-cta__link:focus-visible {
+  outline: 2px solid #B8141F;
+  outline-offset: 3px;
+}
+
+.about-facebook-cta__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), color 260ms ease;
+}
+
+.about-facebook-cta__arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+.about-facebook-cta__link:hover .about-facebook-cta__arrow {
+  transform: translate(2px, -2px);
+  color: #D71920;
+}
+
+/* =========================================
+   9. Responsive Breakpoints
+   ========================================= */
+
+@media (max-width: 900px) {
+  .about-vella__title {
+    font-size: clamp(1.95rem, 4vw, 2.35rem);
+  }
+
+  .about-marquee-track {
+    --marquee-gap: 16px;
+    --marquee-speed: 38s;
+  }
+
+  .about-photo-item {
+    width: clamp(16rem, 30vw, 19rem);
+    border-radius: 16px;
+  }
+}
+
+/* Mobile: Stack columns vertically */
+@media (max-width: 700px) {
+  .about-vella {
+    padding: 2.75rem 0 2.75rem;
+  }
+
+  .about-selectors-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 1.25rem;
+  }
+
+  .about-selector-btn {
+    height: 3.15rem;
+    padding: 0 1.15rem;
+  }
+
+  .about-shared-panel-inner {
+    padding: 1.1rem 1.15rem;
+  }
+
+  .about-carousel-wrap {
+    margin-top: 1.75rem;
+  }
+
+  .about-marquee-track {
+    --marquee-gap: 12px;
+    --marquee-speed: 34s;
+  }
+
+  .about-photo-item {
+    width: clamp(14.5rem, 68vw, 17.5rem);
+    border-radius: 15px;
+  }
+
+  .about-marquee-container {
+    padding: 0.65rem 0;
+  }
+
+  .about-facebook-cta {
+    margin-top: 1.5rem;
+  }
+
+  .about-facebook-cta__inner {
+    padding: 0 1rem;
+  }
+}
+
+/* =========================================
+   10. Reduced Motion
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .about-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .about-text-enter .about-vella__eyebrow,
+  .about-text-enter .about-title-line-1,
+  .about-text-enter .about-title-line-2,
+  .about-text-enter .about-vella__title-highlight,
+  .about-text-enter .about-vella__description,
+  .about-text-enter .about-selectors-row,
+  .about-carousel-wrap {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .about-selector-btn,
+  .about-selector-arrow svg,
+  .about-shared-panel,
+  .about-shared-panel-content,
+  .about-photo-item,
+  .about-facebook-cta__link {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .about-marquee-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .about-marquee-group[aria-hidden="true"] {
+    display: none !important;
+  }
+
+  .about-photo-item:hover {
+    transform: none !important;
+  }
+}
