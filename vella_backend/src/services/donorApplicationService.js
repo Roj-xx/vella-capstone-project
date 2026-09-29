@@ -367,7 +367,7 @@ const updateDonorApplication = async (uid, data) => {
     // -----------------------------
     // PERSONAL INFORMATION
     // -----------------------------
-    const updatedProfile = {
+    let updatedProfile = {
         ...(currentUser.profile || {}),
     };
 
