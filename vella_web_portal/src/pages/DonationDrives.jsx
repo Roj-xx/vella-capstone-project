@@ -123,22 +123,8 @@ const StatCard = ({ iconSrc, label, tag, value, description, gradient = RED_GRAD
     className="relative rounded-2xl overflow-hidden bg-center p-5 flex flex-col justify-between text-white min-h-[168px] box-border shadow-sm transition-all duration-300 ease-out will-change-transform hover:scale-[1.03] hover:shadow-[0_0_35px_-5px_rgba(203,0,29,0.55)]"
     style={{ background: gradient }}
   >
-    {/* Two water-droplet ripple clusters give every card its motion — no static background
+    {/* Water-droplet ripple cluster gives each card its motion — no static background
         photos anymore; colors come from the gradient prop instead. */}
-    <div className="absolute -right-14 -top-14 w-56 h-56 pointer-events-none">
-      <span
-        className="absolute inset-0 m-auto w-16 h-16 rounded-full border-2 border-white/45 animate-ping"
-        style={{ animationDuration: "5s" }}
-      />
-      <span
-        className="absolute inset-0 m-auto w-28 h-28 rounded-full border-2 border-white/32 animate-ping"
-        style={{ animationDuration: "5s", animationDelay: "1.6s" }}
-      />
-      <span
-        className="absolute inset-0 m-auto w-44 h-44 rounded-full border-2 border-white/22 animate-ping"
-        style={{ animationDuration: "5s", animationDelay: "3.2s" }}
-      />
-    </div>
     <div className="absolute -left-14 -bottom-14 w-56 h-56 pointer-events-none">
       <span
         className="absolute inset-0 m-auto w-16 h-16 rounded-full border-2 border-white/45 animate-ping"

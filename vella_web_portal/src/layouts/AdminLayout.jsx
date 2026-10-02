@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   FiGrid, FiUsers, FiDroplet, FiCalendar,
   FiBarChart2, FiAward, FiBookOpen, FiBell, FiLogOut, FiChevronUp,
-  FiChevronsLeft, FiChevronsRight
+  FiChevronsLeft, FiChevronsRight, FiMessageSquare
 } from "react-icons/fi";
 
 import logo from "../assets/images/sidebar-vella-logo-red.png";
@@ -41,6 +41,7 @@ function Sidebar({ collapsed, onToggle }) {
     { name: "Reports & Analytics", icon: <FiBarChart2 />, path: "/system-user/analytics" },
     { name: "Rewards & Leaderboard", icon: <FiAward />, path: "/system-user/rewards" },
     { name: "Educational Content", icon: <FiBookOpen />, path: "/system-user/education" },
+    { name: "User Feedback", icon: <FiMessageSquare />, path: "/system-user/feedback" },
     { name: "Notifications", icon: <FiBell />, path: "/system-user/notifications" },
   ];
 

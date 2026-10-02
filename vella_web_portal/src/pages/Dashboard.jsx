@@ -497,7 +497,7 @@ const UpcomingScheduleCard = ({ items, onViewAll, onItemClick }) => (
     <h3 className="text-base font-black text-slate-800 tracking-tight">Upcoming Schedule</h3>
     <p className="text-xs text-slate-400 font-medium mt-0.5">What's coming next</p>
 
-    <div className="mt-4 flex-1">
+    <div className="mt-4 flex-1 min-h-0 overflow-hidden">
       {items.length === 0 && (
         <p className="text-xs text-slate-400 font-medium py-4">No upcoming drives or requests scheduled.</p>
       )}
@@ -992,7 +992,7 @@ export default function Dashboard() {
       </div>
 
       {/* TOP ROW: KPI CARDS + BLOOD STOCK (left column) + Needs Your Attention (right sidebar, full height) */}
-      <div className="flex flex-col xl:flex-row gap-5">
+      <div className="flex flex-col xl:flex-row gap-5 items-stretch">
         <div className="flex-1 min-w-0 w-full flex flex-col gap-5">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
@@ -1161,24 +1161,25 @@ export default function Dashboard() {
         </div>
 
         {/* NEEDS YOUR ATTENTION */}
-        <div className="w-full xl:w-[320px] shrink-0 bg-white rounded-2xl border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] p-5 flex flex-col">
-          <div className="flex items-center justify-between">
+        <div className="w-full xl:w-[320px] shrink-0 relative">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] p-5 flex flex-col h-full min-h-0 overflow-hidden xl:absolute xl:inset-0">
+          <div className="flex items-center justify-between shrink-0">
             <h3 className="text-sm font-black text-slate-800 tracking-tight">Needs Your Attention</h3>
             <span className="w-5 h-5 rounded-full bg-red-50 text-[#C8102E] text-[11px] font-black flex items-center justify-center">
               {attentionItems.length}
             </span>
           </div>
 
-          <div className="mt-4 space-y-1 flex-1">
+          <div className="flex-1 min-h-0 overflow-hidden flex flex-col divide-y divide-slate-50">
             {attentionItems.length === 0 && (
               <div className="py-6 text-center">
                 <p className="text-xs text-slate-400 font-medium">No pending donor applications to review.</p>
               </div>
             )}
-            {attentionItems.map((item) => (
-              <div key={item.id} className="flex items-center gap-3 py-2.5 border-b border-slate-50 last:border-b-0">
+            {attentionItems.slice(0, 8).map((item) => (
+              <div key={item.id} className="flex items-center gap-2.5 px-0.5 flex-1 min-h-0">
                 <div
-                  className="w-9 h-9 rounded-full text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm"
+                  className="w-8 h-8 rounded-full text-white flex items-center justify-center font-black text-xs shrink-0 shadow-sm"
                   style={{ background: RED_GRADIENT }}
                 >
                   {item.initial}
@@ -1199,7 +1200,7 @@ export default function Dashboard() {
             ))}
           </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-100 shrink-0">
+          <div className="pt-2 border-t border-slate-100 shrink-0">
             <button
               onClick={() => navigate("/system-user/donors", { state: { initialTab: "pending" } })}
               className="w-full text-right text-xs font-bold text-[#C8102E] hover:text-[#870013] transition-colors cursor-pointer flex items-center justify-end gap-1"
@@ -1207,11 +1208,12 @@ export default function Dashboard() {
               View All <FiArrowUpRight className="w-3 h-3" />
             </button>
           </div>
+          </div>
         </div>
       </div>
 
       {/* SECOND ROW: Monthly Trend + Upcoming Schedule */}
-      <div className="flex flex-col xl:flex-row gap-5 items-start">
+      <div className="flex flex-col xl:flex-row gap-5 items-stretch">
         {/* MONTHLY BLOOD DONATION TREND */}
         <div className="flex-1 min-w-0 w-full bg-white rounded-2xl border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] p-7">
           <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -1300,12 +1302,14 @@ export default function Dashboard() {
         </div>
 
         {/* UPCOMING SCHEDULE */}
-        <div className="w-full xl:w-[320px] shrink-0">
-          <UpcomingScheduleCard
-            items={scheduleItems}
-            onViewAll={() => navigate("/system-user/drives")}
-            onItemClick={(item) => navigate(item.linkTo, { state: { schedule: item } })}
-          />
+        <div className="w-full xl:w-[320px] shrink-0 relative">
+          <div className="h-full xl:absolute xl:inset-0">
+            <UpcomingScheduleCard
+              items={scheduleItems}
+              onViewAll={() => navigate("/system-user/drives")}
+              onItemClick={(item) => navigate(item.linkTo, { state: { schedule: item } })}
+            />
+          </div>
         </div>
       </div>
 
