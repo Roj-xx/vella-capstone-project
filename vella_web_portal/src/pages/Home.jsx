@@ -26,8 +26,8 @@ import userPic8 from "../assets/vella-landing/user-pictures/8.png";
 import userPic9 from "../assets/vella-landing/user-pictures/9.png";
 import "../styles/landing.css";
 
-const DOWNLOAD_URL = "https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.6/vella-v1.1.6.apk";
-const APP_VERSION = "v1.1.6";
+const DOWNLOAD_URL = "https://github.com/Roj-xx/vella-android-download/releases/download/v1.2.0/vella-v1.2.0.apk";
+const APP_VERSION = "v1.2.0";
 const VELLA_FACEBOOK_URL = "https://www.facebook.com/vella.savinglives";
 
 const NAV_ITEMS = [

@@ -5,7 +5,7 @@ import { HeroBackground, WebsiteFooter } from "./Home";
 import "../styles/landing.css";
 
 const DOWNLOAD_URL =
-  "https://github.com/Roj-xx/vella-android-download/releases/download/v1.1.6/vella-v1.1.6.apk";
+  "https://github.com/Roj-xx/vella-android-download/releases/download/v1.2.0/vella-v1.2.0.apk";
 
 function ReleasesNav() {
   return (
@@ -51,54 +51,67 @@ function ReleasesContent() {
         <article className="release-card">
           <header className="release-card-head">
             <span className="release-badge">Beta Release</span>
-            <h2 className="release-title">VELLA Android Application — v1.1.6</h2>
+            <h2 className="release-title">VELLA Android Application — v1.2.0</h2>
             <p className="release-subtitle">Virtual Enhanced Lifeline for Lifeblood Accessibility</p>
             <p className="release-p">
-              This release delivers a more consistent and polished experience across
-              the application, improves donor record matching, and introduces
-              enhancements to profile management and donation history.
+              This release introduces account security controls, a redesigned in-app
+              feedback experience, and a range of improvements to profile setup,
+              donor records, and donation history.
             </p>
           </header>
 
           <h3 className="release-h2">What's New</h3>
 
-          <h4 className="release-h3">Unified Notification Style</h4>
+          <h4 className="release-h3">Privacy &amp; Security</h4>
           <ul className="release-list">
-            <li>Standardized the look and feel of alerts, messages, and notifications throughout the application.</li>
-            <li>Replaced the previously varied notification styles with a single, consistent white rounded-card design.</li>
-            <li>Improved clarity of success, error, and informational messages across all screens.</li>
+            <li>Added a dedicated <strong>Privacy &amp; Security</strong> screen, now accessible from the side menu.</li>
+            <li>Displays the email address currently signed in to your account.</li>
+            <li>Quick access to the VELLA <strong>Privacy Policy</strong> and <strong>Terms &amp; Conditions</strong>.</li>
+            <li>Terms &amp; Conditions now open in a read-only view, since accepting them is already required when creating an account.</li>
           </ul>
 
-          <h4 className="release-h3">Donor Record Matching Enhancement</h4>
+          <h4 className="release-h3">Change Password</h4>
           <ul className="release-list">
-            <li>Enhanced how the application matches basic information against existing donor records to reduce duplicate records.</li>
-            <li>Now considers the complete set of identifying details provided during registration.</li>
-            <li>Improved handling of recorded accounts that match an existing record.</li>
+            <li>Added the ability to change your account password <strong>directly within the app</strong>.</li>
+            <li>No email link or external redirect required — the update completes immediately.</li>
+            <li>Requires your current password for verification, and enforces the same password strength rules used at registration.</li>
+            <li>Live password strength indicator to help you meet the requirements before submitting.</li>
+            <li>Warns you if the new password matches your current password.</li>
+            <li>Available for accounts signed in with an email and password. Social sign-in accounts do not use a password.</li>
           </ul>
 
-          <h4 className="release-h3">Profile Management Improvements</h4>
+          <h4 className="release-h3">Redesigned Feedback Experience</h4>
           <ul className="release-list">
-            <li>Added the ability to select a <strong>Name Suffix</strong> (Jr., Sr., II, III, IV, V) when setting up and editing your profile.</li>
-            <li>Suffix preferences are saved with your profile and reflected in your records.</li>
+            <li>Rebuilt the in-app feedback screen for a clearer and simpler way to share your experience.</li>
+            <li>Rate your experience and add comments in a single, streamlined form.</li>
+            <li>Your feedback is recorded against your account, with the date it was received shown accurately.</li>
+            <li>Improved reliability and error handling when submitting feedback.</li>
           </ul>
 
-          <h4 className="release-h3">Address Lists Organization</h4>
+          <h4 className="release-h3">Profile Setup Improvements</h4>
           <ul className="release-list">
-            <li>Regions, provinces, municipalities, and barangays are now listed in alphabetical order.</li>
-            <li>Making address selection faster and easier to navigate.</li>
+            <li>Improved profile setup flow for a smoother and more reliable first-time experience.</li>
+            <li>Refined validation and handling of donor identification details.</li>
+            <li>Improved editing of existing profile information.</li>
+          </ul>
+
+          <h4 className="release-h3">Donor Record Handling</h4>
+          <ul className="release-list">
+            <li>Improved matching of submitted information against existing donor records.</li>
+            <li>Clearer handling and presentation of duplicate record matches.</li>
           </ul>
 
           <h4 className="release-h3">Donation History</h4>
           <ul className="release-list">
-            <li>Donation history now reflects your actual records retrieved from the system.</li>
-            <li>Improved the way donation history is loaded and displayed.</li>
+            <li>Fixed the <strong>Recent Summary</strong> so it shows your <strong>next eligible donation date</strong> instead of your last donation date.</li>
+            <li>Standardized date formatting across the application for a consistent display.</li>
           </ul>
 
-          <h4 className="release-h3">Bug Fixes and Improvements</h4>
+          <h4 className="release-h3">Performance and Stability</h4>
           <ul className="release-list">
+            <li>Improved application startup and overall responsiveness.</li>
+            <li>Reduced the installed app size through build optimization.</li>
             <li>Fixed various minor bugs identified during testing.</li>
-            <li>Improved application stability and overall user experience.</li>
-            <li>Refined existing functionality based on testing and feedback.</li>
           </ul>
 
           <h3 className="release-h2">Version Information</h3>
@@ -106,8 +119,8 @@ function ReleasesContent() {
             <table className="release-table">
               <tbody>
                 <tr><th>Application</th><td>VELLA — Virtual Enhanced Lifeline for Lifeblood Accessibility</td></tr>
-                <tr><th>Application Version</th><td><code>1.1.6 (Build 7)</code></td></tr>
-                <tr><th>Release Version</th><td><code>v1.1.6</code></td></tr>
+                <tr><th>Application Version</th><td><code>1.2.0 (Build 8)</code></td></tr>
+                <tr><th>Release Version</th><td><code>v1.2.0</code></td></tr>
                 <tr><th>Release Type</th><td>Beta</td></tr>
                 <tr><th>Platform</th><td>Android</td></tr>
                 <tr><th>Build Type</th><td>Release</td></tr>
