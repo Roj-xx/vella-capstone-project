@@ -44,6 +44,18 @@ class DonationHistoryCard extends StatelessWidget {
   final int totalVerifiedDonations;
   final String lastDonationDate;
   final int daysRemaining;
+
+  /// Pre-formatted na "next eligible donation date" (format na `Mon DD, YYYY`)
+  /// para sa Recent Summary.
+  ///
+  /// Itinatago ito bilang hiwalay na param KASI `lastDonationDate` ay
+  /// display-formatted na string (hal. `Feb. 15, 2026`), kaya hindi ito
+  /// mababasa ng [parseDonationDate] at hindi kayang kalkulahin ang
+  /// +3 buwan dito. Kaya ang tawag dito ang nagko-compute ng tunay na petsa
+  /// mula sa raw `lastDonationDate` ng user session, gaya ng ginagawa ng
+  /// donation history screen.
+  final String? nextEligibleDateText;
+
   final VoidCallback? onViewCompleteHistory;
 
   const DonationHistoryCard({
@@ -53,6 +65,7 @@ class DonationHistoryCard extends StatelessWidget {
     this.totalVerifiedDonations = 0,
     this.lastDonationDate = '—',
     this.daysRemaining = 0,
+    this.nextEligibleDateText,
     this.onViewCompleteHistory,
   });
 
@@ -315,7 +328,9 @@ class DonationHistoryCard extends StatelessWidget {
                       Text(
                         eligibleNow
                             ? "You're ready for your next blood donation."
-                            : 'Your next eligible donation date is $lastDonationDate.',
+                            : nextEligibleDateText != null
+                                ? 'Your next eligible donation date is $nextEligibleDateText.'
+                                : 'Your next eligible donation date is still being computed. Please try again shortly.',
                         style: TextStyle(
                           fontFamily: 'GoogleSans',
                           fontSize: s(10.5),

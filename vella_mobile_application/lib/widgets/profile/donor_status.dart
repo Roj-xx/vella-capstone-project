@@ -114,6 +114,29 @@ DateTime? parseDonationDate(String? raw) {
   return DateTime.tryParse(value);
 }
 
+/// Ipinapakita ang petsa bilang `Mon DD, YYYY` (hal. `Feb 15, 2026`) — ang
+/// parehong format na ginagamit sa donation history at profile preview.
+///
+/// Dito nakatira ang canonical implementation para hindi na mag-drift ang
+/// dalawang screen (unclear kung aling petsa ang ipinapakita).
+String formatDonationMonthDay(DateTime date) {
+  const abbreviated = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${abbreviated[date.month - 1]} ${date.day}, ${date.year}';
+}
+
 /// Ang petsa kung kailan muling magiging eligible ang isang verified
 /// donor — 3 buwan pagkatapos ng huling donasyon. `null` kapag wala pang
 /// record ng donasyon (i.e., first-time donor pa lang).

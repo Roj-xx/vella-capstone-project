@@ -482,6 +482,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     totalVerifiedDonations: _user.donationCount,
                     lastDonationDate: _user.lastDonated,
                     daysRemaining: _daysUntilEligible,
+                    nextEligibleDateText: _nextEligibleDate == null
+                        ? null
+                        : formatDonationMonthDay(_nextEligibleDate!),
                     onViewCompleteHistory: _onViewDonationHistory,
                   ),
                   const SizedBox(height: 24),

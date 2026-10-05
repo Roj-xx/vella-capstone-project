@@ -157,23 +157,8 @@ List<_HistoryYearGroup> _groupsFromApiRecords(List<dynamic> records) {
       .toList();
 }
 
-String _formatLastDonationDate(DateTime date) {
-  const abbreviated = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return '${abbreviated[date.month - 1]} ${date.day}, ${date.year}';
-}
+String _formatLastDonationDate(DateTime date) =>
+    formatDonationMonthDay(date);
 
 class DonationHistoryScreen extends StatefulWidget {
   const DonationHistoryScreen({super.key});
