@@ -1,10 +1,26 @@
-const { db, FieldValue } = require("../config/firebase");
+const { db, admin, FieldValue } = require("../config/firebase");
 const { decorateProfile } = require("../helpers/nameHelpers");
 
 // Ang feedback ay naka-imbak bilang isang dokumento bawat user sa
 // `feedback/{uid}` collection. Ang mobile app ang nagpapasya kung
 // kailangan pang bumukas ang rating/comment form: kapag may feedback na,
 // ipinapakita nito na naka-submit na at pwede pang mag-resubmit.
+
+// Ang Firestore Timestamp ay ibinabalik bilang ISO string para ma-parse
+// nang tama ng mobile app at web portal (ang raw Timestamp object ay
+// nagiging `{_seconds, _nanoseconds}` sa JSON at nagiging invalid date).
+const serializeTimestamp = (value) =>
+    value instanceof admin.firestore.Timestamp
+        ? value.toDate().toISOString()
+        : null;
+
+const toApiFeedback = ({ id, ...data }) => ({
+    uid: id,
+    ...data,
+    createdAt: serializeTimestamp(data.createdAt),
+    updatedAt: serializeTimestamp(data.updatedAt),
+});
+
 const getFeedback = async (uid) => {
     const feedbackDoc = await db.collection("feedback").doc(uid).get();
 
@@ -12,10 +28,7 @@ const getFeedback = async (uid) => {
         return null;
     }
 
-    return {
-        uid: feedbackDoc.id,
-        ...feedbackDoc.data(),
-    };
+    return toApiFeedback({ id: feedbackDoc.id, ...feedbackDoc.data() });
 };
 
 const saveFeedback = async (uid, { rating, comment }) => {
@@ -50,10 +63,7 @@ const saveFeedback = async (uid, { rating, comment }) => {
 
     const saved = await feedbackRef.get();
 
-    return {
-        uid: saved.id,
-        ...saved.data(),
-    };
+    return toApiFeedback({ id: saved.id, ...saved.data() });
 };
 
 const listFeedback = async () => {
@@ -62,10 +72,9 @@ const listFeedback = async () => {
         .orderBy("updatedAt", "desc")
         .get();
 
-    return snapshot.docs.map((doc) => ({
-        uid: doc.id,
-        ...doc.data(),
-    }));
+    return snapshot.docs.map((doc) =>
+        toApiFeedback({ id: doc.id, ...doc.data() })
+    );
 };
 
 module.exports = {

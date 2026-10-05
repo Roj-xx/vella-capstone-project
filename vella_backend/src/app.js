@@ -30,6 +30,7 @@ const statsRoutes = require("./routes/statsRoutes");
 const migrationRoutes = require("./routes/migrationRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const systemAdminRoutes = require("./routes/systemAdminRoutes");
+const analyticsRoutes = require("./routes/analyticsRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 
 const API_VERSION = "/api/v1";
@@ -48,6 +49,7 @@ app.use(`${API_VERSION}`, donationHistoryRoutes);
 app.use(`${API_VERSION}`, statsRoutes);
 app.use(`${API_VERSION}/migrate`, migrationRoutes);
 app.use(`${API_VERSION}/notifications`, notificationRoutes);
+app.use(`${API_VERSION}/analytics`, analyticsRoutes);
 app.use(`${API_VERSION}/feedback`, feedbackRoutes);
 
 // JSON error handler para sa mga error na hindi nahagis ng controller/junction

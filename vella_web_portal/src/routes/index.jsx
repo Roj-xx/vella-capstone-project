@@ -15,10 +15,10 @@ import AdminLayout from "../layouts/AdminLayout";
 import RequestRecordDetails from "../pages/RequestRecordDetails";
 import Notifications from "../pages/Notifications";
 import SystemAdmin from "../pages/SystemAdmin";
+import SystemAdminFeedback from "../pages/SystemAdminFeedback";
 import RewardsLeaderboard from "../pages/RewardsLeaderboard";
 import EducationalContent from "../pages/EducationalContent";
 import ReportsAnalytics from "../pages/ReportsAnalytics";
-import Feedback from "../pages/Feedback";
 const ReleaseNotes = lazy(() => import("../pages/ReleaseNotes"));
 const LegalDocs = lazy(() => import("../pages/LegalDocs"));
 
@@ -111,10 +111,6 @@ export const router = createBrowserRouter([
             path: "education",
             element: <EducationalContent />,
           },
-          {
-            path: "feedback",
-            element: <Feedback />,
-          },
         ],
       },
     ],
@@ -126,6 +122,10 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: <SystemAdmin />,
+      },
+      {
+        path: "feedback",
+        element: <SystemAdminFeedback />,
       },
     ],
   },
