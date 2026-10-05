@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
@@ -17,6 +18,8 @@ class DonorRecordDuplicateScreen extends StatefulWidget {
   final DonorMatchInfo info;
 
   const DonorRecordDuplicateScreen({super.key, required this.info});
+
+  static const String facebookUrl = 'https://www.facebook.com/vella.savinglives';
 
   @override
   State<DonorRecordDuplicateScreen> createState() =>
@@ -100,6 +103,25 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
     );
+  }
+
+  Future<void> _openFacebook() async {
+    try {
+      await launchUrl(
+        Uri.parse(DonorRecordDuplicateScreen.facebookUrl),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Unable to open Facebook right now. Please try again.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
@@ -199,10 +221,6 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
   Widget _buildInfoCard() {
     final rows = <(IconData, String, String)>[
       (Icons.person_outline, 'FULL NAME', widget.info.fullName),
-      (Icons.calendar_today_outlined, 'DATE OF BIRTH', widget.info.dateOfBirth),
-      (Icons.wc_outlined, 'GENDER', widget.info.gender),
-      (Icons.location_on_outlined, 'ADDRESS', widget.info.address),
-      (Icons.call_outlined, 'MOBILE NUMBER', widget.info.mobileNumber),
       if (_linkedEmail.isNotEmpty)
         (Icons.email_outlined, 'LINKED EMAIL', _linkedEmail),
     ];
@@ -374,7 +392,7 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
           width: double.infinity,
           height: 44,
           child: TextButton(
-            onPressed: _goToLogin,
+            onPressed: _openFacebook,
             style: TextButton.styleFrom(
               backgroundColor: const Color(0xFFF0F0F0),
               foregroundColor: AppColors.textMuted,

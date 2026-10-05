@@ -55,6 +55,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   final TextEditingController middleNameController =
       TextEditingController();
   final TextEditingController mobileController = TextEditingController();
+  final TextEditingController barangayController = TextEditingController();
+  final FocusNode _barangayFocusNode = FocusNode();
 
   String? selectedNameSuffix;
 
@@ -65,6 +67,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   String? selectedProvince;
   String? selectedMunicipality;
   String? selectedBarangay;
+  bool _barangaySuggestionsVisible = false;
 
   String? selectedBloodType;
   String? selectedDonorType;
@@ -146,6 +149,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     selectedMunicipality,
   );
 
+  List<String> get filteredBarangays {
+    final query = barangayController.text.trim().toLowerCase();
+    if (query.isEmpty) return [];
+    final available = barangays;
+    return available.where((b) => b.toLowerCase().contains(query)).toList();
+  }
+
   String get formattedBirthDate =>
       birthDate == null ? '' : _formatDate(birthDate!);
 
@@ -223,6 +233,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
     lastNameController.dispose();
     middleNameController.dispose();
     mobileController.dispose();
+    barangayController.dispose();
+    _barangayFocusNode.dispose();
     _fieldAnimController.dispose();
     super.dispose();
   }
@@ -252,11 +264,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   Future<void> _pickBirthDate() async {
     final now = DateTime.now();
+    final minAgeCutoff = DateTime(now.year - 15, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
       initialDate: birthDate ?? DateTime(now.year - 18, now.month, now.day),
       firstDate: DateTime(1900),
-      lastDate: now,
+      lastDate: minAgeCutoff,
       builder: _compactDatePickerBuilder,
     );
 
@@ -1045,6 +1058,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     onChanged: (value) {
                       setState(() => selectedNameSuffix = value);
                     },
+                    onClear: () {
+                      setState(() => selectedNameSuffix = null);
+                    },
                     decoration: _inputDecoration(
                       hintText: 'Select suffix',
                       prefixIcon: Icon(
@@ -1201,6 +1217,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       selectedProvince = null;
                       selectedMunicipality = null;
                       selectedBarangay = null;
+                      barangayController.clear();
+                      _barangaySuggestionsVisible = false;
                     });
                   },
                   decoration: _inputDecoration(
@@ -1229,6 +1247,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       selectedProvince = value;
                       selectedMunicipality = null;
                       selectedBarangay = null;
+                      barangayController.clear();
+                      _barangaySuggestionsVisible = false;
                     });
                   },
                   decoration: _inputDecoration(
@@ -1257,6 +1277,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     setState(() {
                       selectedMunicipality = value;
                       selectedBarangay = null;
+                      barangayController.clear();
+                      _barangaySuggestionsVisible = false;
                     });
                   },
                   decoration: _inputDecoration(
@@ -1276,27 +1298,175 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               _animatedIn(
                 begin: 0.25,
                 end: 0.70,
-                child: _DropdownField<String>(
-                  value: selectedBarangay,
-                  hint: 'Select barangay',
-                  items: barangays,
-                  fontSize: _fieldFontSize,
-                  onChanged: (value) {
-                    setState(() {
-                      selectedBarangay = value;
-                    });
-                  },
-                  decoration: _inputDecoration(
-                    hintText: 'Select barangay',
-                    prefixIcon: Icon(
-                      Icons.location_on_outlined,
-                      color: const Color(0xFF98A2B3),
-                      size: _iconSize,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: barangayController,
+                      focusNode: _barangayFocusNode,
+                      enabled: selectedMunicipality != null,
+                      style: TextStyle(
+                        fontFamily: 'GoogleSans',
+                        fontSize: _fieldFontSize,
+                        color: const Color(0xFF222222),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          if (selectedBarangay != null &&
+                              selectedBarangay != value.trim()) {
+                            selectedBarangay = null;
+                          }
+                          _barangaySuggestionsVisible =
+                              value.trim().isNotEmpty;
+                        });
+                      },
+                      decoration: _inputDecoration(
+                        hintText: 'Search barangay',
+                        prefixIcon: Icon(
+                          Icons.location_on_outlined,
+                          color: const Color(0xFF98A2B3),
+                          size: _iconSize,
+                        ),
+                        suffixIcon: barangayController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: Color(0xFF98A2B3),
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    barangayController.clear();
+                                    selectedBarangay = null;
+                                    _barangaySuggestionsVisible = false;
+                                    _barangayFocusNode.requestFocus();
+                                  });
+                                },
+                              )
+                            : null,
+                      ).copyWith(
+                        errorText: missingBarangay
+                            ? 'Barangay is required'
+                            : null,
+                      ),
                     ),
-                  ),
-                  enabled: selectedMunicipality != null,
-                  showError: missingBarangay,
-                  errorText: 'Barangay is required',
+                    if (selectedMunicipality != null &&
+                        _barangaySuggestionsVisible &&
+                        barangayController.text.trim().isNotEmpty &&
+                        filteredBarangays.isNotEmpty)
+                      Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.only(top: 6 * _scale),
+                        constraints: BoxConstraints(
+                          maxHeight: 190 * _scale,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFFE4E7EC),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.symmetric(vertical: 4 * _scale),
+                          itemCount: filteredBarangays.length,
+                          separatorBuilder: (_, _) => const Divider(
+                            height: 1,
+                            thickness: 0.5,
+                            indent: 12,
+                            endIndent: 12,
+                            color: Color(0xFFF0F0F2),
+                          ),
+                          itemBuilder: (context, index) {
+                            final option = filteredBarangays[index];
+                            final isSelected = selectedBarangay == option;
+                            return InkWell(
+                              key: ValueKey('barangay-suggestion-$option'),
+                              onTap: () {
+                                setState(() {
+                                  barangayController.text = option;
+                                  barangayController.selection =
+                                      TextSelection.collapsed(
+                                    offset: option.length,
+                                  );
+                                  selectedBarangay = option;
+                                  _barangaySuggestionsVisible = false;
+                                  _barangayFocusNode.unfocus();
+                                });
+                              },
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 14 * _scale,
+                                  vertical: 11 * _scale,
+                                ),
+                                color: isSelected
+                                    ? const Color(0xFFFDF0EF)
+                                    : Colors.transparent,
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        option,
+                                        style: TextStyle(
+                                          fontFamily: 'GoogleSans',
+                                          fontSize: _fieldFontSize,
+                                          fontWeight:
+                                              isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                          color: isSelected
+                                              ? kBrandRed
+                                              : kTextPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isSelected)
+                                      const Icon(
+                                        Icons.check_rounded,
+                                        size: 16,
+                                        color: kBrandRed,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    if (selectedMunicipality != null &&
+                        _barangaySuggestionsVisible &&
+                        barangayController.text.trim().isNotEmpty &&
+                        filteredBarangays.isEmpty &&
+                        selectedBarangay == null)
+                      Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.only(top: 6 * _scale),
+                        padding: EdgeInsets.symmetric(
+                          vertical: 12 * _scale,
+                          horizontal: 14 * _scale,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF7F8FA),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'No barangay found for "${barangayController.text.trim()}".',
+                          style: TextStyle(
+                            fontFamily: 'GoogleSans',
+                            fontSize: _fieldFontSize,
+                            color: const Color(0xFF98A2B3),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
@@ -2343,6 +2513,7 @@ class _DropdownField<T> extends StatelessWidget {
   final bool showError;
   final String? errorText;
   final double? fontSize;
+  final VoidCallback? onClear;
 
   const _DropdownField({
     required this.value,
@@ -2354,6 +2525,7 @@ class _DropdownField<T> extends StatelessWidget {
     this.showError = false,
     this.errorText,
     this.fontSize,
+    this.onClear,
   });
 
   @override
@@ -2362,11 +2534,16 @@ class _DropdownField<T> extends StatelessWidget {
       errorText: showError ? errorText : null,
     );
 
-    return DropdownButtonFormField<T>(
+    final bool showClear = onClear != null && value != null;
+
+    final dropDownField = DropdownButtonFormField<T>(
       initialValue: value,
       isExpanded: true,
       onChanged: enabled ? onChanged : null,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+      icon: Padding(
+        padding: EdgeInsets.only(right: showClear ? 32 : 0),
+        child: const Icon(Icons.keyboard_arrow_down_rounded),
+      ),
       style: TextStyle(
         fontFamily: 'GoogleSans',
         fontSize: fontSize ?? 15,
@@ -2395,6 +2572,32 @@ class _DropdownField<T> extends StatelessWidget {
             ),
           )
           .toList(),
+    );
+
+    if (!showClear) {
+      return dropDownField;
+    }
+
+    return Stack(
+      children: [
+        dropDownField,
+        Positioned(
+          right: 4,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: IconButton(
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: Color(0xFF98A2B3),
+              ),
+              tooltip: 'Clear selection',
+              onPressed: onClear,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

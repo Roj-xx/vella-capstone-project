@@ -11,10 +11,16 @@ class TermsAndConditionsScreen extends StatefulWidget {
   /// If not provided, the default behavior is Navigator.pop(context, false).
   final VoidCallback? onDecline;
 
+  /// View-only mode (e.g. opened from Privacy & Security): hides the
+  /// Accept/Decline bar and shows only a back button. Consent is already
+  /// given by having an account, so the user only needs to read.
+  final bool readOnly;
+
   const TermsAndConditionsScreen({
     super.key,
     this.onAccept,
     this.onDecline,
+    this.readOnly = false,
   });
 
   @override
@@ -123,23 +129,42 @@ class _TermsAndConditionsScreenState
           children: [
             _TermsContent(
               scrollController: _scrollController,
+              readOnly: widget.readOnly,
             ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 16,
-              child: SlideTransition(
-                position: _barSlide,
-                child: FadeTransition(
-                  opacity: _barFade,
-                  child: _LiquidGlassActionBar(
-                    isAcceptEnabled: _hasReadToEnd,
-                    onDecline: _handleDecline,
-                    onAccept: _handleAccept,
+            if (!widget.readOnly)
+              Positioned(
+                left: 20,
+                right: 20,
+                bottom: 16,
+                child: SlideTransition(
+                  position: _barSlide,
+                  child: FadeTransition(
+                    opacity: _barFade,
+                    child: _LiquidGlassActionBar(
+                      isAcceptEnabled: _hasReadToEnd,
+                      onDecline: _handleDecline,
+                      onAccept: _handleAccept,
+                    ),
                   ),
                 ),
               ),
-            ),
+            if (widget.readOnly)
+              Positioned(
+                top: 12,
+                left: 16,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.pop(context),
+                    borderRadius: BorderRadius.circular(999),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Color(0xFF101828),
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -150,9 +175,11 @@ class _TermsAndConditionsScreenState
 /// Scrollable EULA and Terms content.
 class _TermsContent extends StatefulWidget {
   final ScrollController scrollController;
+  final bool readOnly;
 
   const _TermsContent({
     required this.scrollController,
+    this.readOnly = false,
   });
 
   @override
@@ -232,11 +259,14 @@ class _TermsContentState extends State<_TermsContent> {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       controller: widget.scrollController,
-      padding: const EdgeInsets.only(bottom: 130),
+      padding: EdgeInsets.only(
+        bottom: widget.readOnly ? 48 : 130,
+        top: widget.readOnly ? 56 : 0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _HelloBanner(),
+          _HelloBanner(readOnly: widget.readOnly),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -313,7 +343,9 @@ class _TermsContentState extends State<_TermsContent> {
 
 /// Top greeting banner.
 class _HelloBanner extends StatelessWidget {
-  const _HelloBanner();
+  final bool readOnly;
+
+  const _HelloBanner({this.readOnly = false});
 
   @override
   Widget build(BuildContext context) {
@@ -339,12 +371,12 @@ class _HelloBanner extends StatelessWidget {
         20,
         22,
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Hello!',
+            readOnly ? 'VELLA Terms & Conditions' : 'Hello!',
             style: TextStyle(
               fontFamily: 'GoogleSans',
               fontSize: 17,
@@ -354,9 +386,13 @@ class _HelloBanner extends StatelessWidget {
           ),
           SizedBox(height: 5),
           Text(
-            'Before you can create an account, please read and '
-            'accept the VELLA End-User License Agreement, Terms '
-            'and Conditions, and Privacy Policy.',
+            readOnly
+                ? 'This is the VELLA End-User License Agreement, Terms '
+                    'and Conditions, and Privacy Policy that you accepted '
+                    'when you created your account.'
+                : 'Before you can create an account, please read and '
+                    'accept the VELLA End-User License Agreement, Terms '
+                    'and Conditions, and Privacy Policy.',
             textAlign: TextAlign.justify,
             style: TextStyle(
               fontFamily: 'GoogleSans',

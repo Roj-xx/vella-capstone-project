@@ -115,14 +115,11 @@ class _DonorRecordMatchingScreenState extends State<DonorRecordMatchingScreen>
     super.initState();
 
     _fields = [
-      _FieldCheckItem(label: 'FULL NAME', value: widget.info.fullName),
-      _FieldCheckItem(label: 'DATE OF BIRTH', value: widget.info.dateOfBirth),
-      _FieldCheckItem(label: 'GENDER', value: widget.info.gender),
-      _FieldCheckItem(label: 'ADDRESS', value: widget.info.address),
-      _FieldCheckItem(
-        label: 'MOBILE NUMBER',
-        value: widget.info.mobileNumber,
-      ),
+      _FieldCheckItem(label: 'FULL NAME', value: ''),
+      _FieldCheckItem(label: 'DATE OF BIRTH', value: ''),
+      _FieldCheckItem(label: 'GENDER', value: ''),
+      _FieldCheckItem(label: 'ADDRESS', value: ''),
+      _FieldCheckItem(label: 'MOBILE NUMBER', value: ''),
     ];
 
     _illustrationController = AnimationController(

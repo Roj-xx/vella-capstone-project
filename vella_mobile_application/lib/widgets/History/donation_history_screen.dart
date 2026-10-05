@@ -247,7 +247,11 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
       if (lastDate.isNotEmpty) {
         _lastDonationDate = lastDate;
       } else if (_user.lastDonationDate.isNotEmpty) {
-        _lastDonationDate = _user.lastDonationDate;
+        // Normalize ang fallback (hal. "2026-02-15" o "02/15/2026") sa
+        // parehong "Mon DD, YYYY" format na ginagamit sa profile page.
+        final parsed = parseDonationDate(_user.lastDonationDate);
+        _lastDonationDate =
+            parsed == null ? _user.lastDonationDate : _formatLastDonationDate(parsed);
       }
       if (loaded.isNotEmpty) {
         final latest = loaded.map((g) => g.year).reduce((a, b) => a > b ? a : b);
@@ -503,6 +507,11 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
     final nextEligible = nextEligibleDateFrom(_user.lastDonationDate);
     final daysRemaining =
         nextEligible == null ? 0 : nextEligible.difference(DateTime.now()).inDays;
+    // Para sa Recent Summary — ang "next eligible" date ang ipinapakita,
+    // hindi ang last donation date.
+    final nextEligibleText = nextEligible == null
+        ? null
+        : _formatLastDonationDate(nextEligible);
 
     return Container(
       width: double.infinity,
@@ -602,7 +611,7 @@ class _DonationHistoryScreenState extends State<DonationHistoryScreen>
                       Text(
                         eligibleNow
                             ? "You're ready for your next blood donation."
-                            : 'Your next eligible donation date is $lastDonationDate.',
+                            : 'Your next eligible donation date is $nextEligibleText.',
                         style: const TextStyle(
                           fontFamily: 'GoogleSans',
                           fontSize: 9.5,

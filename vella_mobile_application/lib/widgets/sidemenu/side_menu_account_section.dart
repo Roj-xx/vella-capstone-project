@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'privacy_security_screen.dart';
 import 'side_menu_item_tile.dart';
 import 'side_menu_placeholder_screen.dart';
 
@@ -11,6 +12,16 @@ class SideMenuAccountSection extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (context) => SideMenuPlaceholderScreen(title: title),
+      ),
+    );
+  }
+
+  void _openPrivacySecurity(BuildContext context) {
+    Navigator.pop(context); // Isara muna ang Side Menu Drawer
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const PrivacySecurityScreen(),
       ),
     );
   }
@@ -60,7 +71,7 @@ class SideMenuAccountSection extends StatelessWidget {
                 iconColor: const Color(0xFFB42318),
                 title: 'Privacy & Security',
                 subtitle: 'Password, security and privacy',
-                onTap: () => _navigateTo(context, 'Privacy & Security'),
+                onTap: () => _openPrivacySecurity(context),
               ),
             ],
           ),

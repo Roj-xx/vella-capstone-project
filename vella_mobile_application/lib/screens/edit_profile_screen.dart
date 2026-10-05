@@ -325,11 +325,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       } catch (_) {}
     }
 
+    final now = DateTime.now();
+    final minAgeCutoff = DateTime(now.year - 15, now.month, now.day);
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
       firstDate: DateTime(1940),
-      lastDate: DateTime.now(),
+      lastDate: minAgeCutoff,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

@@ -8,8 +8,22 @@ import '../../core/theme/theme.dart';
 class AboutVellaScreen extends StatelessWidget {
   const AboutVellaScreen({super.key});
 
-  static const String _appVersion = '1.1.5';
-  static const String _buildNumber = '6';
+  /// Ang version at build number ay galing sa `version:` field ng
+  /// pubspec.yaml (e.g. `1.2.0+8`). Awtomatikong ipinapasa ito ng Flutter
+  /// tool bilang `FLUTTER_BUILD_NAME` at `FLUTTER_BUILD_NUMBER` dart-define
+  /// sa bawat build, kaya pubspec ang single source of truth at hindi na
+  /// nang mag-drift ang in-app label.
+  ///
+  /// Ang `defaultValue` ay fallback lang para sa bihawang edge case na
+  /// walang define (hal. handcrafted na `flutter run` konfigurasyon).
+  static const String _appVersion = String.fromEnvironment(
+    'FLUTTER_BUILD_NAME',
+    defaultValue: '1.2.0',
+  );
+  static const String _buildNumber = String.fromEnvironment(
+    'FLUTTER_BUILD_NUMBER',
+    defaultValue: '8',
+  );
   static const String _facebookUrl = 'https://www.facebook.com/vella.savinglives';
 
   Future<void> _openFacebook(BuildContext context) async {
