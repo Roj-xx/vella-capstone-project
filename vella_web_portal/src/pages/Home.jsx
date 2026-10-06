@@ -326,12 +326,12 @@ function HeroBackdrop() {
    ================================================== */
 const DEFAULT_HERO_STATS = {
   registeredUsers: {
-    value: 1250,
+    value: null,
     suffix: "+",
     label: "Registered Users",
   },
   verifiedDonors: {
-    value: 840,
+    value: null,
     suffix: "+",
     label: "Verified Donors",
   },

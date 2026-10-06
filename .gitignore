@@ -93,3 +93,6 @@ coverage/
 *.swp
 *.swo
 *~
+
+# Docs / Working notes
+docs/
