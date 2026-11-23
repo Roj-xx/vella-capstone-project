@@ -109,6 +109,16 @@ flutter:
     - assets/images/learn_blood_icon.png
     - assets/images/no_donation_history.png
     - assets/images/blood_icon.png
+    - assets/images/red_human_blood.png
+    - assets/images/white_human_blood.png
+    - assets/images/blood_bag.png
+    - assets/images/learn/learn_quick_quiz.jpg
+    - assets/images/learn/learn_blood_type.jpg
+    - assets/images/learn/learn_donation_journey.jpg
+    - assets/images/learn/learn_emergency_surgery.jpg
+    - assets/images/learn/learn_childbirth.jpg
+    - assets/images/learn/learn_accident_trauma.jpg
+    - assets/images/learn/learn_cancer_treatment.jpg
 
 
 
