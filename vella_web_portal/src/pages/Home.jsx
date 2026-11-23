@@ -593,17 +593,46 @@ function Hero({ stats }) {
           <div className="phone-stage-glow" />
 
           <div className="phone phone-back phone-desktop">
-            <img src={splashPhone} alt="" />
+            <img
+              src={splashPhone}
+              alt=""
+              width="4050"
+              height="4050"
+              loading="eager"
+              decoding="async"
+            />
           </div>
           <div className="phone phone-front phone-desktop">
-            <img src={homePhone} alt="" />
+            <img
+              src={homePhone}
+              alt=""
+              width="3994"
+              height="3994"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
           </div>
 
           <div className="phone phone-mobile phone-mobile-1">
-            <img src={mobile1Phone} alt="" />
+            <img
+              src={mobile1Phone}
+              alt=""
+              width="4114"
+              height="4114"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
           <div className="phone phone-mobile phone-mobile-2">
-            <img src={mobile2Phone} alt="" />
+            <img
+              src={mobile2Phone}
+              alt=""
+              width="3960"
+              height="3858"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
       </div>
@@ -780,11 +809,20 @@ function Navbar() {
               src={vellaWhiteLogo}
               alt=""
               className="nav-brand-logo nav-brand-logo--white"
+              width="426"
+              height="426"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
             />
             <img
               src={vellaRedLogo}
               alt=""
               className="nav-brand-logo nav-brand-logo--red"
+              width="2009"
+              height="2340"
+              loading="lazy"
+              decoding="async"
             />
           </span>
           <strong className="nav-brand-text-wrap">
@@ -1104,6 +1142,9 @@ function AboutVella() {
                     alt={photo.alt}
                     className="about-photo-img"
                     loading="lazy"
+                    decoding="async"
+                    width="4000"
+                    height="2857"
                     draggable={false}
                   />
                   <div className="about-photo-overlay" aria-hidden="true" />
@@ -1119,6 +1160,9 @@ function AboutVella() {
                     alt=""
                     className="about-photo-img"
                     loading="lazy"
+                    decoding="async"
+                    width="4000"
+                    height="2857"
                     draggable={false}
                   />
                   <div className="about-photo-overlay" aria-hidden="true" />
@@ -1402,6 +1446,8 @@ const FEATURES_DATA = [
     description:
       "Find blood requests that match your blood type and eligibility, then respond when you can help.",
     image: bloodRequestsImg,
+    width: 1086,
+    height: 1448,
     alt: "VELLA Respond to Blood Requests screen",
     isComingSoon: false,
   },
@@ -1415,6 +1461,8 @@ const FEATURES_DATA = [
     description:
       "Discover upcoming donation drives, check your eligibility, and join activities that fit your availability.",
     image: donationDrivesImg,
+    width: 1086,
+    height: 1448,
     alt: "VELLA Join Donation Drives screen",
     isComingSoon: false,
   },
@@ -1428,6 +1476,8 @@ const FEATURES_DATA = [
     description:
       "Stay informed about your donation eligibility and interval, so you know when you can safely donate again.",
     image: eligibilityImg,
+    width: 1086,
+    height: 1448,
     alt: "VELLA Eligibility Tracking screen",
     isComingSoon: false,
   },
@@ -1441,6 +1491,8 @@ const FEATURES_DATA = [
     description:
       "View your previous donations and keep track of your participation over time.",
     image: donationHistoryImg,
+    width: 1086,
+    height: 1448,
     alt: "VELLA Donation History screen",
     isComingSoon: false,
   },
@@ -1454,6 +1506,8 @@ const FEATURES_DATA = [
     description:
       "Access your digital donor information whenever you need it, directly from the VELLA app.",
     image: donorCardImg,
+    width: 1173,
+    height: 1341,
     alt: "VELLA Digital Donor Card screen",
     isComingSoon: false,
   },
@@ -1467,6 +1521,8 @@ const FEATURES_DATA = [
     description:
       "Access blood donation education, earn non-monetary rewards, and see your contributions recognized through VELLA.",
     image: null,
+    width: null,
+    height: null,
     alt: "VELLA Learn and Rewards coming soon preview",
     isComingSoon: true,
   },
@@ -1713,6 +1769,9 @@ function Features() {
                         alt={currentFeature.alt}
                         className="features-screenshot"
                         loading="lazy"
+                        decoding="async"
+                        width={currentFeature.width || 1086}
+                        height={currentFeature.height || 1448}
                       />
                     ) : (
                       <div className="features-coming-soon-visual">
@@ -1809,6 +1868,8 @@ const TEAM_MEMBERS = [
     name: "Myren Joy N. Lawig",
     role: "Project Manager & UI/UX Designer",
     image: lawigProfileImg,
+    width: 400,
+    height: 400,
     alt: "Portrait of Myren Joy N. Lawig, Project Manager & UI/UX Designer at VELLA",
   },
   {
@@ -1816,6 +1877,8 @@ const TEAM_MEMBERS = [
     name: "John Ryan P. Rodelas",
     role: "Systems Analyst & Frontend Developer",
     image: rodelasProfileImg,
+    width: 400,
+    height: 400,
     alt: "Portrait of John Ryan P. Rodelas, Systems Analyst & Frontend Developer at VELLA",
   },
   {
@@ -1823,6 +1886,8 @@ const TEAM_MEMBERS = [
     name: "Jim Rodge M. Opis",
     role: "Researcher & Frontend Developer",
     image: opisProfileImg,
+    width: 400,
+    height: 400,
     alt: "Portrait of Jim Rodge M. Opis, Researcher & Frontend Developer at VELLA",
   },
   {
@@ -1830,6 +1895,8 @@ const TEAM_MEMBERS = [
     name: "Genroj Louise J. Laguna",
     role: "Programmer & Backend Developer",
     image: lagunaProfileImg,
+    width: 500,
+    height: 500,
     alt: "Portrait of Genroj Louise J. Laguna, Programmer & Backend Developer at VELLA",
   },
 ];
@@ -1946,6 +2013,9 @@ function Team() {
                       alt={member.alt}
                       className={`team-card__img team-card__img--${member.id}`}
                       loading="lazy"
+                      decoding="async"
+                      width={member.width || 400}
+                      height={member.height || 400}
                     />
                   </div>
 
@@ -2151,7 +2221,14 @@ function Footer() {
           <div className="footer-brand">
             <a className="footer-logo" href="#top" aria-label="Vella home">
               <span className="footer-logo-mark" aria-hidden="true">
-                <img src={vellaWhiteLogo} alt="" />
+                <img
+                  src={vellaWhiteLogo}
+                  alt=""
+                  width="426"
+                  height="426"
+                  loading="lazy"
+                  decoding="async"
+                />
               </span>
               <strong>VELLA</strong>
             </a>
@@ -2229,7 +2306,14 @@ export function WebsiteFooter() {
           <div className="footer-brand">
             <Link className="footer-logo" to={isHome ? "#top" : "/"} aria-label="Vella home">
               <span className="footer-logo-mark" aria-hidden="true">
-                <img src={vellaWhiteLogo} alt="" />
+                <img
+                  src={vellaWhiteLogo}
+                  alt=""
+                  width="426"
+                  height="426"
+                  loading="lazy"
+                  decoding="async"
+                />
               </span>
               <strong>VELLA</strong>
             </Link>
