@@ -561,7 +561,7 @@
 .hero-accent {
   position: relative;
   display: inline-block;
-  background: linear-gradient(105deg, #FFD27A 0%, #EFA63A 100%);
+  background: linear-gradient(105deg, #FFE5A3 0%, #FFCC4D 50%, #F5A429 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
