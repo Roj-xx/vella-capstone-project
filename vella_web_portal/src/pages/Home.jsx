@@ -561,7 +561,7 @@ function Hero({ stats }) {
               </Link>
             </div>
 
-            {/* Stats removed for now: {stats && (
+            {/* hero stats */}
             <div className="hero-stats" aria-label="Platform Credibility Statistics">
               <div className="hero-stat-item hero-stat-item-1">
                 <span className="hero-stat-number">
@@ -585,7 +585,6 @@ function Hero({ stats }) {
                 <span className="hero-stat-label">{donorsStat.label}</span>
               </div>
             </div>
-            )} */}
           </div>
         </div>
 
