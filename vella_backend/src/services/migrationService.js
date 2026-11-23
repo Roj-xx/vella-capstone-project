@@ -242,7 +242,12 @@ const buildCandidateInfo = (user) => {
             "",
         dateOfBirth: profile.dateOfBirth || "",
         gender: profile.gender || "",
-        mobileNumber: maskMobileNumber(profile.mobileNumber),
+        // A manual match requires the caller to already know this number, and
+        // older APKs send it back when claiming, so it must not be masked.
+        mobileNumber:
+            user.registrationType === REGISTRATION_TYPES.MANUAL
+                ? profile.mobileNumber || ""
+                : maskMobileNumber(profile.mobileNumber),
         address,
     };
 };
