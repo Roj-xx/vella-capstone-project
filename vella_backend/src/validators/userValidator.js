@@ -1,4 +1,4 @@
-const { ACCOUNT_STATUS } = require("../constants/enums");
+const { getTextFieldError } = require("../helpers/fieldChecks");
 
 const ALLOWED_GENDERS = [
     "male",
@@ -9,6 +9,15 @@ const ALLOWED_GENDERS = [
 const MOBILE_REGEX = /^09\d{9}$/;
 
 const validateCreateProfile = (data) => {
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        return {
+            isValid: false,
+            message: textError,
+        };
+    }
+
     const {
         firstName,
         lastName,
@@ -58,6 +67,15 @@ const validateCreateProfile = (data) => {
 };
 
 const validateUpdateProfile = (data) => {
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        return {
+            isValid: false,
+            message: textError,
+        };
+    }
+
     if (Object.keys(data).length === 0) {
         return {
             isValid: false,
@@ -92,16 +110,6 @@ const validateUpdateProfile = (data) => {
         return {
             isValid: false,
             message: "Invalid mobile number.",
-        };
-    }
-
-    if (
-        data.accountStatus &&
-        !Object.values(ACCOUNT_STATUS).includes(data.accountStatus)
-    ) {
-        return {
-            isValid: false,
-            message: "Invalid account status.",
         };
     }
 

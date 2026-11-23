@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
+import '../services/api_client.dart';
 import 'donor_record_matching_screen.dart';
 import 'login_screen.dart';
 
@@ -44,19 +45,22 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
     _loadDuplicateEmail();
   }
 
-  /// Kinukuha ang email ng umiiral nang APP account mula sa GET endpoint.
+  /// Kinukuha ang (naka-mask na) email ng umiiral nang APP account. POST
+  /// para hindi mapunta ang personal na impormasyon sa URL/server logs.
   Future<void> _loadDuplicateEmail() async {
     try {
-      final uri = Uri.parse(
-        'https://vella-capstone-project.onrender.com/api/v1/migrate/duplicate-email'
-        '?mobileNumber=${Uri.encodeQueryComponent(widget.info.mobileNumber)}'
-        '&dateOfBirth=${Uri.encodeQueryComponent(widget.info.dateOfBirth)}'
-        '&firstName=${Uri.encodeQueryComponent(widget.info.firstName)}'
-        '&lastName=${Uri.encodeQueryComponent(widget.info.lastName)}'
-        '&middleName=${Uri.encodeQueryComponent(widget.info.middleName)}'
-        '&nameSuffix=${Uri.encodeQueryComponent(widget.info.nameSuffix)}',
+      final response = await http.post(
+        Uri.parse('${ApiClient.baseUrl}/migrate/duplicate-email'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'mobileNumber': widget.info.mobileNumber,
+          'dateOfBirth': widget.info.dateOfBirth,
+          'firstName': widget.info.firstName,
+          'lastName': widget.info.lastName,
+          'middleName': widget.info.middleName,
+          'nameSuffix': widget.info.nameSuffix,
+        }),
       );
-      final response = await http.get(uri);
       if (response.statusCode < 200 || response.statusCode >= 300) return;
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final email = data['data']?['email'] as String? ?? '';

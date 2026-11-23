@@ -11,7 +11,18 @@ const ALLOWED_GENDERS = [
 
 const MOBILE_REGEX = /^09\d{9}$/;
 
+const { getTextFieldError } = require("../helpers/fieldChecks");
+
 const validateManualDonorCreation = (data) => {
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        return {
+            isValid: false,
+            message: textError,
+        };
+    }
+
     const {
         firstName,
         lastName,
@@ -89,6 +100,15 @@ const validateManualDonorCreation = (data) => {
 };
 
 const validateDonorUpdate = (data) => {
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        return {
+            isValid: false,
+            message: textError,
+        };
+    }
+
     if (Object.keys(data).length === 0) {
         return {
             isValid: false,
@@ -103,6 +123,20 @@ const validateDonorUpdate = (data) => {
         return {
             isValid: false,
             message: "Both first name and last name are required.",
+        };
+    }
+
+    if (data.gender && !ALLOWED_GENDERS.includes(data.gender)) {
+        return {
+            isValid: false,
+            message: "Invalid gender.",
+        };
+    }
+
+    if (data.mobileNumber && !MOBILE_REGEX.test(data.mobileNumber)) {
+        return {
+            isValid: false,
+            message: "Invalid mobile number.",
         };
     }
 
@@ -142,6 +176,15 @@ const validateDonorUpdate = (data) => {
 };
 
 const validateVerification = (data) => {
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        return {
+            isValid: false,
+            message: textError,
+        };
+    }
+
     if (
         data.adminRemarks !== undefined &&
         typeof data.adminRemarks !== "string"
@@ -158,6 +201,15 @@ const validateVerification = (data) => {
 };
 
 const validateRejection = (data) => {
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        return {
+            isValid: false,
+            message: textError,
+        };
+    }
+
     if (
         !data.adminRemarks ||
         typeof data.adminRemarks !== "string"

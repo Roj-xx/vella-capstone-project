@@ -304,7 +304,7 @@ const getDonorApplication = async (uid) => {
         db.collection("donors").doc(uid).get(),
     ]);
 
-    if (!userDoc.exists) {
+    if (!userDoc.exists || userDoc.data().role !== USER_ROLE.USER) {
         throw new Error("User profile not found.");
     }
 
@@ -352,7 +352,7 @@ const updateDonorApplication = async (uid, data) => {
     const userDoc = await userRef.get();
     const donorDoc = await donorRef.get();
 
-    if (!userDoc.exists) {
+    if (!userDoc.exists || userDoc.data().role !== USER_ROLE.USER) {
         throw new Error("User profile not found.");
     }
 
@@ -485,7 +485,7 @@ const verifyDonorApplication = async (adminUid, uid, donorData) => {
 
         const userDoc = await transaction.get(userRef);
 
-        if (!userDoc.exists) {
+        if (!userDoc.exists || userDoc.data().role !== USER_ROLE.USER) {
             throw new Error("User profile not found.");
         }
 
@@ -618,8 +618,19 @@ const rejectDonorApplication = async (
 
         const userDoc = await transaction.get(userRef);
 
-        if (!userDoc.exists) {
+        if (!userDoc.exists || userDoc.data().role !== USER_ROLE.USER) {
             throw new Error("User profile not found.");
+        }
+
+        const { donorStatus } = userDoc.data();
+
+        if (
+            donorStatus !== DONOR_STATUS.PENDING &&
+            donorStatus !== DONOR_STATUS.INCOMPLETE
+        ) {
+            throw new Error(
+                "Only pending or incomplete donor applications can be rejected."
+            );
         }
 
         const donorDoc = await transaction.get(donorRef);

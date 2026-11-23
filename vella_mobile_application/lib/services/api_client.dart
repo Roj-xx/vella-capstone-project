@@ -5,7 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 class ApiClient {
-  static const String baseUrl = 'https://vella-capstone-project.onrender.com/api/v1';
+  static const String host = 'https://vella-capstone-project.onrender.com';
+  static const String baseUrl = '$host/api/v1';
+
+  // Generous because the Render free tier can take ~50s to wake up.
+  static const Duration requestTimeout = Duration(seconds: 60);
 
   Future<Map<String, String>> _headers() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -32,7 +36,7 @@ class ApiClient {
     final response = await http.get(
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
-    );
+    ).timeout(requestTimeout);
 
     return _handleResponse(response);
   }
@@ -44,7 +48,7 @@ class ApiClient {
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
       body: jsonEncode(body),
-    );
+    ).timeout(requestTimeout);
 
     return _handleResponse(response);
   }
@@ -56,7 +60,7 @@ class ApiClient {
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
       body: jsonEncode(body),
-    );
+    ).timeout(requestTimeout);
 
     return _handleResponse(response);
   }
@@ -68,7 +72,7 @@ class ApiClient {
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
       body: jsonEncode(body),
-    );
+    ).timeout(requestTimeout);
 
     return _handleResponse(response);
   }
@@ -80,7 +84,7 @@ class ApiClient {
     final response = await http.delete(
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
-    );
+    ).timeout(requestTimeout);
 
     return _handleResponse(response);
   }
@@ -131,7 +135,7 @@ class ApiClient {
       ),
     );
 
-    final streamed = await request.send();
+    final streamed = await request.send().timeout(requestTimeout);
     final response = await http.Response.fromStream(streamed);
 
     return _handleResponse(response);

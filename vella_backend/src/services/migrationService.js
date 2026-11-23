@@ -13,6 +13,14 @@ const {
 
 const { buildFullName } = require("../helpers/nameHelpers");
 
+// Security (F5): tatanggapin lang ang Google ID token na inisyu para sa mga
+// OAuth client ng VELLA (mula sa google-services.json).
+const VELLA_GOOGLE_CLIENT_IDS = [
+    "509480913302-93e45qoadchbbrp408eissd65vga93vb.apps.googleusercontent.com",
+    "509480913302-m98ab6a4ptu1ggbv47tmk82c3iob4rku.apps.googleusercontent.com",
+    "509480913302-pccq1p8ksso5p9ns26pg9ra5fh2q5kbk.apps.googleusercontent.com",
+];
+
 // Na-normalize ang mobile number para saktong tugma sa kung paano ito
 // iniimbak sa profile (tingnan ang RegistrationService.normalizeMobileNumber).
 const normalizeMobileNumber = (raw) => {
@@ -88,6 +96,13 @@ const verifyGoogleIdToken = (googleIdToken) => {
                             return;
                         }
 
+                        if (!VELLA_GOOGLE_CLIENT_IDS.includes(payload.aud)) {
+                            reject(
+                                new Error("Invalid or expired Google credential.")
+                            );
+                            return;
+                        }
+
                         if (
                             payload.email_verified !== true &&
                             payload.email_verified !== "true"
@@ -135,10 +150,12 @@ const findManualCandidate = async ({
     lastName,
     middleName,
     nameSuffix,
+    mobileNumber,
     dateOfBirth,
 }) => {
     const nameKey = buildFullName({ firstName, lastName, middleName, nameSuffix }).toLowerCase();
     const dobKey = normalizeDateOfBirth(dateOfBirth);
+    const mobileKey = normalizeMobileNumber(mobileNumber);
 
     if (!nameKey || !dobKey) {
         return null;
@@ -149,51 +166,68 @@ const findManualCandidate = async ({
         .where("profile.dateOfBirth", "==", dobKey)
         .get();
 
-    // Kumpirmahin na tumutugma ang pangalan ng kandidato.
-    const doc = snapshot.docs.find((candidateDoc) => {
-        const profile = candidateDoc.data().profile || {};
-        return (
-            buildFullName({
-                firstName: profile.firstName,
-                lastName: profile.lastName,
-                middleName: profile.middleName,
-                nameSuffix: profile.nameSuffix,
-            }).toLowerCase() === nameKey
-        );
-    });
+    // Donor accounts lang (MANUAL, APP, MIGRATED) na tugma ang pangalan.
+    const matches = snapshot.docs
+        .map((doc) => ({ uid: doc.id, ...doc.data() }))
+        .filter((user) => {
+            const profile = user.profile || {};
+            return (
+                user.role === USER_ROLE.USER &&
+                buildFullName({
+                    firstName: profile.firstName,
+                    lastName: profile.lastName,
+                    middleName: profile.middleName,
+                    nameSuffix: profile.nameSuffix,
+                }).toLowerCase() === nameKey
+            );
+        });
 
-    if (!doc) {
-        return null;
-    }
+    // Security (F1): ang MANUAL record ay maaari lang i-claim kung tugma rin
+    // ang mobile number na nakaimbak dito — hindi sapat ang pangalan + DOB.
+    // Ang APP/MIGRATED match ay para lang sa duplicate detection, kaya
+    // pangalan + DOB pa rin ang basehan doon.
+    const manualMatch = matches.find(
+        (user) =>
+            user.registrationType === REGISTRATION_TYPES.MANUAL &&
+            mobileKey !== "" &&
+            normalizeMobileNumber(user.profile?.mobileNumber) === mobileKey
+    );
 
-    const user = doc.data();
-
-    // Tanggapin ang tugma para sa LAHAT ng donor account (MANUAL, APP, at
-    // MIGRATED — lahat ng ito ay may USER role). Hindi lang manual records.
-    // Hindi isinasama ang mga system/admin account at iba pang non-donor na
-    // account, dahil ang record-found feature ay para sa mga donor.
-    if (user.role !== USER_ROLE.USER) {
-        return null;
-    }
-
-    return {
-        uid: doc.id,
-        ...user,
-    };
+    return (
+        manualMatch ||
+        matches.find(
+            (user) => user.registrationType !== REGISTRATION_TYPES.MANUAL
+        ) ||
+        null
+    );
 };
 
-// Pinapadala ang basic display info ng candidate para sa record-found screen.
+// "09171234567" -> "09•••••4567"
+const maskMobileNumber = (value) => {
+    const digits = String(value || "");
+    if (digits.length < 6) return digits ? "•".repeat(digits.length) : "";
+    return digits.slice(0, 2) + "•".repeat(digits.length - 6) + digits.slice(-4);
+};
+
+// "juan.delacruz@gmail.com" -> "j•••@gmail.com"
+const maskEmail = (value) => {
+    const [local, domain] = String(value || "").split("@");
+    if (!local || !domain) return "";
+    return local[0] + "•••@" + domain;
+};
+
+// Display info para sa record-found screen. Security (F2): naka-mask ang
+// mobile number at hanggang munisipyo/probinsya lang ang address. Ang
+// pangalan at DOB ay ipinasok mismo ng user kaya ligtas ibalik.
 const buildCandidateInfo = (user) => {
     const profile = user.profile || {};
 
     const address = [
-        profile.barangay,
         profile.municipality,
         profile.province,
     ].filter((part) => part).join(", ");
 
     return {
-        uid: user.uid,
         registrationType: user.registrationType || "",
         firstName: profile.firstName || "",
         lastName: profile.lastName || "",
@@ -205,7 +239,7 @@ const buildCandidateInfo = (user) => {
             "",
         dateOfBirth: profile.dateOfBirth || "",
         gender: profile.gender || "",
-        mobileNumber: profile.mobileNumber || "",
+        mobileNumber: maskMobileNumber(profile.mobileNumber),
         address,
     };
 };
@@ -486,7 +520,7 @@ const getDuplicateEmail = async ({
         return null;
     }
 
-    const email = candidate.email || "";
+    const email = maskEmail(candidate.email);
     return email ? { email } : null;
 };
 
@@ -500,4 +534,6 @@ module.exports = {
     normalizeMobileNumber,
     normalizeDateOfBirth,
     buildFullName,
+    maskMobileNumber,
+    maskEmail,
 };

@@ -9,6 +9,7 @@ const {
 } = require("../constants/enums");
 
 const { recomputeDonorLastDonationDate } = require("../helpers/donorHelpers");
+const { isWithinDonationInterval } = require("../helpers/eligibility");
 
 // Self-heals the stored registeredCount on a donation drive by recounting the
 // actual non-cancelled participant documents, so it never drifts from truth.
@@ -32,7 +33,9 @@ const recomputeDriveRegisteredCount = async (driveId) => {
         });
 };
 
-const createParticipant = async (driveId, donorUid) => {
+// selfJoin: donor joining from the app (eligibility rules apply). Staff
+// walk-in registration passes false and keeps the previous behavior.
+const createParticipant = async (driveId, donorUid, { selfJoin = false } = {}) => {
     const participantId = `${driveId}_${donorUid}`;
 
     const participantRef = db
@@ -103,6 +106,15 @@ const createParticipant = async (driveId, donorUid) => {
             );
         }
 
+        // Security (F7): donation interval is enforced server-side too
+        // (SRS Module 7).
+
+        if (selfJoin && isWithinDonationInterval(donor.lastDonationDate)) {
+            throw new Error(
+                "You are not yet eligible to donate. Please wait until your next eligible donation date."
+            );
+        }
+
         if (participantDoc.exists) {
             const participant = participantDoc.data();
 
@@ -159,7 +171,8 @@ const joinDonationDrive = async (
 ) => {
     return createParticipant(
         driveId,
-        donorUid
+        donorUid,
+        { selfJoin: true }
     );
 };
 

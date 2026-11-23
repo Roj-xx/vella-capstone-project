@@ -36,7 +36,7 @@ router.post(
 
 // Kunin ang email ng umiiral nang APP (duplicate) account para sa
 // DonorRecordDuplicateScreen.
-router.get(
+router.post(
     "/duplicate-email",
     getDuplicateEmailHandler
 );

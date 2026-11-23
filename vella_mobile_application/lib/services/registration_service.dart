@@ -294,8 +294,7 @@ class RegistrationService {
   // direktang gumagamit tayo ng http sa halip na ApiClient (na nangangailangan
   // ng naka-log-in na user).
 
-  static const String _publicBaseUrl =
-    'https://vella-capstone-project.onrender.com';
+  static const String _publicBaseUrl = ApiClient.host;
 
   /// Sinusuri kung may umiiral nang account na may parehong email. Tinatawag
   /// ito sa unang hakbang pa lang ng registration para maagang ma-block ang

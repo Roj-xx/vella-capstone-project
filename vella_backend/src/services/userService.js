@@ -111,7 +111,6 @@ const updateUserProfile = async (uid, profile) => {
         "province",
         "municipality",
         "barangay",
-        "profileImage",
     ];
 
     const updatedProfile = { ...currentProfile };
@@ -136,66 +135,8 @@ const updateUserProfile = async (uid, profile) => {
     };
 };
 
-const updateUserByAdmin = async (uid, profile) => {
-    const userRef = db.collection("users").doc(uid);
-
-    const userDoc = await userRef.get();
-
-    if (!userDoc.exists) {
-        throw new Error("User profile not found.");
-    }
-
-    const user = userDoc.data();
-    const currentProfile = user.profile;
-
-    const allowedProfileFields = [
-        "firstName",
-        "lastName",
-        "middleName",
-        "nameSuffix",
-        "dateOfBirth",
-        "gender",
-        "mobileNumber",
-        "region",
-        "province",
-        "municipality",
-        "barangay",
-        "profileImage",
-    ];
-
-    const updatedProfile = {
-        ...currentProfile,
-    };
-
-    allowedProfileFields.forEach((field) => {
-        if (profile[field] !== undefined) {
-            updatedProfile[field] = profile[field];
-        }
-    });
-
-    const updateData = {
-        profile: normalizeNameParts(updatedProfile),
-    };
-
-    if (profile.accountStatus !== undefined) {
-        updateData.accountStatus = profile.accountStatus;
-    }
-
-    await userRef.update(updateData);
-
-    const updatedUser = await userRef.get();
-
-    const data = updatedUser.data();
-    return {
-        uid: updatedUser.id,
-        ...data,
-        profile: decorateProfile(data.profile),
-    };
-};
-
 module.exports = {
     createUserProfile,
     getUserProfile,
     updateUserProfile,
-    updateUserByAdmin,
 };

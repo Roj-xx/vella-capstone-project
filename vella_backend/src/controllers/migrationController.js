@@ -12,6 +12,8 @@ const {
     getDuplicateEmail,
 } = require("../services/migrationService");
 
+const { getPasswordError } = require("../helpers/passwordPolicy");
+
 const checkManualMatch = async (req, res) => {
     try {
         const {
@@ -75,6 +77,12 @@ const linkManualAccountHandler = async (req, res) => {
             dateOfBirth,
         } = req.body;
 
+        const passwordError = password ? getPasswordError(password) : null;
+
+        if (passwordError) {
+            return errorResponse(res, 400, passwordError);
+        }
+
         const user = await linkManualAccount({
             email,
             password,
@@ -125,7 +133,7 @@ const getDuplicateEmailHandler = async (req, res) => {
             lastName,
             middleName,
             nameSuffix,
-        } = req.query;
+        } = req.body;
 
         const result = await getDuplicateEmail({
             firstName,

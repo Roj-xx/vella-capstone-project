@@ -519,8 +519,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               dateOfBirth: candidate?['dateOfBirth'] as String? ?? '',
               gender: candidate?['gender'] as String? ?? '',
               address: candidate?['address'] as String? ?? '',
-              mobileNumber: candidate?['mobileNumber'] as String? ??
-                  mobileController.text.trim(),
+              // Typed number, not the server's masked one: it is sent back
+              // when linking and must match the stored record.
+              mobileNumber: mobileController.text.trim(),
               isDuplicate:
                   candidate?['registrationType'] == 'app' ||
                   candidate?['registrationType'] == 'migrated',

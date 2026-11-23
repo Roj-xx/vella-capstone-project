@@ -2,7 +2,6 @@ const {
     createUserProfile,
     getUserProfile,
     updateUserProfile,
-    updateUserByAdmin,
 } = require("../services/userService");
 
 const {
@@ -100,36 +99,6 @@ const updateProfile = async (req, res) => {
     }
 };
 
-const updateProfileByAdmin = async (req, res) => {
-    try {
-        const validation = validateUpdateProfile(req.body);
-
-        if (!validation.isValid) {
-            return errorResponse(res, 400, validation.message);
-        }
-
-        const user = await updateUserByAdmin(
-            req.params.uid,
-            req.body
-        );
-
-        return successResponse(
-            res,
-            200,
-            "User profile updated successfully.",
-            user
-        );
-    } catch (error) {
-        let statusCode = 400;
-
-        if (error.message === "User profile not found.") {
-            statusCode = 404;
-        }
-
-        return errorResponse(res, statusCode, error.message);
-    }
-};
-
 const finishApplication = async (req, res) => {
     try {
         const { uid } = req.user;
@@ -154,6 +123,5 @@ module.exports = {
     createProfile,
     getProfile,
     updateProfile,
-    updateProfileByAdmin,
     finishApplication,
 };

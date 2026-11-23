@@ -1,10 +1,30 @@
 const express = require("express");
 const cors = require("cors");
 
+const rateLimit = require("./middleware/rateLimit");
+
 const app = express();
 
-// Middleware
-app.use(cors());
+// Render sits behind one proxy; needed so req.ip is the real client IP.
+app.set("trust proxy", 1);
+
+// Security (F11): only the web portal may call the API from a browser.
+// Requests without an Origin header (mobile app, server tools) are unaffected.
+const allowedOrigins = [
+    "https://vella-savinglives.com",
+    "https://www.vella-savinglives.com",
+    "https://vella-capstone-project.vercel.app",
+    // Vercel preview deployments of this project.
+    /^https:\/\/vella-capstone-project-[a-z0-9-]+\.vercel\.app$/,
+    "http://localhost:5173",
+];
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+    res.set("X-Content-Type-Options", "nosniff");
+    next();
+});
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Root Route
@@ -37,7 +57,9 @@ const API_VERSION = "/api/v1";
 
 app.use(`${API_VERSION}/system-admin`, systemAdminRoutes);
 app.use(`${API_VERSION}/users`, userRoutes);
-app.use(`${API_VERSION}/auth`, authRoutes);
+// Security (F4): limit the public, unauthenticated endpoints.
+const publicLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60 });
+app.use(`${API_VERSION}/auth`, publicLimiter, authRoutes);
 app.use(`${API_VERSION}/donors`, donorRoutes);
 app.use(`${API_VERSION}/donor-applications`, donorApplicationRoutes);
 app.use(`${API_VERSION}/donation-drives`, donationDriveRoutes);
@@ -47,7 +69,7 @@ app.use(`${API_VERSION}/blood-requests`, requestParticipantRoutes);
 app.use(`${API_VERSION}`, imageRoutes);
 app.use(`${API_VERSION}`, donationHistoryRoutes);
 app.use(`${API_VERSION}`, statsRoutes);
-app.use(`${API_VERSION}/migrate`, migrationRoutes);
+app.use(`${API_VERSION}/migrate`, publicLimiter, migrationRoutes);
 app.use(`${API_VERSION}/notifications`, notificationRoutes);
 app.use(`${API_VERSION}/analytics`, analyticsRoutes);
 app.use(`${API_VERSION}/feedback`, feedbackRoutes);
@@ -57,12 +79,22 @@ app.use(`${API_VERSION}/feedback`, feedbackRoutes);
 // nagre-return ang Express ng HTML error page na ikinakabreak ng clients na
 // nag-e-expect ng JSON (pero ang ibang pino-process pa rin, e.g. `MulterError`).
 app.use((err, req, res, next) => {
-    const statusCode = err.status || err.statusCode || 500;
+    const statusCode =
+        err.status ||
+        err.statusCode ||
+        (err.name === "MulterError" ? 400 : 500);
+
+    // Security (F11): never send internal error details to clients.
+    if (statusCode >= 500) {
+        console.error(err);
+    }
+
     const message =
-        err.message ||
-        (err.code === "LIMIT_FILE_SIZE"
-            ? "File is too large."
-            : "Something went wrong.");
+        statusCode >= 500
+            ? "Something went wrong."
+            : err.code === "LIMIT_FILE_SIZE"
+                ? "File is too large."
+                : err.message || "Invalid request.";
 
     return res.status(statusCode).json({
         success: false,

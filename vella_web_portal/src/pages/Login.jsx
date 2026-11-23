@@ -108,6 +108,12 @@ export default function Login() {
           setError("Please enter a valid email address.");
           break;
 
+        case "auth/user-disabled":
+          setError(
+            "This account has been deactivated. Please contact the administrator."
+          );
+          break;
+
         case "auth/too-many-requests":
           setError(
             "Too many unsuccessful attempts. Please try again later."
@@ -121,6 +127,13 @@ export default function Login() {
           break;
 
         default:
+          // Deactivated account (backend returns 403 with its own message).
+          if (error.response?.status === 403) {
+            setError(error.response.data?.message || "Access denied.");
+            await auth.signOut();
+            break;
+          }
+
           setError(
             "Unable to log in. Please try again."
           );

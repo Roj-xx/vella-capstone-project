@@ -115,6 +115,18 @@ const broadcastHandler = async (req, res) => {
             );
         }
 
+        if (
+            typeof url === "string" &&
+            url.trim() &&
+            !/^https:\/\/\S+$/i.test(url.trim())
+        ) {
+            return errorResponse(
+                res,
+                400,
+                "Link must be a valid https:// URL."
+            );
+        }
+
         await notifyAllMobileUsers({
             type: "announcement",
             title: title.trim(),

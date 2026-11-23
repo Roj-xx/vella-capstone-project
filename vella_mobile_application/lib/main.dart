@@ -112,9 +112,11 @@ void _openFromPush(RemoteMessage message) {
 
 Future<void> _openUrlInBrowser(dynamic url) async {
   final value = url is String && url.trim().isNotEmpty ? url.trim() : null;
-  if (value == null) return;
+  final uri = value == null ? null : Uri.tryParse(value);
+  // Security: https links only (no tel:, intent:, file:, etc. from a push).
+  if (uri == null || uri.scheme != 'https') return;
   try {
-    await launchUrl(Uri.parse(value), mode: LaunchMode.externalApplication);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   } catch (_) {
     // Best-effort lang; kung mabigo, bukas pa rin ang notification list.
   }

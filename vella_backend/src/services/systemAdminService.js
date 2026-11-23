@@ -1,5 +1,7 @@
 const { admin, db, FieldValue } = require("../config/firebase");
 const { USER_ROLE, ACCOUNT_STATUS } = require("../constants/enums");
+const { getPasswordError } = require("../helpers/passwordPolicy");
+const { getTextFieldError } = require("../helpers/fieldChecks");
 const {
     buildFullName,
     hasNameParts,
@@ -31,6 +33,19 @@ const createSystemUser = async (data) => {
         );
     }
 
+    const textError = getTextFieldError({ firstName, lastName, middleName, nameSuffix })
+        || getTextFieldError({ email }, { email: 254 });
+
+    if (textError) {
+        throw new Error(textError);
+    }
+
+    const passwordError = getPasswordError(password);
+
+    if (passwordError) {
+        throw new Error(passwordError);
+    }
+
     const authUser = await admin.auth().createUser({
         email: normalizedEmail,
         password,
@@ -51,7 +66,6 @@ const createSystemUser = async (data) => {
             middleName: nameParts.middleName || "",
             nameSuffix: nameParts.nameSuffix || "",
             profileImage: "",
-            ...data.profile,
         },
     });
 
@@ -110,6 +124,12 @@ const updateSystemUser = async (uid, data) => {
         throw new Error("Target account is not a system user.");
     }
 
+    const textError = getTextFieldError(data);
+
+    if (textError) {
+        throw new Error(textError);
+    }
+
     data = normalizeNameParts(data);
 
     const updateData = {};
@@ -154,7 +174,19 @@ const updateSystemUser = async (uid, data) => {
     }
 
     if (data.accountStatus !== undefined) {
+        if (!Object.values(ACCOUNT_STATUS).includes(data.accountStatus)) {
+            throw new Error("Invalid account status.");
+        }
+
         updateData.accountStatus = data.accountStatus;
+
+        // Firestore check in firebaseAuth blocks API calls immediately; this
+        // also stops the account from signing in again.
+        const disabled = data.accountStatus !== ACCOUNT_STATUS.ACTIVE;
+        await admin.auth().updateUser(uid, { disabled });
+        if (disabled) {
+            await admin.auth().revokeRefreshTokens(uid);
+        }
     }
 
     updateData.updatedAt = FieldValue.serverTimestamp();

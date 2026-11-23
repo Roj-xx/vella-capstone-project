@@ -1094,10 +1094,12 @@ class _NotificationDetailSheetState extends State<_NotificationDetailSheet>
                     child: ElevatedButton(
                       onPressed: () {
                         final url = item.url;
-                        if (url != null) {
+                        final uri = url == null ? null : Uri.tryParse(url);
+                        // Security: https links only.
+                        if (uri != null && uri.scheme == 'https') {
                           Navigator.of(context).pop();
                           launchUrl(
-                            Uri.parse(url),
+                            uri,
                             mode: LaunchMode.externalApplication,
                           );
                           return;

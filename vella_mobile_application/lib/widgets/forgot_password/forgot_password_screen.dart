@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../../core/theme/theme.dart';
 import '../../core/utils/app_snackbar.dart';
+import '../../services/api_client.dart';
 import '../shared/widgets/widgets.dart';
 import '../../screens/login_screen.dart';
 import 'check_email_screen.dart';
@@ -224,7 +225,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Future<bool> _isEmailRegistered(String email) async {
     try {
       final uri = Uri.parse(
-        'https://vella-capstone-project.onrender.com/api/v1/auth/email-exists?email=${Uri.encodeQueryComponent(email)}',
+        '${ApiClient.baseUrl}/auth/email-exists?email=${Uri.encodeQueryComponent(email)}',
       );
       final response = await http.get(uri);
       final data = jsonDecode(response.body);

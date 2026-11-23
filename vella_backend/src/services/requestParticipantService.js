@@ -8,6 +8,10 @@ const {
 } = require("../constants/enums");
 
 const { recomputeDonorLastDonationDate } = require("../helpers/donorHelpers");
+const {
+    isWithinDonationInterval,
+    bloodTypeMatches,
+} = require("../helpers/eligibility");
 
 // Self-heals the stored registeredCount on a blood request by recounting the
 // actual non-cancelled participant documents, so it never drifts from truth.
@@ -31,9 +35,12 @@ const recomputeRequestRegisteredCount = async (requestId) => {
         });
 };
 
+// selfJoin: donor responding from the app (eligibility rules apply). Staff
+// walk-in registration passes false and keeps the previous behavior.
 const createRequestParticipant = async (
     requestId,
-    donorUid
+    donorUid,
+    { selfJoin = false } = {}
 ) => {
     const participantId = `${requestId}_${donorUid}`;
 
@@ -109,6 +116,20 @@ const createRequestParticipant = async (
         ) {
             throw new Error(
                 "Only verified donors may join a blood request."
+            );
+        }
+
+        // Security (F7): enforce the same rules the app shows, so a modified
+        // client or direct API call can't skip them (SRS Module 8).
+        if (selfJoin && !bloodTypeMatches(donor.bloodType, request.bloodTypeNeeded)) {
+            throw new Error(
+                "Your blood type does not match this blood request."
+            );
+        }
+
+        if (selfJoin && isWithinDonationInterval(donor.lastDonationDate)) {
+            throw new Error(
+                "You are not yet eligible to donate. Please wait until your next eligible donation date."
             );
         }
 
@@ -194,7 +215,8 @@ const joinBloodRequest = async (
 ) => {
     return createRequestParticipant(
         requestId,
-        donorUid
+        donorUid,
+        { selfJoin: true }
     );
 };
 
