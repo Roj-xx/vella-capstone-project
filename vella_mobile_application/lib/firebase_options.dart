@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyC836qqlAf9xvs9KII9XyCHYz_YDxgiHDE',
-    appId: '1:509480913302:android:8641c0083d6f76e4a075b7',
+    appId: '1:509480913302:android:37aeb84602b28629a075b7',
     messagingSenderId: '509480913302',
     projectId: 'vella-database',
     storageBucket: 'vella-database.firebasestorage.app',

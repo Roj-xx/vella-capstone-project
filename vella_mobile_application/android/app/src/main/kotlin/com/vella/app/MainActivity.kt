@@ -1,4 +1,4 @@
-package com.example.vella_mobileapp
+package com.vella.app
 
 import io.flutter.embedding.android.FlutterActivity
 

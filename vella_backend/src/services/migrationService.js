@@ -19,6 +19,9 @@ const VELLA_GOOGLE_CLIENT_IDS = [
     "509480913302-93e45qoadchbbrp408eissd65vga93vb.apps.googleusercontent.com",
     "509480913302-m98ab6a4ptu1ggbv47tmk82c3iob4rku.apps.googleusercontent.com",
     "509480913302-pccq1p8ksso5p9ns26pg9ra5fh2q5kbk.apps.googleusercontent.com",
+    // com.vella.app (release + debug)
+    "509480913302-9ot739otbs1ut4t4teu7g4elk9nd69p4.apps.googleusercontent.com",
+    "509480913302-h9v0sgsesrpa3j0a0qkqbji3cokc3mda.apps.googleusercontent.com",
 ];
 
 // Na-normalize ang mobile number para saktong tugma sa kung paano ito
