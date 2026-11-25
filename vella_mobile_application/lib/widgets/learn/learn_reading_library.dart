@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/theme.dart';
 import 'learn_quiz_hub.dart';
 import 'learn_shared.dart';
+import 'learn_youtube_video.dart';
 
 class LearnReadingLibrary extends StatefulWidget {
   const LearnReadingLibrary({
@@ -11,11 +13,13 @@ class LearnReadingLibrary extends StatefulWidget {
     required this.completedLessons,
     required this.onLessonRead,
     required this.onQuizComplete,
+    this.videosByLessonId = const {},
   });
 
   final Set<String> completedLessons;
   final ValueChanged<String> onLessonRead;
   final LearnQuizComplete onQuizComplete;
+  final Map<String, LearnVideoContent> videosByLessonId;
 
   static Future<void> openQuizForLesson(
     BuildContext context, {
@@ -149,7 +153,7 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Text(
-            'Search a topic, open a visual lesson, then check what you learned.',
+            'Find a topic or open a lesson below.',
             style: AppTextStyles.muted.copyWith(fontSize: 12, height: 1.4),
           ),
         ),
@@ -297,6 +301,7 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => _LessonReader(
         lesson: lesson,
+        video: widget.videosByLessonId[lesson.id] ?? _debugVideo(lesson.id),
         alreadyRead: widget.completedLessons.contains(lesson.id),
         onRead: onRead,
         onStartQuiz: () {
@@ -314,6 +319,12 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
       ),
     );
   }
+}
+
+LearnVideoContent? _debugVideo(String lessonId) {
+  const url = String.fromEnvironment('VELLA_LEARN_DEMO_YOUTUBE');
+  if (!kDebugMode || url.isEmpty || lessonId != 'lesson-components') return null;
+  return const LearnVideoContent(title: 'YouTube player demo', youtubeUrl: url);
 }
 
 class _BloodLesson {
@@ -737,11 +748,13 @@ class _LessonCard extends StatelessWidget {
 class _LessonReader extends StatefulWidget {
   const _LessonReader({
     required this.lesson,
+    required this.video,
     required this.alreadyRead,
     required this.onRead,
     required this.onStartQuiz,
   });
   final _BloodLesson lesson;
+  final LearnVideoContent? video;
   final bool alreadyRead;
   final VoidCallback onRead, onStartQuiz;
 
@@ -869,6 +882,10 @@ class _LessonReaderState extends State<_LessonReader> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                if (widget.video case final video?) ...[
+                  LearnYouTubeVideo(content: video),
+                  const SizedBox(height: 14),
+                ],
                 for (var i = 0; i < widget.lesson.sections.length; i++) ...[
                   _LessonSectionCard(index: i, text: widget.lesson.sections[i]),
                   const SizedBox(height: 10),

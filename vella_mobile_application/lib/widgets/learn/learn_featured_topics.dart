@@ -32,7 +32,7 @@ class _LearnFeaturedTopicsState extends State<LearnFeaturedTopics> {
         ),
       ),
       SizedBox(
-        height: 194,
+        height: 152,
         child: ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           scrollDirection: Axis.horizontal,
@@ -112,7 +112,7 @@ class _TopicCardState extends State<_TopicCard> {
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: Container(
-          width: 254,
+          width: 222,
           decoration: BoxDecoration(
             image: widget.topic.image == null
                 ? null
@@ -216,17 +216,7 @@ class _TopicCardState extends State<_TopicCard> {
                         height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      widget.topic.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body.copyWith(
-                        fontSize: 11,
-                        color: Colors.white.withValues(alpha: .87),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Icon(

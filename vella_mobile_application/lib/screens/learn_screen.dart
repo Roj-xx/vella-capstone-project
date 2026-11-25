@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/notification_center.dart';
 import '../services/user_session.dart';
@@ -17,13 +18,25 @@ import '../widgets/learn/learn_progress_badges.dart';
 import '../widgets/learn/learn_quick_access.dart';
 import '../widgets/learn/learn_quiz_hub.dart';
 import '../widgets/learn/learn_reading_library.dart';
+import '../widgets/learn/learn_youtube_video.dart';
+import '../widgets/learn/learn_watch_carousel.dart';
 import '../widgets/sidemenu/app_side_menu.dart';
 import '../widgets/notification/notification_screen.dart';
 
 /// Mobile Learn experience. The existing dashboard keeps ownership of routing
 /// and bottom navigation; this screen only composes Learn-specific sections.
 class LearnScreen extends StatefulWidget {
-  const LearnScreen({super.key});
+  const LearnScreen({
+    super.key,
+    this.videosByLessonId = const {},
+    this.publishedVideos = const [],
+  });
+
+  /// Published videos for Watch & Learn, including standalone video lessons.
+  final List<LearnVideoContent> publishedVideos;
+
+  /// Published video metadata, keyed by the existing mobile lesson ID.
+  final Map<String, LearnVideoContent> videosByLessonId;
   @override
   State<LearnScreen> createState() => _LearnScreenState();
 }
@@ -341,20 +354,45 @@ class _LearnScreenState extends State<LearnScreen> {
           SliverToBoxAdapter(
             child: LearnQuickAccess(onSelect: _selectQuickAccess),
           ),
-          const SliverToBoxAdapter(child: LearnDailyInsight()),
           SliverToBoxAdapter(
             child: LearnFeaturedTopics(onQuizComplete: _completeHubQuiz),
           ),
+          if (kDebugMode ||
+              widget.publishedVideos.any((video) => video.videoId != null) ||
+              widget.videosByLessonId.values.any(
+                (video) => video.videoId != null,
+              )) ...[
+            SliverToBoxAdapter(
+              child: LearnWatchCarousel(
+                videos: [
+                  ...widget.publishedVideos,
+                  ...widget.videosByLessonId.values,
+                ],
+              ),
+            ),
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFE4E7EC),
+                ),
+              ),
+            ),
+          ],
           SliverToBoxAdapter(
             child: KeyedSubtree(
               key: _libraryKey,
               child: LearnReadingLibrary(
+                videosByLessonId: widget.videosByLessonId,
                 completedLessons: _completedLessons,
                 onLessonRead: (id) => _completeLesson(id),
                 onQuizComplete: _awardQuizOutcome,
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: LearnDailyInsight()),
           const SliverToBoxAdapter(child: LearnWhoNeedsBlood()),
           SliverToBoxAdapter(
             child: KeyedSubtree(
@@ -385,8 +423,7 @@ class _LearnScreenState extends State<LearnScreen> {
           SliverToBoxAdapter(
             child: LearnDonationPreparation(
               scrollController: _learnScrollController,
-              completed: _completedLessons.contains('preparation'),
-              onComplete: () => _completeLesson('preparation'),
+              onReviewed: () => _recordLessonCompletion('preparation'),
             ),
           ),
           const SliverToBoxAdapter(

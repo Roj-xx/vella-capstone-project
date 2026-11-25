@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
+import 'learn_completion_celebration.dart' show LearnConfettiPainter;
 import 'learn_shared.dart';
 
 class LearnDonationPathway extends StatefulWidget {
@@ -193,22 +196,20 @@ class _JourneyStep {
 class LearnDonationPreparation extends StatefulWidget {
   const LearnDonationPreparation({
     super.key,
-    required this.onComplete,
-    this.scrollController,
-    this.completed = false,
+    required this.onReviewed,
+    required this.scrollController,
   });
-  final VoidCallback onComplete;
-  final ScrollController? scrollController;
-  final bool completed;
+
+  final VoidCallback onReviewed;
+  final ScrollController scrollController;
 
   @override
   State<LearnDonationPreparation> createState() =>
       _LearnDonationPreparationState();
 }
 
-class _LearnDonationPreparationState extends State<LearnDonationPreparation> {
-  final Set<int> _checked = {};
-
+class _LearnDonationPreparationState extends State<LearnDonationPreparation>
+    with SingleTickerProviderStateMixin {
   static const _before = [
     'Review the instructions from your donation center.',
     'Bring the identification and information the center requests.',
@@ -219,9 +220,93 @@ class _LearnDonationPreparationState extends State<LearnDonationPreparation> {
     'Have refreshments and fluids as advised by the donation team.',
     'Ask staff what to do if you feel unwell or have a concern later.',
   ];
+  static const _stepMs = 720;
+  static const _pauseMs = 280;
+  static const _afterStartMs = _stepMs * 3 + _pauseMs;
+  static const _totalMs = _afterStartMs + _stepMs * 3;
 
-  bool get _allItemsChecked =>
-      _checked.length == _before.length + _after.length;
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: _totalMs),
+  )..addStatusListener(_onStatus);
+  bool _lastReminderVisible = false;
+  bool _reviewed = false;
+
+  void _start() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _reveal.value = 1;
+    } else {
+      _reveal.forward();
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _reportReview();
+  }
+
+  void _reportReview() {
+    if (_reviewed || !_lastReminderVisible || !_reveal.isCompleted) return;
+    _reviewed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReviewed();
+    });
+  }
+
+  Widget _group(
+    String heading,
+    List<String> reminders, {
+    int startMs = 0,
+    bool isAfter = false,
+  }) {
+    final title = Text(
+      heading,
+      style: AppTextStyles.headingSmall.copyWith(
+        fontSize: 14,
+        color: AppColors.accent_color,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isAfter)
+          FadeTransition(
+            opacity: _reveal.drive(
+              CurveTween(
+                curve: const Interval(
+                  (_afterStartMs - _pauseMs) / _totalMs,
+                  _afterStartMs / _totalMs,
+                  curve: Curves.easeOut,
+                ),
+              ),
+            ),
+            alwaysIncludeSemantics: true,
+            child: title,
+          )
+        else
+          title,
+        const SizedBox(height: 10),
+        for (final (index, text) in reminders.indexed)
+          _ReminderStep(
+            reveal: _reveal.drive(
+              CurveTween(
+                curve: Interval(
+                  (startMs + index * _stepMs) / _totalMs,
+                  (startMs + (index + 1) * _stepMs) / _totalMs,
+                ),
+              ),
+            ),
+            connectsToNext: index < reminders.length - 1,
+            text: text,
+          ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => LearnCard(
@@ -229,141 +314,186 @@ class _LearnDonationPreparationState extends State<LearnDonationPreparation> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const LearnSectionTitle(
-          icon: Icons.checklist_rounded,
+          icon: Icons.event_note_rounded,
           title: 'Before & After You Donate',
-          subtitle: 'A simple checklist to help you feel prepared',
         ),
-        const SizedBox(height: 12),
-        _ChecklistGroup(
-          title: 'Before your visit',
-          icon: Icons.event_available_rounded,
-          entries: _before,
-          offset: 0,
-          checked: _checked,
-          onChanged: _toggle,
-        ),
-        const SizedBox(height: 10),
-        _ChecklistGroup(
-          title: 'After donation',
-          icon: Icons.favorite_border_rounded,
-          entries: _after,
-          offset: _before.length,
-          checked: _checked,
-          onChanged: _toggle,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'Guidance varies by donation type and location. Your collection team’s instructions take priority.',
-          style: AppTextStyles.muted.copyWith(fontSize: 10, height: 1.4),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Checklist progress',
-                style: AppTextStyles.headingSmall.copyWith(fontSize: 11),
-              ),
-            ),
-            Text(
-              '${_checked.length}/${_before.length + _after.length} checked',
-              style: AppTextStyles.muted.copyWith(fontSize: 10),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: _checked.length / (_before.length + _after.length),
-            minHeight: 5,
-            color: AppColors.accent_color,
-            backgroundColor: AppColors.alertBackground,
-          ),
-        ),
-        const SizedBox(height: 12),
-        LearnCompletionButton(
-          label: 'Checklist reviewed',
+        const SizedBox(height: 14),
+        LearnAutoReadOnVisible(
           scrollController: widget.scrollController,
-          completed: widget.completed && _allItemsChecked,
-          prerequisiteComplete: _allItemsChecked,
-          lockedLabel: 'Read & check all 6 items',
-          onTap: widget.onComplete,
-        ),
-      ],
-    ),
-  );
-
-  void _toggle(int index, bool value) => setState(() {
-    if (value) {
-      _checked.add(index);
-    } else {
-      _checked.remove(index);
-    }
-  });
-}
-
-class _ChecklistGroup extends StatelessWidget {
-  const _ChecklistGroup({
-    required this.title,
-    required this.icon,
-    required this.entries,
-    required this.offset,
-    required this.checked,
-    required this.onChanged,
-  });
-  final String title;
-  final IconData icon;
-  final List<String> entries;
-  final int offset;
-  final Set<int> checked;
-  final void Function(int index, bool value) onChanged;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(10, 7, 10, 6),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFAF8F7),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(7, 3, 7, 2),
-          child: Row(
+          onVisible: _start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(icon, color: AppColors.accent_color, size: 17),
-              const SizedBox(width: 7),
-              Text(
-                title,
-                style: AppTextStyles.bodyMedium.copyWith(fontSize: 12),
+              _group('Before your visit', _before),
+              const SizedBox(height: 16),
+              _group(
+                'After donation',
+                _after,
+                startMs: _afterStartMs,
+                isAfter: true,
+              ),
+              LearnAutoReadOnVisible(
+                scrollController: widget.scrollController,
+                onVisible: () {
+                  _lastReminderVisible = true;
+                  _reportReview();
+                },
+                child: const SizedBox(height: 1),
               ),
             ],
           ),
         ),
-        ...List.generate(entries.length, (index) {
-          final key = offset + index;
-          return Material(
-            type: MaterialType.transparency,
-            child: CheckboxListTile(
-              value: checked.contains(key),
-              onChanged: (value) => onChanged(key, value ?? false),
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 5),
-              controlAffinity: ListTileControlAffinity.leading,
-              activeColor: AppColors.accent_color,
-              title: Text(
-                entries[index],
-                style: AppTextStyles.body.copyWith(fontSize: 11, height: 1.35),
-              ),
-            ),
-          );
-        }),
+        const SizedBox(height: 9),
+        Text(
+          'Follow your donation center’s instructions. Guidance can vary by center and donation type.',
+          style: AppTextStyles.muted.copyWith(fontSize: 11, height: 1.4),
+        ),
       ],
     ),
   );
+}
+
+class _ReminderStep extends StatelessWidget {
+  const _ReminderStep({
+    required this.reveal,
+    required this.connectsToNext,
+    required this.text,
+  });
+
+  final Animation<double> reveal;
+  static const _markerSize = 20.0;
+  static const _markerLeft = (38.0 - _markerSize) / 2;
+  final bool connectsToNext;
+  final String text;
+
+  static double _phase(double progress, double from, double to) => Curves
+      .easeInOutCubic
+      .transform(((progress - from) / (to - from)).clamp(0.0, 1.0));
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: reveal,
+    child: Padding(
+      padding: EdgeInsets.only(
+        left: 49,
+        top: 1,
+        bottom: connectsToNext ? 14 : 3,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: AppTextStyles.body.copyWith(fontSize: 12, height: 1.45),
+          ),
+        ],
+      ),
+    ),
+    builder: (context, child) {
+      final progress = reveal.value;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (connectsToNext)
+            Positioned(
+              left: _markerLeft + _markerSize / 2 - 1,
+              top: _markerSize / 2,
+              bottom: -_markerSize / 2,
+              width: 2,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: FractionallySizedBox(
+                  heightFactor: _phase(progress, .58, 1),
+                  widthFactor: 1,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFB3001B), Color(0xFFEFA3AE)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            left: _markerLeft,
+            top: 0,
+            child: Opacity(
+              opacity: _phase(progress, 0, .22),
+              child: CustomPaint(
+                size: const Size.square(_markerSize),
+                painter: _ReminderMarker(
+                  outline: _phase(progress, 0, .55),
+                  check: _phase(progress, .36, .72),
+                ),
+              ),
+            ),
+          ),
+          Opacity(
+            opacity: _phase(progress, .35, .82),
+            alwaysIncludeSemantics: true,
+            child: child,
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _ReminderMarker extends CustomPainter {
+  const _ReminderMarker({required this.outline, required this.check});
+
+  final double outline, check;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final center = bounds.center;
+    final radius = size.shortestSide / 2;
+    canvas.drawCircle(
+      center,
+      radius - 3,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFD00025), Color(0xFF750014)],
+        ).createShader(bounds),
+    );
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius - 1),
+      -math.pi / 2,
+      2 * math.pi * outline,
+      false,
+      Paint()
+        ..color = const Color(0xFFD42645)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final tick = Path()
+      ..moveTo(center.dx - 4.5, center.dy)
+      ..lineTo(center.dx - 1.2, center.dy + 3.3)
+      ..lineTo(center.dx + 5, center.dy - 3.3);
+    final segment = tick.computeMetrics().first;
+    canvas.drawPath(
+      segment.extractPath(0, segment.length * check),
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReminderMarker oldDelegate) =>
+      outline != oldDelegate.outline || check != oldDelegate.check;
 }
 
 class LearnFirstTimeDonorGuide extends StatefulWidget {
@@ -384,6 +514,16 @@ class LearnFirstTimeDonorGuide extends StatefulWidget {
 
 class _LearnFirstTimeDonorGuideState extends State<LearnFirstTimeDonorGuide> {
   int _step = 0;
+  bool _celebrateCompletion = false;
+
+  @override
+  void didUpdateWidget(covariant LearnFirstTimeDonorGuide oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.completed != oldWidget.completed) {
+      _celebrateCompletion = widget.completed;
+    }
+  }
+
   static const _steps = <_FirstVisitStep>[
     _FirstVisitStep(
       'Choose a donation center',
@@ -439,47 +579,103 @@ class _LearnFirstTimeDonorGuideState extends State<LearnFirstTimeDonorGuide> {
           ],
         ),
         const SizedBox(height: 13),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 270),
-          child: Container(
-            key: ValueKey(_step),
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: AppColors.accentLinearGradient,
-              borderRadius: BorderRadius.circular(18),
+        ClipRect(
+          child: AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 360),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => AnimatedBuilder(
+              animation: animation,
+              child: child,
+              builder: (context, child) {
+                final direction = animation.status == AnimationStatus.reverse
+                    ? 1.0
+                    : -1.0;
+                return FractionalTranslation(
+                  translation: Offset(direction * (1 - animation.value), 0),
+                  child: Opacity(opacity: animation.value, child: child),
+                );
+              },
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(_steps[_step].icon, color: Colors.white, size: 26),
-                const SizedBox(height: 10),
-                Text(
-                  _steps[_step].title,
-                  style: AppTextStyles.headingSmall.copyWith(
-                    color: Colors.white,
+            child: Container(
+              key: ValueKey(_step),
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: AppColors.accentLinearGradient,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(_steps[_step].icon, color: Colors.white, size: 26),
+                  const SizedBox(height: 10),
+                  Text(
+                    _steps[_step].title,
+                    style: AppTextStyles.headingSmall.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  _steps[_step].detail,
-                  style: AppTextStyles.body.copyWith(
-                    color: Colors.white.withValues(alpha: .9),
-                    fontSize: 12,
-                    height: 1.45,
+                  const SizedBox(height: 5),
+                  Text(
+                    _steps[_step].detail,
+                    style: AppTextStyles.body.copyWith(
+                      color: Colors.white.withValues(alpha: .9),
+                      fontSize: 12,
+                      height: 1.45,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
         const SizedBox(height: 13),
         _step == _steps.length - 1 || widget.completed
-            ? LearnCompletionButton(
-                label: 'Finish walkthrough',
-                scrollController: widget.scrollController,
-                completed: widget.completed,
-                onTap: widget.onComplete,
+            ? TweenAnimationBuilder<double>(
+                tween: Tween(
+                  begin: 0,
+                  end:
+                      _celebrateCompletion &&
+                          !MediaQuery.disableAnimationsOf(context)
+                      ? 1
+                      : 0,
+                ),
+                duration: const Duration(milliseconds: 1050),
+                builder: (context, progress, child) => Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Transform.scale(
+                      scale:
+                          1 +
+                          .07 *
+                              math.sin(
+                                math.pi * (progress * 2).clamp(0.0, 1.0),
+                              ),
+                      child: child,
+                    ),
+                    if (progress > 0 && progress < 1)
+                      Positioned(
+                        top: -62,
+                        left: 0,
+                        right: 0,
+                        height: 105,
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: LearnConfettiPainter(progress),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                child: LearnCompletionButton(
+                  label: 'Finish walkthrough',
+                  scrollController: widget.scrollController,
+                  completed: widget.completed,
+                  onTap: widget.onComplete,
+                ),
               )
             : LearnGradientButton(
                 label: 'Continue',

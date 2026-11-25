@@ -1,6 +1,24 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 
+class LearnTextFade extends StatelessWidget {
+  const LearnTextFade({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280),
+    curve: Curves.easeOut,
+    builder: (context, opacity, child) =>
+        Opacity(opacity: opacity, child: child),
+    child: child,
+  );
+}
+
 /// Draws a short, rotating progress outline while a Learn tab is being read,
 /// then gives the completed tab a brief sparkle.
 class LearnTabReadFeedback extends StatefulWidget {

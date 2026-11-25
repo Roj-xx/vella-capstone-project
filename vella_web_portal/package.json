@@ -17,6 +17,7 @@
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^1.23.0",
+    "pdfjs-dist": "^6.5.438",
     "phil-reg-prov-mun-brgy": "^1.1.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
