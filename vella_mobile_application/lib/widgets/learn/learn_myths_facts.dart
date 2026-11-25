@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
+import 'learn_completion_celebration.dart' show LearnConfettiPainter;
 import 'learn_content.dart';
+import 'learn_mesh_painter.dart';
 import 'learn_shared.dart';
 
 class LearnMythsFacts extends StatefulWidget {
@@ -10,7 +12,7 @@ class LearnMythsFacts extends StatefulWidget {
 }
 
 class _LearnMythsFactsState extends State<LearnMythsFacts>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   int _index = 0;
   double _drag = 0;
   bool _answered = false, _correct = false;
@@ -18,9 +20,30 @@ class _LearnMythsFactsState extends State<LearnMythsFacts>
     vsync: this,
     duration: const Duration(milliseconds: 260),
   );
+  late final _confetti = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 820),
+  );
+  late final _mesh = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _mesh.stop();
+    } else if (!_mesh.isAnimating) {
+      _mesh.repeat(reverse: true);
+    }
+  }
+
   @override
   void dispose() {
     _exit.dispose();
+    _mesh.dispose();
+    _confetti.dispose();
     super.dispose();
   }
 
@@ -29,11 +52,16 @@ class _LearnMythsFactsState extends State<LearnMythsFacts>
     setState(() {
       _answered = true;
       _correct = fact == mythFacts[_index].isFact;
+      _drag = 0;
     });
+    if (_correct && !MediaQuery.disableAnimationsOf(context)) {
+      _confetti.forward(from: 0);
+    }
   }
 
   Future<void> _next() async {
-    await _exit.forward();
+    if (_exit.isAnimating) return;
+    if (!MediaQuery.disableAnimationsOf(context)) await _exit.forward();
     if (!mounted) return;
     setState(() {
       _index = (_index + 1) % mythFacts.length;
@@ -41,6 +69,7 @@ class _LearnMythsFactsState extends State<LearnMythsFacts>
       _drag = 0;
     });
     _exit.reset();
+    _confetti.reset();
   }
 
   @override
@@ -82,13 +111,7 @@ class _LearnMythsFactsState extends State<LearnMythsFacts>
                 child: Container(
                   width: double.infinity,
                   constraints: const BoxConstraints(minHeight: 148),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: _answered
-                        ? (_correct
-                              ? const Color(0xFFE9F8EF)
-                              : AppColors.alertBackground)
-                        : const Color(0xFFFFF7F8),
+                  foregroundDecoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: _answered
@@ -96,38 +119,83 @@ class _LearnMythsFactsState extends State<LearnMythsFacts>
                           : AppColors.alertBorder,
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        item.statement,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.headingSmall.copyWith(
-                          fontSize: 16,
-                          height: 1.3,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: AnimatedBuilder(
+                      animation: _confetti,
+                      builder: (context, child) => CustomPaint(
+                        foregroundPainter: _confetti.isAnimating
+                            ? LearnConfettiPainter(_confetti.value)
+                            : null,
+                        child: child,
+                      ),
+                      child: CustomPaint(
+                        painter: LearnMeshPainter(
+                          _mesh,
+                          _answered && _correct
+                              ? const [
+                                  Color(0xFFF4FCF6),
+                                  Color(0xFFD2EEDA),
+                                  Color(0xFFE4F6D2),
+                                ]
+                              : const [
+                                  Color(0xFFFFF9FA),
+                                  Color(0xFFFFB5C7),
+                                  Color(0xFFF8D2E8),
+                                ],
+                          _index,
+                          shade: Colors.transparent,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              LearnTextFade(
+                                key: ValueKey(_index),
+                                child: Text(
+                                  item.statement,
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.headingSmall.copyWith(
+                                    fontSize: 16,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              if (_answered)
+                                LearnTextFade(
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Column(
+                                      children: [
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          _correct ? 'Correct!' : 'Not quite',
+                                          style: AppTextStyles.headingSmall
+                                              .copyWith(
+                                                color: _correct
+                                                    ? AppColors.success
+                                                    : AppColors.error,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          item.explanation,
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.body.copyWith(
+                                            fontSize: 11,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                      if (_answered) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          _correct ? 'Correct!' : 'Not quite',
-                          style: AppTextStyles.headingSmall.copyWith(
-                            color: _correct
-                                ? AppColors.success
-                                : AppColors.error,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          item.explanation,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.body.copyWith(
-                            fontSize: 11,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
               ),

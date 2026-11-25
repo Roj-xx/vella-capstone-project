@@ -159,7 +159,7 @@ class _LearnCompletionDialogState extends State<_LearnCompletionDialog>
             child: AnimatedBuilder(
               animation: _confetti,
               builder: (context, _) =>
-                  CustomPaint(painter: _LearnConfettiPainter(_confetti.value)),
+                  CustomPaint(painter: LearnConfettiPainter(_confetti.value)),
             ),
           ),
         ),
@@ -168,8 +168,8 @@ class _LearnCompletionDialogState extends State<_LearnCompletionDialog>
   );
 }
 
-class _LearnConfettiPainter extends CustomPainter {
-  const _LearnConfettiPainter(this.progress);
+class LearnConfettiPainter extends CustomPainter {
+  const LearnConfettiPainter(this.progress);
   final double progress;
 
   static const _colors = [
@@ -212,6 +212,6 @@ class _LearnConfettiPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LearnConfettiPainter oldDelegate) =>
+  bool shouldRepaint(covariant LearnConfettiPainter oldDelegate) =>
       oldDelegate.progress != progress;
 }

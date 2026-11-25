@@ -87,7 +87,7 @@ class _LearnBloodCompatibilityState extends State<LearnBloodCompatibility>
           LearnBloodTypeSelector(selected: _selected, onSelected: _select),
           const SizedBox(height: 12),
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
             runSpacing: 5,
             children: [
               const Text(
@@ -95,7 +95,6 @@ class _LearnBloodCompatibilityState extends State<LearnBloodCompatibility>
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
               _LegendDot(color: AppColors.accent_color, label: 'Can donate'),
-              const SizedBox(width: 10),
               const _LegendDot(color: AppColors.textSubtle, label: 'Cannot'),
             ],
           ),
