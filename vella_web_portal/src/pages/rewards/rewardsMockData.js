@@ -38,13 +38,14 @@ export const donationHistory = donorsWithHistory.flatMap((donorId) =>
   }))
 );
 
-// TODO: replace with event and Gallooner data from the recognition service.
+// TODO: replace this shared Rewards event mock with real event data.
 export const recognitionEvent = {
   id: "national-blood-donor-month-2027",
   title: "National Blood Donor Month Recognition",
   startsAt: "2027-07-25T14:00:00",
   venue: "Marinduque Provincial Hospital Auditorium",
   rsvpDeadline: "2027-07-18",
+  updatedAt: null,
 };
 
 export const initialGallooners = [
