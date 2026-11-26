@@ -94,8 +94,11 @@ function Avatar({ name, small = false }) {
   return <span className={`rw-avatar${small ? " rw-avatar-small" : ""}`} aria-hidden="true">{initials}</span>;
 }
 
-function StatTile({ count, children, icon }) {
-  return <div className="rw-stat-tile">{icon}<strong>{count}</strong><span>{children}</span></div>;
+function StatTile({ count, children, icon, variant, isZero = false }) {
+  return <div className={`rw-stat-tile rw-stat-${variant}${isZero ? " rw-stat-zero" : ""}`} role="group" aria-label={`${count} ${children}`}>
+    <span className="rw-stat-icon" aria-hidden="true">{icon}</span>
+    <span className="rw-stat-copy"><strong>{count}</strong><span>{children}</span></span>
+  </div>;
 }
 
 function MilestoneRow({ donor, onRequestVerify, onReview, verifyingId, isAwaiting }) {
@@ -345,8 +348,12 @@ export default function RewardsLeaderboard() {
     <div className="rw-page">
       <header className="rw-page-header"><h1>Rewards &amp; Leaderboard</h1><p>Donor rewards and rankings based on verified donations.</p><span aria-hidden="true" /></header>
       <section className="rw-overview" aria-label="Program overview">
-        <div className="rw-overview-main"><span className="rw-overview-pill"><i />PROGRAM OVERVIEW</span><div className="rw-total"><strong>248</strong><span>donors with rewards<br />activity</span></div></div>
-        <div className="rw-overview-stats"><StatTile count={verifiedCount} icon={<TrophyMark />}>verified Gallooners</StatTile><StatTile count={awaiting.length}>awaiting verification</StatTile></div>
+        <span className="rw-overview-orb" aria-hidden="true" />
+        <div className="rw-overview-main"><span className="rw-overview-pill"><i aria-hidden="true" />PROGRAM OVERVIEW</span><div className="rw-total"><strong>248</strong><span>donors with rewards activity</span></div></div>
+        <div className="rw-overview-stats">
+          <StatTile count={verifiedCount} icon={<TrophyMark />} variant="verified">verified Gallooners</StatTile>
+          <StatTile count={awaiting.length} icon={<FiClock />} variant="awaiting" isZero={awaiting.length === 0}>awaiting verification</StatTile>
+        </div>
       </section>
       <div className="rw-main-grid">
         <div className="rw-left-stack">
