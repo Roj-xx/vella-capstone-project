@@ -11,16 +11,32 @@ export const milestoneVerified = [
 ];
 
 // TODO: replace with real donation-history data when the Rewards API is available.
-export const donationHistory = [
-  { id: "maria-donation-8", donorId: "maria-santos", date: "2026-05-19", type: "donation_drive", title: "Provincial Blood Donation Drive", location: "Boac Gymnasium", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 8 },
-  { id: "maria-donation-7", donorId: "maria-santos", date: "2026-02-10", type: "blood_request", title: "Blood Request #BR-2026-014", location: "Marinduque Provincial Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 7 },
-  { id: "maria-donation-6", donorId: "maria-santos", date: "2025-11-12", type: "donation_drive", title: "Bayanihan Blood Drive", location: "Gasan Town Plaza", municipality: "Gasan", verifiedByRole: "PHO Admin", sequenceNo: 6 },
-  { id: "maria-donation-5", donorId: "maria-santos", date: "2025-07-18", type: "donation_drive", title: "Summer Lifesavers Blood Drive", location: "Boac Municipal Hall", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 5 },
-  { id: "maria-donation-4", donorId: "maria-santos", date: "2025-03-05", type: "blood_request", title: "Blood Request #BR-2025-006", location: "Marinduque Provincial Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 4 },
-  { id: "maria-donation-3", donorId: "maria-santos", date: "2024-09-22", type: "donation_drive", title: "Marinduque Community Blood Drive", location: "Gasan Sports Complex", municipality: "Gasan", verifiedByRole: "PHO Admin", sequenceNo: 3 },
-  { id: "maria-donation-2", donorId: "maria-santos", date: "2024-04-14", type: "blood_request", title: "Blood Request #BR-2024-003", location: "Boac District Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 2 },
-  { id: "maria-donation-1", donorId: "maria-santos", date: "2024-01-07", type: "donation_drive", title: "New Year Blood Donation Drive", location: "Boac Gymnasium", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 1 },
+const mariaDonationHistory = [
+  { id: "maria-donation-8", date: "2026-05-19", type: "donation_drive", title: "Provincial Blood Donation Drive", location: "Boac Gymnasium", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 8 },
+  { id: "maria-donation-7", date: "2026-02-10", type: "blood_request", title: "Blood Request #BR-2026-014", location: "Marinduque Provincial Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 7 },
+  { id: "maria-donation-6", date: "2025-11-12", type: "donation_drive", title: "Bayanihan Blood Drive", location: "Gasan Town Plaza", municipality: "Gasan", verifiedByRole: "PHO Admin", sequenceNo: 6 },
+  { id: "maria-donation-5", date: "2025-07-18", type: "donation_drive", title: "Summer Lifesavers Blood Drive", location: "Boac Municipal Hall", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 5 },
+  { id: "maria-donation-4", date: "2025-03-05", type: "blood_request", title: "Blood Request #BR-2025-006", location: "Marinduque Provincial Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 4 },
+  { id: "maria-donation-3", date: "2024-09-22", type: "donation_drive", title: "Marinduque Community Blood Drive", location: "Gasan Sports Complex", municipality: "Gasan", verifiedByRole: "PHO Admin", sequenceNo: 3 },
+  { id: "maria-donation-2", date: "2024-04-14", type: "blood_request", title: "Blood Request #BR-2024-003", location: "Boac District Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 2 },
+  { id: "maria-donation-1", date: "2024-01-07", type: "donation_drive", title: "New Year Blood Donation Drive", location: "Boac Gymnasium", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 1 },
 ];
+
+// These shared mock events let every donor currently shown in the Gallooner
+// tabs open a populated review timeline. Replace them with donor-specific API
+// records when donation history becomes available.
+const donorsWithHistory = [
+  "maria-santos", "ramon-villanueva", "teresa-lim",
+  "jose-dela-cruz", "ana-reyes", "carlo-mendoza",
+];
+
+export const donationHistory = donorsWithHistory.flatMap((donorId) =>
+  mariaDonationHistory.map((record) => ({
+    ...record,
+    id: donorId === "maria-santos" ? record.id : `${donorId}-${record.sequenceNo}`,
+    donorId,
+  }))
+);
 
 export const leaderboardData = {
   "Overall XP": {
