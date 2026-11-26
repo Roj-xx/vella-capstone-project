@@ -1,13 +1,25 @@
 export const milestoneAwaiting = [
-  { id: "maria-santos", name: "Maria Santos", level: 7, progress: "8 of 8", date: "May 19, 2026" },
-  { id: "ramon-villanueva", name: "Ramon Villanueva", level: 7, progress: "8 of 8", date: "May 25, 2026" },
-  { id: "teresa-lim", name: "Teresa Lim", level: 6, progress: "8 of 8", date: "May 19, 2026" },
+  { id: "maria-santos", name: "Maria Santos", level: 7, progress: "8 of 8", verifiedDonations: 8, date: "May 19, 2026" },
+  { id: "ramon-villanueva", name: "Ramon Villanueva", level: 7, progress: "8 of 8", verifiedDonations: 8, date: "May 25, 2026" },
+  { id: "teresa-lim", name: "Teresa Lim", level: 6, progress: "8 of 8", verifiedDonations: 8, date: "May 19, 2026" },
 ];
 
 export const milestoneVerified = [
-  { id: "jose-dela-cruz", name: "Jose Dela Cruz", level: 6, progress: "8 of 8", date: "May 14, 2026" },
-  { id: "ana-reyes", name: "Ana Reyes", level: 5, progress: "8 of 8", date: "May 08, 2026" },
-  { id: "carlo-mendoza", name: "Carlo Mendoza", level: 4, progress: "8 of 8", date: "April 27, 2026" },
+  { id: "jose-dela-cruz", name: "Jose Dela Cruz", level: 6, progress: "8 of 8", verifiedDonations: 8, date: "May 14, 2026" },
+  { id: "ana-reyes", name: "Ana Reyes", level: 5, progress: "8 of 8", verifiedDonations: 8, date: "May 08, 2026" },
+  { id: "carlo-mendoza", name: "Carlo Mendoza", level: 4, progress: "8 of 8", verifiedDonations: 8, date: "April 27, 2026" },
+];
+
+// TODO: replace with real donation-history data when the Rewards API is available.
+export const donationHistory = [
+  { id: "maria-donation-8", donorId: "maria-santos", date: "2026-05-19", type: "donation_drive", title: "Provincial Blood Donation Drive", location: "Boac Gymnasium", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 8 },
+  { id: "maria-donation-7", donorId: "maria-santos", date: "2026-02-10", type: "blood_request", title: "Blood Request #BR-2026-014", location: "Marinduque Provincial Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 7 },
+  { id: "maria-donation-6", donorId: "maria-santos", date: "2025-11-12", type: "donation_drive", title: "Bayanihan Blood Drive", location: "Gasan Town Plaza", municipality: "Gasan", verifiedByRole: "PHO Admin", sequenceNo: 6 },
+  { id: "maria-donation-5", donorId: "maria-santos", date: "2025-07-18", type: "donation_drive", title: "Summer Lifesavers Blood Drive", location: "Boac Municipal Hall", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 5 },
+  { id: "maria-donation-4", donorId: "maria-santos", date: "2025-03-05", type: "blood_request", title: "Blood Request #BR-2025-006", location: "Marinduque Provincial Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 4 },
+  { id: "maria-donation-3", donorId: "maria-santos", date: "2024-09-22", type: "donation_drive", title: "Marinduque Community Blood Drive", location: "Gasan Sports Complex", municipality: "Gasan", verifiedByRole: "PHO Admin", sequenceNo: 3 },
+  { id: "maria-donation-2", donorId: "maria-santos", date: "2024-04-14", type: "blood_request", title: "Blood Request #BR-2024-003", location: "Boac District Hospital", municipality: "Boac", verifiedByRole: "Hospital Staff", sequenceNo: 2 },
+  { id: "maria-donation-1", donorId: "maria-santos", date: "2024-01-07", type: "donation_drive", title: "New Year Blood Donation Drive", location: "Boac Gymnasium", municipality: "Boac", verifiedByRole: "PHO Admin", sequenceNo: 1 },
 ];
 
 export const leaderboardData = {

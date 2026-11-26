@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FiCalendar, FiChevronLeft, FiChevronRight, FiClock, FiInfo, FiMail,
   FiMapPin, FiSend, FiSearch,
 } from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
 import {
-  donors, leaderboardData, milestoneAwaiting, milestoneVerified,
+  donationHistory, donors, leaderboardData, milestoneAwaiting, milestoneVerified,
 } from "./rewards/rewardsMockData";
+import GalloonerReviewModal from "./rewards/GalloonerReviewModal";
 import "./rewards/rewards.css";
 
 const categories = ["Overall XP", "Blood Donations", "Referrals", "Learning"];
@@ -28,7 +29,7 @@ function StatTile({ count, children, icon }) {
   return <div className="rw-stat-tile">{icon}<strong>{count}</strong><span>{children}</span></div>;
 }
 
-function MilestoneRow({ donor, onVerify }) {
+function MilestoneRow({ donor, onVerify, onReview, verifyingId, isAwaiting }) {
   return (
     <article className="rw-milestone-row">
       <Avatar name={donor.name} />
@@ -39,8 +40,8 @@ function MilestoneRow({ donor, onVerify }) {
         <p>8th donation · {donor.date}</p>
       </div>
       <div className="rw-row-actions">
-        <button className="rw-text-button" type="button" onClick={() => window.alert(`Review ${donor.name}`)}>Review</button>
-        <button className="rw-button rw-button-primary rw-verify-button" type="button" onClick={() => onVerify(donor.id)}>Verify</button>
+        <button className="rw-text-button" type="button" onClick={(event) => onReview(donor, event)}>Review</button>
+        {isAwaiting ? <button className="rw-button rw-button-primary rw-verify-button" type="button" disabled={donor.verifiedDonations < 8 || Boolean(verifyingId)} onClick={() => onVerify(donor.id)}>{verifyingId === donor.id ? "Verifying…" : "Verify"}</button> : <span className="rw-verified-row-label">Verified</span>}
       </div>
     </article>
   );
@@ -123,12 +124,12 @@ function RecognitionEvent() {
   );
 }
 
-function DonorTable({ search, setSearch, statusFilter, setStatusFilter, page, setPage }) {
-  const filtered = useMemo(() => donors.filter((donor) => {
+function DonorTable({ donors: donorRows, search, setSearch, statusFilter, setStatusFilter, page, setPage }) {
+  const filtered = useMemo(() => donorRows.filter((donor) => {
     const matchesSearch = donor.name.toLowerCase().includes(search.trim().toLowerCase());
     const matchesStatus = statusFilter === "All" || (statusFilter === "Awaiting verification" ? donor.status.startsWith("Awaiting") : donor.status === statusFilter);
     return matchesSearch && matchesStatus;
-  }), [search, statusFilter]);
+  }), [donorRows, search, statusFilter]);
   const pageSize = 5;
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -155,24 +156,62 @@ export default function RewardsLeaderboard() {
   const [awaiting, setAwaiting] = useState(milestoneAwaiting);
   const [verified, setVerified] = useState(milestoneVerified);
   const [verifiedCount, setVerifiedCount] = useState(14);
+  const [donorRows, setDonorRows] = useState(donors);
+  const [selectedDonor, setSelectedDonor] = useState(null);
+  const [reviewDonations, setReviewDonations] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [verifyingId, setVerifyingId] = useState(null);
+  const [successToast, setSuccessToast] = useState("");
   const [category, setCategory] = useState("Overall XP");
   const [period, setPeriod] = useState("allTime");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [page, setPage] = useState(1);
   const currentMilestones = milestoneTab === "awaiting" ? awaiting : verified;
-  const verifyDonor = (id) => {
-    const donor = awaiting.find((item) => item.id === id);
-    if (!donor) return;
-    setAwaiting((current) => current.filter((item) => item.id !== id));
-    setVerified((current) => [...current, donor]);
-    setVerifiedCount((current) => current + 1);
+  const closeReview = useCallback(() => setSelectedDonor(null), []);
+  const openReview = (donor) => {
+    setReviewDonations([]);
+    setHistoryLoading(true);
+    setSelectedDonor(donor);
   };
+
+  useEffect(() => {
+    if (!selectedDonor) return undefined;
+    const timeout = window.setTimeout(() => {
+      setReviewDonations(donationHistory.filter((record) => record.donorId === selectedDonor.id));
+      setHistoryLoading(false);
+    }, 280);
+    return () => window.clearTimeout(timeout);
+  }, [selectedDonor]);
+
+  const onVerifyGallooner = async (id) => {
+    const donor = awaiting.find((item) => item.id === id);
+    if (!donor || donor.verifiedDonations < 8 || verifyingId) return;
+
+    setVerifyingId(id);
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
+      // TODO: call the Gallooner verification API here when that endpoint is available.
+      setAwaiting((current) => current.filter((item) => item.id !== id));
+      setVerified((current) => [...current, donor]);
+      setVerifiedCount((current) => current + 1);
+      setDonorRows((current) => current.map((item) => item.id === id ? { ...item, status: "Verified" } : item));
+      setSelectedDonor(null);
+      setSuccessToast(`${donor.name} verified as a Gallooner.`);
+      window.setTimeout(() => setSuccessToast(""), 3500);
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
   const verifyAll = () => {
-    if (!awaiting.length || !window.confirm(`Verify all ${awaiting.length} Gallooners?`)) return;
-    setVerified((current) => [...current, ...awaiting]);
-    setVerifiedCount((current) => current + awaiting.length);
-    setAwaiting([]);
+    const eligible = awaiting.filter((donor) => donor.verifiedDonations >= 8);
+    if (verifyingId || !eligible.length || !window.confirm(`Verify all ${eligible.length} Gallooners?`)) return;
+    const eligibleIds = new Set(eligible.map((donor) => donor.id));
+    setVerified((current) => [...current, ...eligible]);
+    setVerifiedCount((current) => current + eligible.length);
+    setAwaiting((current) => current.filter((donor) => !eligibleIds.has(donor.id)));
+    setDonorRows((current) => current.map((donor) => eligibleIds.has(donor.id) ? { ...donor, status: "Verified" } : donor));
   };
   return (
     <div className="rw-page">
@@ -184,16 +223,18 @@ export default function RewardsLeaderboard() {
       <div className="rw-main-grid">
         <div className="rw-left-stack">
           <section className="rw-card rw-milestone" aria-labelledby="rw-milestone-title">
-            <header className="rw-card-heading rw-milestone-heading"><TrophyMark /><div className="rw-milestone-title"><span>MILESTONE</span><h2 id="rw-milestone-title">Gallooner</h2><p>Based on eight verified completed donations, not XP.</p></div><button className="rw-button rw-button-outline rw-verify-all" type="button" disabled={!awaiting.length} onClick={verifyAll}>Verify all ({awaiting.length})</button></header>
+            <header className="rw-card-heading rw-milestone-heading"><TrophyMark /><div className="rw-milestone-title"><span>MILESTONE</span><h2 id="rw-milestone-title">Gallooner</h2><p>Based on eight verified completed donations, not XP.</p></div><button className="rw-button rw-button-outline rw-verify-all" type="button" disabled={!awaiting.length || Boolean(verifyingId)} onClick={verifyAll}>Verify all ({awaiting.length})</button></header>
             <div className="rw-milestone-content"><div className="rw-switch" role="tablist" aria-label="Gallooner verification status"><button role="tab" aria-selected={milestoneTab === "awaiting"} className={milestoneTab === "awaiting" ? "is-active" : ""} onClick={() => setMilestoneTab("awaiting")}>Awaiting ({awaiting.length})</button><button role="tab" aria-selected={milestoneTab === "verified"} className={milestoneTab === "verified" ? "is-active" : ""} onClick={() => setMilestoneTab("verified")}>Verified ({verifiedCount})</button></div>
-              <div className="rw-milestone-list">{currentMilestones.length ? currentMilestones.map((donor) => <MilestoneRow key={donor.id} donor={donor} onVerify={verifyDonor} />) : <p className="rw-empty-milestones">No donors in this group.</p>}</div>
+              <div className="rw-milestone-list">{currentMilestones.length ? currentMilestones.map((donor) => <MilestoneRow key={donor.id} donor={donor} onVerify={onVerifyGallooner} onReview={openReview} verifyingId={verifyingId} isAwaiting={milestoneTab === "awaiting"} />) : <p className="rw-empty-milestones">No donors in this group.</p>}</div>
             </div>
           </section>
           <RecognitionEvent />
         </div>
         <Leaderboard category={category} setCategory={setCategory} period={period} setPeriod={setPeriod} />
       </div>
-      <DonorTable search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} page={page} setPage={setPage} />
+      <DonorTable donors={donorRows} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} page={page} setPage={setPage} />
+      {selectedDonor && <GalloonerReviewModal donor={selectedDonor} donations={reviewDonations} isLoading={historyLoading} isSubmitting={verifyingId === selectedDonor.id} canVerify={milestoneAwaiting.some((donor) => donor.id === selectedDonor.id) && awaiting.some((donor) => donor.id === selectedDonor.id) && selectedDonor.verifiedDonations >= 8} onClose={closeReview} onVerify={onVerifyGallooner} />}
+      {successToast && <div className="rw-success-toast" role="status" aria-live="polite">{successToast}</div>}
     </div>
   );
 }
