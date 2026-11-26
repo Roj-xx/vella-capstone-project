@@ -38,6 +38,32 @@ export const donationHistory = donorsWithHistory.flatMap((donorId) =>
   }))
 );
 
+// TODO: replace with event and Gallooner data from the recognition service.
+export const recognitionEvent = {
+  id: "national-blood-donor-month-2027",
+  title: "National Blood Donor Month Recognition",
+  startsAt: "2027-07-25T14:00:00",
+  venue: "Marinduque Provincial Hospital Auditorium",
+  rsvpDeadline: "2027-07-18",
+};
+
+export const initialGallooners = [
+  { id: "jose-dela-cruz", name: "Jose Dela Cruz", level: 6, verifiedAt: "2026-05-14", invited: true, rsvpStatus: "accepted" },
+  { id: "ana-reyes", name: "Ana Reyes", level: 5, verifiedAt: "2026-05-08", invited: true, rsvpStatus: "accepted" },
+  { id: "carlo-mendoza", name: "Carlo Mendoza", level: 4, verifiedAt: "2026-04-27", invited: true, rsvpStatus: "accepted" },
+  { id: "daniel-reyes", name: "Daniel Reyes", level: 7, verifiedAt: "2026-04-19", invited: true, rsvpStatus: "accepted" },
+  { id: "irene-santos", name: "Irene Santos", level: 6, verifiedAt: "2026-04-07", invited: true, rsvpStatus: "accepted" },
+  { id: "rafael-lim", name: "Rafael Lim", level: 6, verifiedAt: "2026-03-22", invited: true, rsvpStatus: "accepted" },
+  { id: "sofia-cruz", name: "Sofia Cruz", level: 5, verifiedAt: "2026-03-11", invited: true, rsvpStatus: "accepted" },
+  { id: "mateo-garcia", name: "Mateo Garcia", level: 5, verifiedAt: "2026-02-16", invited: true, rsvpStatus: "accepted" },
+  { id: "luz-morales", name: "Luz Morales", level: 4, verifiedAt: "2026-02-03", invited: true, rsvpStatus: "accepted" },
+  { id: "isabel-flores", name: "Isabel Flores", level: 6, verifiedAt: "2026-01-29", invited: true, rsvpStatus: "declined" },
+  { id: "luis-mendoza", name: "Luis Mendoza", level: 5, verifiedAt: "2026-01-12", invited: true, rsvpStatus: "declined" },
+  { id: "emilio-garcia", name: "Emilio Garcia", level: 4, verifiedAt: "2025-12-18", invited: true, rsvpStatus: "no_response" },
+  { id: "rosa-villanueva", name: "Rosa Villanueva", level: 5, verifiedAt: "2025-12-02", invited: true, rsvpStatus: "no_response" },
+  { id: "nina-valdez", name: "Nina Valdez", level: 4, verifiedAt: "2025-11-20", invited: true, rsvpStatus: "no_response" },
+];
+
 export const leaderboardData = {
   "Overall XP": {
     allTime: {
