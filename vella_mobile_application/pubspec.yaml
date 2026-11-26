@@ -47,6 +47,7 @@ dependencies:
   path_provider: ^2.1.5
   web: ^1.1.0
   share_plus: 11.1.0
+  youtube_player_iframe: 5.2.2
 
 dev_dependencies:
   flutter_test:
@@ -143,6 +144,16 @@ flutter:
     - assets/images/badges/badge_special_screened_and_ready_locked.svg
     - assets/images/badges/badge_special_verified_donor.svg
     - assets/images/badges/badge_special_verified_donor_locked.svg
+    - assets/images/red_human_blood.png
+    - assets/images/white_human_blood.png
+    - assets/images/blood_bag.png
+    - assets/images/learn/learn_quick_quiz.jpg
+    - assets/images/learn/learn_blood_type.jpg
+    - assets/images/learn/learn_donation_journey.jpg
+    - assets/images/learn/learn_emergency_surgery.jpg
+    - assets/images/learn/learn_childbirth.jpg
+    - assets/images/learn/learn_accident_trauma.jpg
+    - assets/images/learn/learn_cancer_treatment.jpg
 
 
 

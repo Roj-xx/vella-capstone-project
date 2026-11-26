@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 
+const allowedOrigins = require("./config/corsOrigins");
 const rateLimit = require("./middleware/rateLimit");
 
 const app = express();
@@ -8,17 +9,7 @@ const app = express();
 // Render sits behind one proxy; needed so req.ip is the real client IP.
 app.set("trust proxy", 1);
 
-// Security (F11): only the web portal may call the API from a browser.
-// Requests without an Origin header (mobile app, server tools) are unaffected.
-const allowedOrigins = [
-    "https://vella-savinglives.com",
-    "https://www.vella-savinglives.com",
-    "https://vella-capstone-project.vercel.app",
-    // Vercel preview deployments of this project.
-    /^https:\/\/vella-capstone-project-[a-z0-9-]+\.vercel\.app$/,
-    "http://localhost:5173",
-];
-
+// Security (F11): only these browser origins may call the API.
 app.disable("x-powered-by");
 app.use((req, res, next) => {
     res.set("X-Content-Type-Options", "nosniff");
