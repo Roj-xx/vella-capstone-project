@@ -1,29 +1,199 @@
-import React from "react";
-import { motion } from "framer-motion";
+import { useMemo, useState } from "react";
+import {
+  FiCalendar, FiChevronLeft, FiChevronRight, FiClock, FiInfo, FiMail,
+  FiMapPin, FiSend, FiSearch,
+} from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
+import {
+  donors, leaderboardData, milestoneAwaiting, milestoneVerified,
+} from "./rewards/rewardsMockData";
+import "./rewards/rewards.css";
+
+const categories = ["Overall XP", "Blood Donations", "Referrals", "Learning"];
+
+function TrophyMark({ className = "" }) {
+  return <span className={`rw-trophy ${className}`} aria-hidden="true"><FaTrophy /></span>;
+}
+
+function LevelBadge({ level }) {
+  return <span className="rw-level" aria-label={`Level ${level}`}>{level}</span>;
+}
+
+function Avatar({ name, small = false }) {
+  const initials = name.split(/[ _]+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  return <span className={`rw-avatar${small ? " rw-avatar-small" : ""}`} aria-hidden="true">{initials}</span>;
+}
+
+function StatTile({ count, children, icon }) {
+  return <div className="rw-stat-tile">{icon}<strong>{count}</strong><span>{children}</span></div>;
+}
+
+function MilestoneRow({ donor, onVerify }) {
+  return (
+    <article className="rw-milestone-row">
+      <Avatar name={donor.name} />
+      <LevelBadge level={donor.level} />
+      <div className="rw-milestone-info">
+        <div className="rw-person-line"><strong>{donor.name}</strong><span>{donor.progress}</span></div>
+        <div className="rw-progress" aria-label="8 of 8 donations"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        <p>8th donation · {donor.date}</p>
+      </div>
+      <div className="rw-row-actions">
+        <button className="rw-text-button" type="button" onClick={() => window.alert(`Review ${donor.name}`)}>Review</button>
+        <button className="rw-button rw-button-primary rw-verify-button" type="button" onClick={() => onVerify(donor.id)}>Verify</button>
+      </div>
+    </article>
+  );
+}
+
+function StatusPill({ status }) {
+  const variant = status === "Verified" ? "verified" : status.startsWith("Awaiting") ? "awaiting" : "progress";
+  return <span className={`rw-status rw-status-${variant}`}>{status}</span>;
+}
+
+function PodiumItem({ person, place }) {
+  return (
+    <div className={`rw-podium-item rw-podium-${place}`}>
+      {place === 1 && <span className="rw-crown" aria-label="First place">♕</span>}
+      <Avatar name={person.name} />
+      <strong>{person.name}</strong>
+      <span>{person.xp} XP</span>
+      <div className="rw-podium-block" aria-label={`${place}${place === 1 ? "st" : place === 2 ? "nd" : "rd"} place`}>{place}</div>
+    </div>
+  );
+}
+
+function Leaderboard({ category, setCategory, period, setPeriod }) {
+  const data = leaderboardData[category][period];
+  return (
+    <section className="rw-leaderboard" aria-labelledby="rw-leaderboard-title">
+      <div className="rw-leaderboard-inner">
+        <header className="rw-leaderboard-heading">
+          <TrophyMark />
+          <div><h2 id="rw-leaderboard-title">Leaderboard</h2><p>{category} · {period === "allTime" ? "All time" : "Monthly"}</p></div>
+          <button className="rw-gold-link" type="button">See all ›</button>
+        </header>
+        <div className="rw-category-tabs" role="tablist" aria-label="Leaderboard category">
+          {categories.map((item) => <button key={item} type="button" role="tab" aria-selected={category === item} className={category === item ? "is-active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
+        </div>
+        <div className="rw-period-tabs" role="tablist" aria-label="Leaderboard period">
+          <button type="button" role="tab" aria-selected={period === "monthly"} className={period === "monthly" ? "is-active" : ""} onClick={() => setPeriod("monthly")}>Monthly</button>
+          <button type="button" role="tab" aria-selected={period === "allTime"} className={period === "allTime" ? "is-active" : ""} onClick={() => setPeriod("allTime")}>All-time</button>
+        </div>
+        <div className="rw-podium" aria-label="Top three donors">
+          <PodiumItem person={data.podium[1]} place={2} />
+          <PodiumItem person={data.podium[0]} place={1} />
+          <PodiumItem person={data.podium[2]} place={3} />
+        </div>
+        <div className="rw-rank-list">
+          {data.ranks.map((person) => <div className="rw-rank-row" key={`${person.name}-${person.xp}`}>
+            <span className="rw-rank">#{person.rank}</span><Avatar name={person.name} small />
+            <strong>{person.name}</strong><span className="rw-rank-xp">{person.xp} XP</span><LevelBadge level={person.level} />
+          </div>)}
+        </div>
+      </div>
+      <footer className="rw-leaderboard-footer"><strong>12 donors have not opted in</strong><p>Rankings recognize verified activity. Donors should donate only when medically eligible.<br />Rankings do not grant XP or badges.</p></footer>
+    </section>
+  );
+}
+
+function RecognitionEvent() {
+  return (
+    <section className="rw-card rw-recognition" aria-labelledby="rw-recognition-title">
+      <header className="rw-card-heading">
+        <span className="rw-calendar-icon"><FiCalendar aria-hidden="true" /></span>
+        <div><h2 id="rw-recognition-title">Recognition event</h2><p>Plan and monitor Gallooner recognition.</p></div>
+      </header>
+      <div className="rw-recognition-body">
+        <div className="rw-event-panel">
+          <div className="rw-event-top"><span className="rw-upcoming"><FiClock /> UPCOMING</span><TrophyMark /></div>
+          <h3>National Blood Donor Month Recognition</h3>
+          <ul className="rw-event-details">
+            <li><span><FiCalendar /></span>July 25, 2027 · 2:00 PM</li>
+            <li><span><FiMapPin /></span>Marinduque Provincial Hospital Auditorium</li>
+            <li><span><FiClock /></span>RSVP deadline: July 18, 2027</li>
+          </ul>
+          <div className="rw-rsvp-bar" role="img" aria-label="RSVP responses: Accepted 64%, Declined 14%, No response 22%"><i /><i /><i /></div>
+          <div className="rw-rsvp-legend"><span>Accepted 9 · 64%</span><span>Declined 2 · 14%</span><span>No response 3 · 22%</span></div>
+        </div>
+        <div className="rw-event-actions"><button className="rw-button rw-button-primary"><FiMail />Send invitation</button><button className="rw-button rw-button-outline"><FiSend />Send reminder</button><button className="rw-text-button">View responses</button></div>
+        <p className="rw-event-note"><FiInfo />Donors who cannot attend still receive their digital certificate.</p>
+      </div>
+    </section>
+  );
+}
+
+function DonorTable({ search, setSearch, statusFilter, setStatusFilter, page, setPage }) {
+  const filtered = useMemo(() => donors.filter((donor) => {
+    const matchesSearch = donor.name.toLowerCase().includes(search.trim().toLowerCase());
+    const matchesStatus = statusFilter === "All" || (statusFilter === "Awaiting verification" ? donor.status.startsWith("Awaiting") : donor.status === statusFilter);
+    return matchesSearch && matchesStatus;
+  }), [search, statusFilter]);
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const start = filtered.length ? (page - 1) * pageSize + 1 : 0;
+  const end = Math.min(page * pageSize, filtered.length);
+  return (
+    <section className="rw-card rw-donor-card" aria-labelledby="rw-donor-title">
+      <header className="rw-donor-heading"><div><h2 id="rw-donor-title">Donor rewards</h2><p>Verified reward activity. Records are view-only.</p></div><button className="rw-text-button">See all</button></header>
+      <div className="rw-filters">
+        <label className="rw-search-label">Search donor<span className="rw-search-wrap"><FiSearch aria-hidden="true" /><input type="search" placeholder="Search donor" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></span></label>
+        <label>Gallooner status<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option>All</option><option>Awaiting verification</option><option>Verified</option><option>In progress</option></select></label>
+      </div>
+      <div className="rw-table-scroll"><table className="rw-table"><thead><tr><th scope="col">DONOR</th><th scope="col">LEVEL</th><th scope="col">TOTAL XP</th><th scope="col">VERIFIED DONATIONS</th><th scope="col">GALLOONER STATUS</th></tr></thead>
+        <tbody>{visible.map((donor) => <tr key={donor.id}><td><span className="rw-table-donor"><Avatar name={donor.name} />{donor.name}</span></td><td><LevelBadge level={donor.level} /></td><td className="rw-xp-cell">{donor.xp.toLocaleString()} XP</td><td>{donor.donations}</td><td><StatusPill status={donor.status} /></td></tr>)}
+          {!visible.length && <tr><td className="rw-empty" colSpan="5">No donors match your search.</td></tr>}
+        </tbody></table></div>
+      <footer className="rw-table-footer"><span>{start} to {end} of {filtered.length === donors.length ? "248" : filtered.length}</span><button className="rw-text-button">See all</button><div className="rw-pagination"><button aria-label="Previous page" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><FiChevronLeft /></button><button aria-label="Next page" type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}><FiChevronRight /></button></div></footer>
+    </section>
+  );
+}
 
 export default function RewardsLeaderboard() {
+  const [milestoneTab, setMilestoneTab] = useState("awaiting");
+  const [awaiting, setAwaiting] = useState(milestoneAwaiting);
+  const [verified, setVerified] = useState(milestoneVerified);
+  const [verifiedCount, setVerifiedCount] = useState(14);
+  const [category, setCategory] = useState("Overall XP");
+  const [period, setPeriod] = useState("allTime");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const currentMilestones = milestoneTab === "awaiting" ? awaiting : verified;
+  const verifyDonor = (id) => {
+    const donor = awaiting.find((item) => item.id === id);
+    if (!donor) return;
+    setAwaiting((current) => current.filter((item) => item.id !== id));
+    setVerified((current) => [...current, donor]);
+    setVerifiedCount((current) => current + 1);
+  };
+  const verifyAll = () => {
+    if (!awaiting.length || !window.confirm(`Verify all ${awaiting.length} Gallooners?`)) return;
+    setVerified((current) => [...current, ...awaiting]);
+    setVerifiedCount((current) => current + awaiting.length);
+    setAwaiting([]);
+  };
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="flex flex-col items-center justify-center text-center py-24 px-6 font-['Google_Sans',_sans-serif]"
-    >
-      <div className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center">
-        <FaTrophy className="w-8 h-8 text-[#C8102E]" />
+    <div className="rw-page">
+      <header className="rw-page-header"><h1>Rewards &amp; Leaderboard</h1><p>Donor rewards and rankings based on verified donations.</p><span aria-hidden="true" /></header>
+      <section className="rw-overview" aria-label="Program overview">
+        <div className="rw-overview-main"><span className="rw-overview-pill"><i />PROGRAM OVERVIEW</span><div className="rw-total"><strong>248</strong><span>donors with rewards<br />activity</span></div></div>
+        <div className="rw-overview-stats"><StatTile count={verifiedCount} icon={<TrophyMark />}>verified Gallooners</StatTile><StatTile count={awaiting.length}>awaiting verification</StatTile></div>
+      </section>
+      <div className="rw-main-grid">
+        <div className="rw-left-stack">
+          <section className="rw-card rw-milestone" aria-labelledby="rw-milestone-title">
+            <header className="rw-card-heading rw-milestone-heading"><TrophyMark /><div className="rw-milestone-title"><span>MILESTONE</span><h2 id="rw-milestone-title">Gallooner</h2><p>Based on eight verified completed donations, not XP.</p></div><button className="rw-button rw-button-outline rw-verify-all" type="button" disabled={!awaiting.length} onClick={verifyAll}>Verify all ({awaiting.length})</button></header>
+            <div className="rw-milestone-content"><div className="rw-switch" role="tablist" aria-label="Gallooner verification status"><button role="tab" aria-selected={milestoneTab === "awaiting"} className={milestoneTab === "awaiting" ? "is-active" : ""} onClick={() => setMilestoneTab("awaiting")}>Awaiting ({awaiting.length})</button><button role="tab" aria-selected={milestoneTab === "verified"} className={milestoneTab === "verified" ? "is-active" : ""} onClick={() => setMilestoneTab("verified")}>Verified ({verifiedCount})</button></div>
+              <div className="rw-milestone-list">{currentMilestones.length ? currentMilestones.map((donor) => <MilestoneRow key={donor.id} donor={donor} onVerify={verifyDonor} />) : <p className="rw-empty-milestones">No donors in this group.</p>}</div>
+            </div>
+          </section>
+          <RecognitionEvent />
+        </div>
+        <Leaderboard category={category} setCategory={setCategory} period={period} setPeriod={setPeriod} />
       </div>
-
-      <span className="inline-block mt-5 px-3 py-1 rounded-full border border-red-100 bg-white text-[#C8102E] text-[11px] font-black uppercase tracking-widest">
-        Coming Soon
-      </span>
-
-      <h2 className="text-2xl font-black text-slate-900 tracking-tight mt-4 max-w-md">
-        Donor Rewards &amp; Rankings Will Appear Here
-      </h2>
-      <p className="text-sm text-slate-400 font-medium mt-2 max-w-sm leading-relaxed">
-        View donor rewards, achievements, and rankings based on verified donations and participation.
-      </p>
-    </motion.div>
+      <DonorTable search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} page={page} setPage={setPage} />
+    </div>
   );
 }
