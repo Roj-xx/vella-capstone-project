@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 
 // Global Theme and Shared Widgets Imports
 import 'package:vella_mobileapp/core/theme/theme.dart';
+import 'package:vella_mobileapp/core/models/rewards_models.dart';
 import 'package:vella_mobileapp/core/modals/eligibility_details_modal.dart';
 import 'package:vella_mobileapp/core/utils/app_snackbar.dart';
+import 'package:vella_mobileapp/mocks/rewards_overview_mock.dart';
 
 // Explicit package imports to prevent compilation path analyzer errors
 import 'package:vella_mobileapp/screens/donation_screen.dart';
 import 'package:vella_mobileapp/screens/profile_screen.dart';
 import 'package:vella_mobileapp/screens/request_screen.dart';
 import 'package:vella_mobileapp/screens/learn_screen.dart';
+import 'package:vella_mobileapp/screens/rewards_screen.dart';
 import 'package:vella_mobileapp/widgets/notification/notification_screen.dart';
 import 'package:vella_mobileapp/services/notification_center.dart';
 import 'package:vella_mobileapp/services/user_session.dart';
@@ -22,6 +25,7 @@ import 'package:vella_mobileapp/widgets/view_application/view_application.dart';
 import 'package:vella_mobileapp/screens/edit_profile_screen.dart';
 import 'package:vella_mobileapp/services/api_client.dart';
 import 'package:vella_mobileapp/services/auth_service.dart';
+import 'package:vella_mobileapp/widgets/rewards/rewards_snapshot_card.dart';
 
 // Liquid glass navbar import
 import 'package:vella_mobileapp/widgets/navigation/liquid_glass_navbar.dart';
@@ -251,6 +255,17 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     }
   }
 
+  void _openRewards(RewardsSnapshotData overview) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RewardsScreen(
+          overview: overview.toOverview(),
+          galloonerRecognition: homeRewardsMockJourney(overview),
+        ),
+      ),
+    );
+  }
+
   String _monthName(int month) {
     const names = [
       'January', 'February', 'March', 'April', 'May', 'June',
@@ -440,6 +455,13 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
   Widget _buildContent({Key? key}) {
     final double bottomClearance = DashboardNavBar.clearance(context);
     final double bannerOverlap = _s(32);
+    final rewards = homeRewardsOverview();
+    final sectionTitleStyle = TextStyle(
+      fontFamily: 'GoogleSans',
+      fontSize: _s(16),
+      fontWeight: FontWeight.w700,
+      color: const Color(0xFF101828),
+    );
 
     return SingleChildScrollView(
       key: key,
@@ -467,15 +489,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
               children: [
                 _staggerFade(
                   2,
-                  Text(
-                    'My Contributions',
-                    style: TextStyle(
-                      fontFamily: 'GoogleSans',
-                      fontSize: _s(16),
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF101828),
-                    ),
-                  ),
+                  Text('My Contributions', style: sectionTitleStyle),
                 ),
                 const SizedBox(height: 12),
                 _staggerFade(
@@ -487,19 +501,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                 const SizedBox(height: 16),
                 _staggerFade(
                   4,
-                  _buildLockedCard(
-                    icon: Icons.emoji_events_rounded,
-                    iconBg: const Color(0xFFFFF3D6),
-                    iconColor: const Color(0xFFB54708),
-                    title: 'My Rewards Progress',
-                    description:
-                        'Earn recognition as you continue your lifesaving journey.',
-                    badgeColor: const Color(0xFFFFF3D6),
-                    badgeTextColor: const Color(0xFFB54708),
-                    trailingIcon: Icons.card_giftcard_rounded,
-                    trailingColor: const Color(0xFFF7A400),
-                    onTap: () => _showComingSoon('Rewards'),
-                  ),
+                  Text('My Rewards', style: sectionTitleStyle),
+                ),
+                const SizedBox(height: 12),
+                RewardsSnapshotCard(
+                  overview: rewards,
+                  onOpen: () => _openRewards(rewards),
                 ),
                 const SizedBox(height: 16),
                 _staggerFade(

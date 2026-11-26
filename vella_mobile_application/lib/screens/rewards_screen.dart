@@ -1,176 +1,276 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/models/gallooner_recognition.dart';
 import '../core/models/rewards_models.dart';
-import '../core/theme/theme.dart';
-import '../core/utils/responsive.dart';
+import '../core/theme/app_colors.dart';
+import '../services/leaderboard_service.dart';
 import '../services/rewards_service.dart';
 import '../widgets/rewards/rewards_widgets.dart';
-import '../widgets/shared/widgets/vella_app_bar.dart';
+import 'gallooner_recognition_screen.dart';
+import 'leaderboards_screen.dart';
+import 'levels_screen.dart';
 
 class RewardsScreen extends StatefulWidget {
-  const RewardsScreen({super.key});
+  const RewardsScreen({
+    super.key,
+    this.onNavigateToDashboardTab,
+    this.leaderboardService,
+    this.overview,
+    this.galloonerRecognition,
+    this.showMilestone = false,
+  });
+
+  final ValueChanged<int>? onNavigateToDashboardTab;
+  final LeaderboardService? leaderboardService;
+  final RewardsOverview? overview;
+  final GalloonerRecognition? galloonerRecognition;
+  final bool showMilestone;
 
   @override
   State<RewardsScreen> createState() => _RewardsScreenState();
 }
 
 class _RewardsScreenState extends State<RewardsScreen> {
-  final RewardsService _rewardsService = RewardsService();
-  RewardsOverview? _overview;
-  Object? _loadError;
-  bool _isLoading = true;
+  static const _twoColumnBreakpoint = 900.0;
+  static const _singleColumnMaxWidth = 600.0;
+  static const _twoColumnMaxWidth = 1120.0;
+  static const _wideInset = 24.0;
+  static const _columnGap = 24.0;
+  static final _service = RewardsService();
+  static final _leaderboardService = LeaderboardService();
+  static final _mockOverview = _service.getMockOverview();
+  static final _specialBadges = _service.getMockSpecialBadges();
+  final _milestoneKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _loadOverview();
-  }
-
-  Future<void> _loadOverview() async {
-    setState(() {
-      _isLoading = true;
-      _loadError = null;
-    });
-
-    try {
-      final overview = await _rewardsService.getMockOverview();
-      if (!mounted) return;
-      setState(() {
-        _overview = overview;
-        _isLoading = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _loadError = error;
-        _isLoading = false;
+    if (widget.showMilestone) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final milestone = _milestoneKey.currentContext;
+        if (milestone != null) Scrollable.ensureVisible(milestone);
       });
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const VellaAppBar(
-        title: 'Rewards',
-        automaticallyImplyLeading: true,
-      ),
-      body: _buildBody(context),
+  GalloonerRecognition _recognition(int verifiedDonations) {
+    if (widget.galloonerRecognition case final recognition?) return recognition;
+    if (widget.overview == null) return _service.getMockGalloonerRecognition();
+    return GalloonerRecognition(
+      donations: [
+        for (
+          var ordinal = 1;
+          ordinal <= GalloonerRecognition.requiredDonations &&
+              ordinal <= verifiedDonations;
+          ordinal++
+        )
+          DonationJourneyEntry(
+            ordinal: ordinal,
+            status: DonationJourneyStatus.verified,
+          ),
+      ],
     );
   }
 
-  Widget _buildBody(BuildContext context) {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.accent_color),
-      );
-    }
+  Widget _section(Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: RewardsTokens.sectionGap),
+    child: child,
+  );
 
-    if (_loadError != null || _overview == null) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.all(context.rs(24)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.error,
-                size: 36,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Rewards could not be loaded.',
-                style: AppTextStyles.headingSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: _loadOverview,
-                child: const Text('Try again'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final overview = _overview!;
-
-    return RefreshIndicator(
-      color: AppColors.accent_color,
-      onRefresh: _loadOverview,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          context.rs(20),
-          context.rs(20),
-          context.rs(20),
-          context.rs(32),
-        ),
-        children: [
-          Text(
-            'Keep making an impact',
-            style: AppTextStyles.headingMedium.copyWith(
-              fontSize: context.rf(22),
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final overview = widget.overview ?? _mockOverview;
+    final verifiedDonations = overview.verifiedCompletedDonations;
+    final topSections = [
+      _section(RewardsSummaryCard(overview: overview, expand: true)),
+      _section(
+        RewardsLevelTimeline(
+          overview: overview,
+          onSeeAll: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => widget.overview == null
+                  ? const LevelsScreen()
+                  : LevelsScreen(totalXp: overview.totalXp),
             ),
           ),
-          SizedBox(height: context.rs(6)),
-          const Text(
-            'Track your progress and the recognition you earn through your lifesaving journey.',
-            style: AppTextStyles.body,
-          ),
-          SizedBox(height: context.rs(20)),
-          RewardsSummaryCard(overview: overview),
-          SizedBox(height: context.rs(20)),
-          GalloonerCard(overview: overview),
-          SizedBox(height: context.rs(24)),
-          _SectionTitle(
-            title: 'Achievement progress',
-            subtitle: 'Build recognition across every activity.',
-          ),
-          SizedBox(height: context.rs(10)),
-          SizedBox(
-            height: context.rs(214),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: overview.achievements.length,
-              separatorBuilder: (_, _) => SizedBox(width: context.rs(10)),
-              itemBuilder: (context, index) =>
-                  AchievementCard(achievement: overview.achievements[index]),
+        ),
+      ),
+      _section(
+        GalloonerCard(
+          key: _milestoneKey,
+          overview: overview,
+          onTap: verifiedDonations == null
+              ? null
+              : () {
+                  final recognition = _recognition(verifiedDonations);
+                  final isMockJourney = identical(
+                    recognition,
+                    _service.getMockGalloonerRecognition(),
+                  );
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      settings: const RouteSettings(
+                        name: 'GalloonerRecognition',
+                      ),
+                      builder: (_) => GalloonerRecognitionScreen(
+                        recognition: recognition,
+                        showDemo:
+                            isMockJourney &&
+                            const bool.fromEnvironment(
+                              'GALLOONER_DEMO',
+                              defaultValue: kDebugMode,
+                            ),
+                      ),
+                    ),
+                  );
+                },
+        ),
+      ),
+    ];
+    final progressSections = widget.showMilestone
+        ? [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: topSections,
             ),
-          ),
-          SizedBox(height: context.rs(24)),
-          RecognitionPreviewSection(recognitions: overview.recognitions),
-          SizedBox(height: context.rs(24)),
-          _SectionTitle(
-            title: 'Leaderboard preview',
-            subtitle: 'Recognition only — rankings do not award XP or badges.',
-          ),
-          SizedBox(height: context.rs(10)),
-          LeaderboardSection(leaderboard: overview.leaderboard),
-        ],
+          ]
+        : topSections;
+    final leaderboard = _section(
+      _LeaderboardPreview(
+        service: widget.leaderboardService ?? _leaderboardService,
+      ),
+    );
+    final badges = _section(
+      BadgesPreviewCard(
+        achievements: _mockOverview.achievements,
+        specialBadges: _specialBadges,
+        showUnlockDemo: true,
+      ),
+    );
+    const pointsHistory = PointsHistoryPreviewCard();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns = constraints.maxWidth >= _twoColumnBreakpoint;
+            final pageInset = twoColumns ? _wideInset : RewardsTokens.pageInset;
+            final maxWidth = twoColumns
+                ? _twoColumnMaxWidth
+                : _singleColumnMaxWidth;
+            final horizontalInset =
+                pageInset + math.max(0.0, constraints.maxWidth - maxWidth) / 2;
+            return Column(
+              children: [
+                RewardsHeader(
+                  horizontalInset: horizontalInset,
+                  onBack: Navigator.canPop(context)
+                      ? () => Navigator.maybePop(context)
+                      : null,
+                ),
+                Expanded(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: reducedMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 380),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, progress, child) {
+                      final entrance = reducedMotion ? 1.0 : progress;
+                      return Opacity(
+                        opacity: .6 + .4 * entrance,
+                        child: Transform.translate(
+                          offset: Offset(0, 14 * (1 - entrance)),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: CustomScrollView(
+                      semanticChildCount: progressSections.length + 3,
+                      slivers: [
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalInset,
+                            16,
+                            horizontalInset,
+                            (twoColumns
+                                    ? _wideInset
+                                    : RewardsTokens.bottomInset) +
+                                MediaQuery.paddingOf(context).bottom,
+                          ),
+                          sliver: twoColumns
+                              ? SliverCrossAxisGroup(
+                                  slivers: [
+                                    SliverList.list(
+                                      children: [
+                                        ...progressSections,
+                                        pointsHistory,
+                                      ],
+                                    ),
+                                    const SliverConstrainedCrossAxis(
+                                      maxExtent: _columnGap,
+                                      sliver: SliverToBoxAdapter(
+                                        child: SizedBox.shrink(),
+                                      ),
+                                    ),
+                                    SliverList(
+                                      delegate: SliverChildListDelegate(
+                                        [leaderboard, badges],
+                                        semanticIndexOffset:
+                                            progressSections.length + 1,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : SliverList.list(
+                                  children: [
+                                    ...progressSections,
+                                    leaderboard,
+                                    badges,
+                                    pointsHistory,
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, required this.subtitle});
+class _LeaderboardPreview extends StatelessWidget {
+  const _LeaderboardPreview({required this.service});
 
-  final String title;
-  final String subtitle;
+  final LeaderboardService service;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AppTextStyles.headingSmall),
-        const SizedBox(height: 3),
-        Text(subtitle, style: AppTextStyles.muted.copyWith(fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: service,
+    builder: (context, _) => LeaderboardSection(
+      leaderboard: service.results.preview,
+      onJoin: service.results.visible
+          ? null
+          : () => service.setVisibility(true),
+      onViewAll: () => Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'Leaderboards'),
+          builder: (_) => LeaderboardsScreen(service: service),
+        ),
+      ),
+    ),
+  );
 }

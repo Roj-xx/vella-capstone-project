@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   animations: ^2.0.11
+  flutter_svg: ^2.3.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -43,6 +44,9 @@ dependencies:
   google_sign_in: ^7.2.0
   firebase_messaging: ^16.6.0
   url_launcher: ^6.3.2
+  path_provider: ^2.1.5
+  web: ^1.1.0
+  share_plus: 11.1.0
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +74,9 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/fonts/BricolageGrotesque-OFL.txt
+    - assets/fonts/Fraunces-OFL.txt
+    - assets/fonts/PlusJakartaSans-OFL.txt
     - assets/images/vella_logo.png
     - assets/images/vella_logo_red.png
     - assets/images/vella_logo_red_icon.png
@@ -109,6 +116,33 @@ flutter:
     - assets/images/learn_blood_icon.png
     - assets/images/no_donation_history.png
     - assets/images/blood_icon.png
+    - assets/images/gallooner_seal.png
+    - assets/images/gallooner_recognition_medal.png
+    - assets/images/badges/badge_blood_bronze.svg
+    - assets/images/badges/badge_blood_silver.svg
+    - assets/images/badges/badge_blood_gold.svg
+    - assets/images/badges/badge_referrals_bronze.svg
+    - assets/images/badges/badge_referrals_silver.svg
+    - assets/images/badges/badge_referrals_gold.svg
+    - assets/images/badges/badge_quizzes_bronze.svg
+    - assets/images/badges/badge_quizzes_silver.svg
+    - assets/images/badges/badge_quizzes_gold.svg
+    - assets/images/badges/badge_special_campaign_event.svg
+    - assets/images/badges/badge_special_campaign_event_locked.svg
+    - assets/images/badges/badge_special_first_referral.svg
+    - assets/images/badges/badge_special_first_referral_locked.svg
+    - assets/images/badges/badge_special_first_time_donor.svg
+    - assets/images/badges/badge_special_first_time_donor_locked.svg
+    - assets/images/badges/badge_special_gallooner.svg
+    - assets/images/badges/badge_special_gallooner_locked.svg
+    - assets/images/badges/badge_special_lifeline_responder.svg
+    - assets/images/badges/badge_special_lifeline_responder_locked.svg
+    - assets/images/badges/badge_special_mbd_special_recognition.svg
+    - assets/images/badges/badge_special_mbd_special_recognition_locked.svg
+    - assets/images/badges/badge_special_screened_and_ready.svg
+    - assets/images/badges/badge_special_screened_and_ready_locked.svg
+    - assets/images/badges/badge_special_verified_donor.svg
+    - assets/images/badges/badge_special_verified_donor_locked.svg
 
 
 
@@ -124,6 +158,15 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Variable.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf
     - family: GoogleSans
       fonts:
         # Regular
@@ -133,6 +176,9 @@ flutter:
         # Medium
         - asset: assets/fonts/GoogleSans_17pt-Medium.ttf
           weight: 500
+
+        - asset: assets/fonts/GoogleSans_17pt-SemiBold.ttf
+          weight: 600
 
         # Bold
         - asset: assets/fonts/GoogleSans_17pt-Bold.ttf

@@ -81,12 +81,14 @@ class DonationDriveCard extends StatefulWidget {
   final DonationDriveInfo drive;
   final VoidCallback? onJoinTap;
   final VoidCallback? onCancelTap;
+  final bool browseOnly;
 
   const DonationDriveCard({
     super.key,
     required this.drive,
     this.onJoinTap,
     this.onCancelTap,
+    this.browseOnly = false,
   });
 
   @override
@@ -350,9 +352,12 @@ class _DonationDriveCardState extends State<DonationDriveCard>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
-
-                      _buildDynamicSection(context),
+                      if (!widget.browseOnly ||
+                          (widget.drive.state != DriveState.open &&
+                              widget.drive.state != DriveState.postponed)) ...[
+                        const SizedBox(height: 20),
+                        _buildDynamicSection(context),
+                      ],
                     ],
                   ),
                 ),
