@@ -27,7 +27,14 @@ import '../services/api_client.dart';
 import '../services/auth_service.dart';
 
 class DonationScreen extends StatefulWidget {
-  const DonationScreen({super.key});
+  const DonationScreen({
+    super.key,
+    this.showBackButton = false,
+    this.browseOnly = false,
+  });
+
+  final bool showBackButton;
+  final bool browseOnly;
 
   @override
   State<DonationScreen> createState() => _DonationScreenState();
@@ -423,6 +430,7 @@ class _DonationScreenState extends State<DonationScreen>
   }
 
   void _openConfirmationSheet(DonationDriveInfo drive) async {
+    if (widget.browseOnly) return;
     if (!await AuthService.isSignedIn()) {
       _showErrorSnackBar('Please sign in to join donation drives.');
       return;
@@ -591,6 +599,7 @@ class _DonationScreenState extends State<DonationScreen>
         ),
         child: DonationDriveCard(
           drive: drive,
+          browseOnly: widget.browseOnly,
           onJoinTap: () => _openConfirmationSheet(drive),
           onCancelTap: () => _showCancelRegistrationModal(drive),
         ),
@@ -719,27 +728,34 @@ class _DonationScreenState extends State<DonationScreen>
             ),
             Row(
               children: [
-                ClipOval(
-                  child: Image.asset(
-                    'assets/images/vella_logo_red.png',
-                    width: 34,
-                    height: 34,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => Container(
+                if (widget.showBackButton)
+                  IconButton(
+                    tooltip: 'Back',
+                    icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                    onPressed: () => Navigator.maybePop(context),
+                  )
+                else
+                  ClipOval(
+                    child: Image.asset(
+                      'assets/images/vella_logo_red.png',
                       width: 34,
                       height: 34,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accent_color,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.favorite,
-                        color: Colors.white,
-                        size: 18,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 34,
+                        height: 34,
+                        decoration: const BoxDecoration(
+                          color: AppColors.accent_color,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.favorite,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 const Spacer(),
                 ListenableBuilder(
                   listenable: NotificationCenter.instance,
@@ -750,10 +766,11 @@ class _DonationScreenState extends State<DonationScreen>
                   ),
                 ),
                 const SizedBox(width: 10),
-                _circleIcon(
-                  icon: Icons.menu_rounded,
-                  onTap: _openSideMenu,
-                ),
+                if (UserSession().currentUser != null)
+                  _circleIcon(
+                    icon: Icons.menu_rounded,
+                    onTap: _openSideMenu,
+                  ),
               ],
             ),
           ],

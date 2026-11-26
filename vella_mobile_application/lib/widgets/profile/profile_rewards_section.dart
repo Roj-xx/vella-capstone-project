@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 ///     na naka-clamp sa (0.78, 1.0) para maiwasan ang sobrang paglaki sa Android devices.
 ///   - Pinaliit ang font sizes, padding, at icon dimensions para umangkop sa mobile viewports.
 class ProfileRewardsSection extends StatelessWidget {
-  const ProfileRewardsSection({super.key});
+  const ProfileRewardsSection({super.key, required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,6 @@ class ProfileRewardsSection extends StatelessWidget {
 
         return Container(
           width: double.infinity,
-          padding: EdgeInsets.all(s(16)),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(s(18)),
@@ -39,151 +40,110 @@ class ProfileRewardsSection extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            children: [
-              // Header Row
-              Row(
-                children: [
-                  Container(
-                    width: s(32),
-                    height: s(32),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF6E0),
-                      borderRadius: BorderRadius.circular(s(10)),
-                    ),
-                    child: Icon(
-                      Icons.emoji_events_outlined,
-                      color: const Color(0xFFF79009),
-                      size: s(16),
-                    ),
-                  ),
-                  SizedBox(width: s(10)),
-                  Text(
-                    'Rewards',
-                    style: TextStyle(
-                      fontFamily: 'GoogleSans',
-                      fontSize: s(13.5),
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF101828),
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: s(8),
-                      vertical: s(4),
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3D6),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(s(18)),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(s(18)),
+              child: Padding(
+                padding: EdgeInsets.all(s(16)),
+                child: Column(
+                  children: [
+                    // Header Row
+                    Row(
                       children: [
                         Container(
-                          width: s(5),
-                          height: s(5),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFF79009),
-                            shape: BoxShape.circle,
+                          width: s(32),
+                          height: s(32),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF6E0),
+                            borderRadius: BorderRadius.circular(s(10)),
+                          ),
+                          child: Icon(
+                            Icons.emoji_events_outlined,
+                            color: const Color(0xFFF79009),
+                            size: s(16),
                           ),
                         ),
-                        SizedBox(width: s(4)),
+                        SizedBox(width: s(10)),
                         Text(
-                          'Coming Soon',
+                          'Rewards',
                           style: TextStyle(
                             fontFamily: 'GoogleSans',
-                            fontSize: s(9.5),
+                            fontSize: s(13.5),
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFFB54708),
+                            color: const Color(0xFF101828),
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: const Color(0xFF98A2B3),
+                          size: s(20),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: s(16)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: s(48),
+                          height: s(48),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF6E0),
+                            borderRadius: BorderRadius.circular(s(14)),
+                          ),
+                          child: Icon(
+                            Icons.emoji_events_rounded,
+                            size: s(24),
+                            color: const Color(0xFFF79009),
+                          ),
+                        ),
+                        SizedBox(width: s(12)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Track your donor recognition',
+                                style: TextStyle(
+                                  fontFamily: 'GoogleSans',
+                                  fontSize: s(13),
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF101828),
+                                ),
+                              ),
+                              SizedBox(height: s(4)),
+                              Text(
+                                'View XP, achievements, and milestones.',
+                                style: TextStyle(
+                                  fontFamily: 'GoogleSans',
+                                  fontSize: s(11),
+                                  height: 1.35,
+                                  color: const Color(0xFF667085),
+                                ),
+                              ),
+                              SizedBox(height: s(8)),
+                              Text(
+                                'Explore Rewards',
+                                style: TextStyle(
+                                  fontFamily: 'GoogleSans',
+                                  fontSize: s(11),
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF870013),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: s(18)),
-              // Central Trophy Graphic
-              SizedBox(
-                width: s(68),
-                height: s(68),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: s(68),
-                      height: s(68),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFFF6E0),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    Icon(
-                      Icons.emoji_events,
-                      size: s(30),
-                      color: const Color(0xFFF79009),
-                    ),
-                    Positioned(
-                      top: s(6),
-                      right: s(8),
-                      child: Icon(
-                        Icons.auto_awesome_rounded,
-                        size: s(13),
-                        color: const Color(0xFFFDB022),
-                      ),
-                    ),
                   ],
                 ),
               ),
-              SizedBox(height: s(12)),
-              Text(
-                'Rewards Coming Soon',
-                style: TextStyle(
-                  fontFamily: 'GoogleSans',
-                  fontSize: s(14),
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF101828),
-                ),
-              ),
-              SizedBox(height: s(6)),
-              Text(
-                'This feature is on its way! In the meantime, continue your donation journey and explore the features currently available in VELLA.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'GoogleSans',
-                  fontSize: s(11),
-                  height: 1.45,
-                  color: const Color(0xFF667085),
-                ),
-              ),
-              SizedBox(height: s(14)),
-              const Divider(color: Color(0xFFEAECF0), height: 1),
-              SizedBox(height: s(10)),
-              // Bottom Indicator
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: s(5),
-                    height: s(5),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFD0879B),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  SizedBox(width: s(5)),
-                  Text(
-                    'Available in a future update.',
-                    style: TextStyle(
-                      fontFamily: 'GoogleSans',
-                      fontSize: s(9.5),
-                      color: const Color(0xFF98A2B3),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         );
       },

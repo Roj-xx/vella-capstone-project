@@ -17,6 +17,7 @@ import '../widgets/profile/profile_rewards_section.dart';
 import '../widgets/profile/profile_section_title.dart';
 import '../widgets/profile/profile_status_banner.dart';
 import '../widgets/view_application/view_application.dart';
+import 'rewards_screen.dart';
 
 double _rs(
   BuildContext context,
@@ -171,7 +172,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => _isUploadingImage = false);
       showAppSnackBar(
         context,
-        message: 'Failed to update profile picture: '
+        message:
+            'Failed to update profile picture: '
             '${error.toString().replaceFirst('Exception: ', '')}',
         icon: Icons.error_outline_rounded,
         iconColor: AppColors.error,
@@ -491,7 +493,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const ProfileSectionTitle(title: 'REWARDS'),
                   const SizedBox(height: 10),
-                  const ProfileRewardsSection(),
+                  ProfileRewardsSection(
+                    onTap: () {
+                      final navigator = Navigator.of(context);
+                      final dashboardRoute = ModalRoute.of(context);
+                      final navigateToTab = widget.onNavigateToTab;
+                      navigator.push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => RewardsScreen(
+                            onNavigateToDashboardTab:
+                                dashboardRoute == null || navigateToTab == null
+                                ? null
+                                : (index) {
+                                    navigator.popUntil(
+                                      (route) => identical(route, dashboardRoute),
+                                    );
+                                    navigateToTab(index);
+                                  },
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
