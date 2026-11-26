@@ -48,20 +48,20 @@ export const recognitionEvent = {
 };
 
 export const initialGallooners = [
-  { id: "jose-dela-cruz", name: "Jose Dela Cruz", level: 6, verifiedAt: "2026-05-14", invited: true, rsvpStatus: "accepted" },
-  { id: "ana-reyes", name: "Ana Reyes", level: 5, verifiedAt: "2026-05-08", invited: true, rsvpStatus: "accepted" },
-  { id: "carlo-mendoza", name: "Carlo Mendoza", level: 4, verifiedAt: "2026-04-27", invited: true, rsvpStatus: "accepted" },
-  { id: "daniel-reyes", name: "Daniel Reyes", level: 7, verifiedAt: "2026-04-19", invited: true, rsvpStatus: "accepted" },
-  { id: "irene-santos", name: "Irene Santos", level: 6, verifiedAt: "2026-04-07", invited: true, rsvpStatus: "accepted" },
-  { id: "rafael-lim", name: "Rafael Lim", level: 6, verifiedAt: "2026-03-22", invited: true, rsvpStatus: "accepted" },
-  { id: "sofia-cruz", name: "Sofia Cruz", level: 5, verifiedAt: "2026-03-11", invited: true, rsvpStatus: "accepted" },
-  { id: "mateo-garcia", name: "Mateo Garcia", level: 5, verifiedAt: "2026-02-16", invited: true, rsvpStatus: "accepted" },
-  { id: "luz-morales", name: "Luz Morales", level: 4, verifiedAt: "2026-02-03", invited: true, rsvpStatus: "accepted" },
-  { id: "isabel-flores", name: "Isabel Flores", level: 6, verifiedAt: "2026-01-29", invited: true, rsvpStatus: "declined" },
-  { id: "luis-mendoza", name: "Luis Mendoza", level: 5, verifiedAt: "2026-01-12", invited: true, rsvpStatus: "declined" },
-  { id: "emilio-garcia", name: "Emilio Garcia", level: 4, verifiedAt: "2025-12-18", invited: true, rsvpStatus: "no_response" },
-  { id: "rosa-villanueva", name: "Rosa Villanueva", level: 5, verifiedAt: "2025-12-02", invited: true, rsvpStatus: "no_response" },
-  { id: "nina-valdez", name: "Nina Valdez", level: 4, verifiedAt: "2025-11-20", invited: true, rsvpStatus: "no_response" },
+  { id: "jose-dela-cruz", name: "Jose Dela Cruz", level: 6, verifiedAt: "2026-05-14", invited: true, invitedAt: "2026-11-01T09:10:00", rsvpStatus: "accepted", respondedAt: "2026-11-03T10:45:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "ana-reyes", name: "Ana Reyes", level: 5, verifiedAt: "2026-05-08", invited: true, invitedAt: "2026-11-01T09:10:00", rsvpStatus: "accepted", respondedAt: "2026-11-04T14:20:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "carlo-mendoza", name: "Carlo Mendoza", level: 4, verifiedAt: "2026-04-27", invited: true, invitedAt: "2026-11-01T09:10:00", rsvpStatus: "accepted", respondedAt: "2026-11-05T08:05:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "daniel-reyes", name: "Daniel Reyes", level: 7, verifiedAt: "2026-04-19", invited: true, invitedAt: "2026-11-02T11:25:00", rsvpStatus: "accepted", respondedAt: "2026-11-06T16:10:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "irene-santos", name: "Irene Santos", level: 6, verifiedAt: "2026-04-07", invited: true, invitedAt: "2026-11-02T11:25:00", rsvpStatus: "accepted", respondedAt: "2026-11-08T09:35:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "rafael-lim", name: "Rafael Lim", level: 6, verifiedAt: "2026-03-22", invited: true, invitedAt: "2026-11-03T13:00:00", rsvpStatus: "accepted", respondedAt: "2026-11-09T12:00:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "sofia-cruz", name: "Sofia Cruz", level: 5, verifiedAt: "2026-03-11", invited: true, invitedAt: "2026-11-03T13:00:00", rsvpStatus: "accepted", respondedAt: "2026-11-11T17:40:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "mateo-garcia", name: "Mateo Garcia", level: 5, verifiedAt: "2026-02-16", invited: true, invitedAt: "2026-11-04T08:30:00", rsvpStatus: "accepted", respondedAt: "2026-11-13T10:15:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "luz-morales", name: "Luz Morales", level: 4, verifiedAt: "2026-02-03", invited: true, invitedAt: "2026-11-04T08:30:00", rsvpStatus: "accepted", respondedAt: "2026-11-15T15:25:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "isabel-flores", name: "Isabel Flores", level: 6, verifiedAt: "2026-01-29", invited: true, invitedAt: "2026-11-05T10:00:00", rsvpStatus: "declined", respondedAt: "2026-11-07T11:20:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "luis-mendoza", name: "Luis Mendoza", level: 5, verifiedAt: "2026-01-12", invited: true, invitedAt: "2026-11-05T10:00:00", rsvpStatus: "declined", respondedAt: "2026-11-12T13:50:00", reminderCount: 0, lastRemindedAt: null },
+  { id: "emilio-garcia", name: "Emilio Garcia", level: 4, verifiedAt: "2025-12-18", invited: true, invitedAt: "2026-11-06T09:00:00", rsvpStatus: "no_response", respondedAt: null, reminderCount: 1, lastRemindedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() },
+  { id: "rosa-villanueva", name: "Rosa Villanueva", level: 5, verifiedAt: "2025-12-02", invited: true, invitedAt: "2026-11-06T09:00:00", rsvpStatus: "no_response", respondedAt: null, reminderCount: 0, lastRemindedAt: null },
+  { id: "nina-valdez", name: "Nina Valdez", level: 4, verifiedAt: "2025-11-20", invited: true, invitedAt: "2026-11-07T14:15:00", rsvpStatus: "no_response", respondedAt: null, reminderCount: 2, lastRemindedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
 ];
 
 export const leaderboardData = {
