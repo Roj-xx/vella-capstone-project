@@ -5,7 +5,7 @@ import {
 } from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
 import {
-  donationHistory, donors, initialGallooners, leaderboardData, milestoneAwaiting,
+  donationHistory, donorRewardsMockData, initialGallooners, leaderboardData, milestoneAwaiting,
   milestoneVerified, recognitionEvent,
 } from "./rewards/rewardsMockData";
 import GalloonerReviewModal from "./rewards/GalloonerReviewModal";
@@ -13,6 +13,9 @@ import GalloonerVerifyModal from "./rewards/GalloonerVerifyModal";
 import GalloonerInvitationModal from "./rewards/GalloonerInvitationModal";
 import GalloonerReminderModal from "./rewards/GalloonerReminderModal";
 import GalloonerResponsesModal from "./rewards/GalloonerResponsesModal";
+import LeaderboardModal from "./rewards/LeaderboardModal";
+import DonorRewardsModal from "./rewards/DonorRewardsModal";
+import { filterDonorRewards, getDonorStatusText } from "./rewards/rewardsUtils";
 import "./rewards/rewards.css";
 
 const categories = ["Overall XP", "Blood Donations", "Referrals", "Learning"];
@@ -150,7 +153,7 @@ function PodiumItem({ person, place }) {
   );
 }
 
-function Leaderboard({ category, setCategory, period, setPeriod }) {
+function Leaderboard({ category, setCategory, period, setPeriod, optedOutCount, onSeeAll }) {
   const data = leaderboardData[category][period];
   return (
     <section className="rw-leaderboard" aria-labelledby="rw-leaderboard-title">
@@ -158,7 +161,7 @@ function Leaderboard({ category, setCategory, period, setPeriod }) {
         <header className="rw-leaderboard-heading">
           <TrophyMark />
           <div><h2 id="rw-leaderboard-title">Leaderboard</h2><p>{category} · {period === "allTime" ? "All time" : "Monthly"}</p></div>
-          <button className="rw-gold-link" type="button">See all ›</button>
+          <button className="rw-gold-link" type="button" onClick={onSeeAll}>See all ›</button>
         </header>
         <div className="rw-category-tabs" role="tablist" aria-label="Leaderboard category">
           {categories.map((item) => <button key={item} type="button" role="tab" aria-selected={category === item} className={category === item ? "is-active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
@@ -179,7 +182,7 @@ function Leaderboard({ category, setCategory, period, setPeriod }) {
           </div>)}
         </div>
       </div>
-      <footer className="rw-leaderboard-footer"><strong>12 donors have not opted in</strong><p>Rankings recognize verified activity. Donors should donate only when medically eligible.<br />Rankings do not grant XP or badges.</p></footer>
+      <footer className="rw-leaderboard-footer"><strong>{optedOutCount} donors have not opted in</strong><p>Rankings recognize verified activity. Donors should donate only when medically eligible.<br />Rankings do not grant XP or badges.</p></footer>
     </section>
   );
 }
@@ -212,29 +215,26 @@ function RecognitionEvent({ event, rsvpStats, onSendInvitation, onSendReminder, 
   );
 }
 
-function DonorTable({ donors: donorRows, search, setSearch, statusFilter, setStatusFilter, page, setPage }) {
-  const filtered = useMemo(() => donorRows.filter((donor) => {
-    const matchesSearch = donor.name.toLowerCase().includes(search.trim().toLowerCase());
-    const matchesStatus = statusFilter === "All" || (statusFilter === "Awaiting verification" ? donor.status.startsWith("Awaiting") : donor.status === statusFilter);
-    return matchesSearch && matchesStatus;
-  }), [donorRows, search, statusFilter]);
+function DonorTable({ donors: donorRows, search, setSearch, statusFilter, setStatusFilter, page, setPage, onSeeAll }) {
+  const filtered = useMemo(() => filterDonorRewards(donorRows, { search, status: statusFilter }), [donorRows, search, statusFilter]);
   const pageSize = 5;
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
-  const start = filtered.length ? (page - 1) * pageSize + 1 : 0;
-  const end = Math.min(page * pageSize, filtered.length);
+  const currentPage = Math.min(page, pageCount);
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const start = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
+  const end = Math.min(currentPage * pageSize, filtered.length);
   return (
     <section className="rw-card rw-donor-card" aria-labelledby="rw-donor-title">
-      <header className="rw-donor-heading"><div><h2 id="rw-donor-title">Donor rewards</h2><p>Verified reward activity. Records are view-only.</p></div><button className="rw-text-button">See all</button></header>
+      <header className="rw-donor-heading"><div><h2 id="rw-donor-title">Donor rewards</h2><p>Verified reward activity. Records are view-only.</p></div><button className="rw-text-button" type="button" onClick={onSeeAll}>See all</button></header>
       <div className="rw-filters">
         <label className="rw-search-label">Search donor<span className="rw-search-wrap"><FiSearch aria-hidden="true" /><input type="search" placeholder="Search donor" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></span></label>
         <label>Gallooner status<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option>All</option><option>Awaiting verification</option><option>Verified</option><option>In progress</option></select></label>
       </div>
       <div className="rw-table-scroll"><table className="rw-table"><thead><tr><th scope="col">DONOR</th><th scope="col">LEVEL</th><th scope="col">TOTAL XP</th><th scope="col">VERIFIED DONATIONS</th><th scope="col">GALLOONER STATUS</th></tr></thead>
-        <tbody>{visible.map((donor) => <tr key={donor.id}><td><span className="rw-table-donor"><Avatar name={donor.name} />{donor.name}</span></td><td><LevelBadge level={donor.level} /></td><td className="rw-xp-cell">{donor.xp.toLocaleString()} XP</td><td>{donor.donations}</td><td><StatusPill status={donor.status} /></td></tr>)}
+        <tbody>{visible.map((donor) => <tr key={donor.id}><td><span className="rw-table-donor"><Avatar name={donor.fullName} />{donor.fullName}</span></td><td><LevelBadge level={donor.level} /></td><td className="rw-xp-cell">{donor.totalXp.toLocaleString()} XP</td><td>{donor.verifiedDonations}</td><td><StatusPill status={getDonorStatusText(donor)} /></td></tr>)}
           {!visible.length && <tr><td className="rw-empty" colSpan="5">No donors match your search.</td></tr>}
         </tbody></table></div>
-      <footer className="rw-table-footer"><span>{start} to {end} of {filtered.length === donors.length ? "248" : filtered.length}</span><button className="rw-text-button">See all</button><div className="rw-pagination"><button aria-label="Previous page" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><FiChevronLeft /></button><button aria-label="Next page" type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}><FiChevronRight /></button></div></footer>
+      <footer className="rw-table-footer"><span>{start} to {end} of {filtered.length}</span><button className="rw-text-button" type="button" onClick={onSeeAll}>See all</button><div className="rw-pagination"><button aria-label="Previous page" type="button" disabled={currentPage <= 1} onClick={() => setPage((current) => Math.max(1, Math.min(current, pageCount) - 1))}><FiChevronLeft aria-hidden="true" /></button><button aria-label="Next page" type="button" disabled={currentPage >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, Math.min(current, pageCount) + 1))}><FiChevronRight aria-hidden="true" /></button></div></footer>
     </section>
   );
 }
@@ -244,13 +244,15 @@ export default function RewardsLeaderboard() {
   const [awaiting, setAwaiting] = useState(milestoneAwaiting);
   const [verified, setVerified] = useState(milestoneVerified);
   const [verifiedCount, setVerifiedCount] = useState(14);
-  const [donorRows, setDonorRows] = useState(donors);
+  const [donorRows, setDonorRows] = useState(donorRewardsMockData);
   const [gallooners, setGallooners] = useState(initialGallooners);
   const [selectedDonor, setSelectedDonor] = useState(null);
   const [confirmDonor, setConfirmDonor] = useState(null);
   const [isInvitationOpen, setIsInvitationOpen] = useState(false);
   const [reminderRequest, setReminderRequest] = useState(null);
   const [isResponsesOpen, setIsResponsesOpen] = useState(false);
+  const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
+  const [isDonorRewardsModalOpen, setIsDonorRewardsModalOpen] = useState(false);
   const modalReturnFocusRef = useRef(null);
   const [reviewDonations, setReviewDonations] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -265,6 +267,7 @@ export default function RewardsLeaderboard() {
   const eligibleRecipients = useMemo(() => gallooners.filter((donor) => !donor.invited && donor.rsvpStatus === "not_invited"), [gallooners]);
   const pendingResponders = useMemo(() => gallooners.filter((donor) => donor.invited && donor.rsvpStatus === "no_response"), [gallooners]);
   const rsvpStats = useMemo(() => calculateRsvpStats(gallooners), [gallooners]);
+  const optedOutCount = useMemo(() => donorRows.filter((donor) => !donor.leaderboardOptIn).length, [donorRows]);
   const closeReview = useCallback(() => setSelectedDonor(null), []);
   const closeConfirmation = useCallback(() => setConfirmDonor(null), []);
   const closeInvitation = useCallback(() => setIsInvitationOpen(false), []);
@@ -274,6 +277,8 @@ export default function RewardsLeaderboard() {
     setConfirmDonor(null);
     setReminderRequest(null);
     setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
     setIsInvitationOpen(true);
   };
   const openReminder = (event, initialRecipientIds = null) => {
@@ -282,6 +287,8 @@ export default function RewardsLeaderboard() {
     setConfirmDonor(null);
     setIsInvitationOpen(false);
     setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
     setReminderRequest({ initialRecipientIds });
   };
   const openResponses = (event) => {
@@ -290,17 +297,45 @@ export default function RewardsLeaderboard() {
     setConfirmDonor(null);
     setIsInvitationOpen(false);
     setReminderRequest(null);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
     setIsResponsesOpen(true);
   };
+  const openLeaderboardModal = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setConfirmDonor(null);
+    setSelectedDonor(null);
+    setIsLeaderboardModalOpen(true);
+  };
+  const openDonorRewardsModal = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setConfirmDonor(null);
+    setSelectedDonor(null);
+    setIsDonorRewardsModalOpen(true);
+  };
+  const closeLeaderboardModal = useCallback(() => setIsLeaderboardModalOpen(false), []);
+  const closeDonorRewardsModal = useCallback(() => setIsDonorRewardsModalOpen(false), []);
   const closeReminder = useCallback(() => setReminderRequest(null), []);
   const closeResponses = useCallback(() => setIsResponsesOpen(false), []);
   const remindFromResponses = (recipientIds) => openReminder(null, recipientIds);
   const openReview = (donor) => {
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
     setReviewDonations([]);
     setHistoryLoading(true);
     setSelectedDonor(donor);
   };
   const openVerifyConfirmation = (donor) => {
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
     setSelectedDonor(null);
     setConfirmDonor(donor);
   };
@@ -338,7 +373,7 @@ export default function RewardsLeaderboard() {
       setAwaiting((current) => current.filter((item) => item.id !== id));
       setVerified((current) => [...current, donor]);
       setVerifiedCount((current) => current + 1);
-      setDonorRows((current) => current.map((item) => item.id === id ? { ...item, status: "Verified" } : item));
+      setDonorRows((current) => current.map((item) => item.id === id ? { ...item, gallooneerStatus: "verified" } : item));
       setGallooners((current) => current.some((item) => item.id === id) ? current : [...current, createGallooner(donor)]);
       setSelectedDonor(null);
       setConfirmDonor(null);
@@ -358,7 +393,7 @@ export default function RewardsLeaderboard() {
     setVerified((current) => [...current, ...eligible]);
     setVerifiedCount((current) => current + eligible.length);
     setAwaiting((current) => current.filter((donor) => !eligibleIds.has(donor.id)));
-    setDonorRows((current) => current.map((donor) => eligibleIds.has(donor.id) ? { ...donor, status: "Verified" } : donor));
+    setDonorRows((current) => current.map((donor) => eligibleIds.has(donor.id) ? { ...donor, gallooneerStatus: "verified" } : donor));
     setGallooners((current) => {
       const existingIds = new Set(current.map((donor) => donor.id));
       return [...current, ...eligible.filter((donor) => !existingIds.has(donor.id)).map(createGallooner)];
@@ -407,7 +442,7 @@ export default function RewardsLeaderboard() {
       <header className="rw-page-header"><h1>Rewards &amp; Leaderboard</h1><p>Donor rewards and rankings based on verified donations.</p><span aria-hidden="true" /></header>
       <section className="rw-overview" aria-label="Program overview">
         <span className="rw-overview-orb" aria-hidden="true" />
-        <div className="rw-overview-main"><span className="rw-overview-pill"><i aria-hidden="true" />PROGRAM OVERVIEW</span><div className="rw-total"><strong>248</strong><span>donors with rewards activity</span></div></div>
+        <div className="rw-overview-main"><span className="rw-overview-pill"><i aria-hidden="true" />PROGRAM OVERVIEW</span><div className="rw-total"><strong>{donorRows.length.toLocaleString()}</strong><span>donors with rewards activity</span></div></div>
         <div className="rw-overview-stats">
           <StatTile count={verifiedCount} icon={<TrophyMark />} variant="verified">verified Gallooners</StatTile>
           <StatTile count={awaiting.length} icon={<FiClock />} variant="awaiting" isZero={awaiting.length === 0}>awaiting verification</StatTile>
@@ -423,10 +458,10 @@ export default function RewardsLeaderboard() {
           </section>
           <RecognitionEvent event={recognitionEvent} rsvpStats={rsvpStats} onSendInvitation={openInvitation} onSendReminder={openReminder} onViewResponses={openResponses} />
         </div>
-        <Leaderboard category={category} setCategory={setCategory} period={period} setPeriod={setPeriod} />
+        <Leaderboard category={category} setCategory={setCategory} period={period} setPeriod={setPeriod} optedOutCount={optedOutCount} onSeeAll={openLeaderboardModal} />
       </div>
-      <DonorTable donors={donorRows} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} page={page} setPage={setPage} />
-      {isInvitationOpen ? <GalloonerInvitationModal recipients={eligibleRecipients} event={recognitionEvent} onClose={closeInvitation} onSend={handleSendInvitations} /> : reminderRequest ? <GalloonerReminderModal recipients={pendingResponders} event={recognitionEvent} initialRecipientIds={reminderRequest.initialRecipientIds} returnFocusRef={modalReturnFocusRef} onClose={closeReminder} onSend={handleSendReminders} /> : isResponsesOpen ? <GalloonerResponsesModal gallooners={gallooners} event={recognitionEvent} returnFocusRef={modalReturnFocusRef} onClose={closeResponses} onRemind={remindFromResponses} /> : confirmDonor ? <GalloonerVerifyModal donor={confirmDonor} canVerify={confirmDonorIsAwaiting && confirmDonor.verifiedDonations >= 8} isAlreadyVerified={Boolean(confirmDonorIsVerified)} isSubmitting={verifyingId === confirmDonor.id} onClose={closeConfirmation} onConfirm={() => onVerifyGallooner(confirmDonor.id, "confirmation")} onReviewDonations={() => reviewFromConfirmation(confirmDonor)} /> : selectedDonor && <GalloonerReviewModal donor={selectedDonor} donations={reviewDonations} isLoading={historyLoading} isSubmitting={verifyingId === selectedDonor.id} canVerify={milestoneAwaiting.some((donor) => donor.id === selectedDonor.id) && awaiting.some((donor) => donor.id === selectedDonor.id) && selectedDonor.verifiedDonations >= 8} onClose={closeReview} onVerify={onVerifyGallooner} />}
+      <DonorTable donors={donorRows} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} page={page} setPage={setPage} onSeeAll={openDonorRewardsModal} />
+      {isInvitationOpen ? <GalloonerInvitationModal recipients={eligibleRecipients} event={recognitionEvent} onClose={closeInvitation} onSend={handleSendInvitations} /> : reminderRequest ? <GalloonerReminderModal recipients={pendingResponders} event={recognitionEvent} initialRecipientIds={reminderRequest.initialRecipientIds} returnFocusRef={modalReturnFocusRef} onClose={closeReminder} onSend={handleSendReminders} /> : isResponsesOpen ? <GalloonerResponsesModal gallooners={gallooners} event={recognitionEvent} returnFocusRef={modalReturnFocusRef} onClose={closeResponses} onRemind={remindFromResponses} /> : isLeaderboardModalOpen ? <LeaderboardModal donors={donorRows} initialCategory={category} initialPeriod={period} returnFocusRef={modalReturnFocusRef} onClose={closeLeaderboardModal} /> : isDonorRewardsModalOpen ? <DonorRewardsModal donors={donorRows} initialSearch={search} initialStatus={statusFilter} returnFocusRef={modalReturnFocusRef} onClose={closeDonorRewardsModal} /> : confirmDonor ? <GalloonerVerifyModal donor={confirmDonor} canVerify={confirmDonorIsAwaiting && confirmDonor.verifiedDonations >= 8} isAlreadyVerified={Boolean(confirmDonorIsVerified)} isSubmitting={verifyingId === confirmDonor.id} onClose={closeConfirmation} onConfirm={() => onVerifyGallooner(confirmDonor.id, "confirmation")} onReviewDonations={() => reviewFromConfirmation(confirmDonor)} /> : selectedDonor && <GalloonerReviewModal donor={selectedDonor} donations={reviewDonations} isLoading={historyLoading} isSubmitting={verifyingId === selectedDonor.id} canVerify={milestoneAwaiting.some((donor) => donor.id === selectedDonor.id) && awaiting.some((donor) => donor.id === selectedDonor.id) && selectedDonor.verifiedDonations >= 8} onClose={closeReview} onVerify={onVerifyGallooner} />}
       {successToast && <div className="rw-success-toast" role="status" aria-live="polite">{successToast}</div>}
     </div>
   );

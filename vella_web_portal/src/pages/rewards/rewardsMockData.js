@@ -121,3 +121,113 @@ export const donors = [
   { id: "dev-pascual", name: "Dev Pascual", level: 3, xp: 285, donations: 2, status: "In progress · 2 of 8" },
   { id: "tala-mendoza", name: "Tala Mendoza", level: 3, xp: 240, donations: 2, status: "Verified" },
 ];
+
+// TODO: replace this Rewards-only roster with data from the rewards API.
+const leaderboardPeople = (category, period) => [
+  ...leaderboardData[category][period].podium,
+  ...leaderboardData[category][period].ranks,
+];
+
+const findLeaderboardPerson = (category, period, username) =>
+  leaderboardPeople(category, period).find((person) => person.name === username);
+
+const leaderboardUsernames = [...new Set(leaderboardPeople("Overall XP", "allTime").map((person) => person.name))];
+
+const leaderboardDonors = leaderboardUsernames.map((username, index) => {
+  const allTime = findLeaderboardPerson("Overall XP", "allTime", username);
+  const monthly = findLeaderboardPerson("Overall XP", "monthly", username);
+  const allTimeDonations = findLeaderboardPerson("Blood Donations", "allTime", username);
+  const monthlyDonations = findLeaderboardPerson("Blood Donations", "monthly", username);
+  const allTimeReferrals = findLeaderboardPerson("Referrals", "allTime", username);
+  const monthlyReferrals = findLeaderboardPerson("Referrals", "monthly", username);
+  const allTimeLessons = findLeaderboardPerson("Learning", "allTime", username);
+  const monthlyLessons = findLeaderboardPerson("Learning", "monthly", username);
+  const level = [allTime, allTimeDonations, allTimeReferrals, allTimeLessons].find((person) => person?.level)?.level || (index < 3 ? 7 - index : 6);
+  return {
+    id: `leaderboard-${username.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    fullName: username,
+    username,
+    level,
+    totalXp: allTime?.xp || 0,
+    monthlyXp: monthly?.xp || 0,
+    verifiedDonations: allTimeDonations?.xp || 0,
+    monthlyVerifiedDonations: monthlyDonations?.xp || 0,
+    referrals: allTimeReferrals?.xp || 0,
+    monthlyReferrals: monthlyReferrals?.xp || 0,
+    lessonsCompleted: allTimeLessons?.xp || 0,
+    monthlyLessonsCompleted: monthlyLessons?.xp || 0,
+    leaderboardOptIn: true,
+    gallooneerStatus: "verified",
+  };
+});
+
+const donorRows = donors.map((donor) => {
+  const gallooneerStatus = donor.status === "Verified"
+    ? "verified"
+    : donor.status.startsWith("Awaiting") ? "awaiting" : "in_progress";
+  const verifiedDonations = gallooneerStatus === "verified" && donor.donations < 8 ? 8 : donor.donations;
+  return {
+    id: donor.id,
+    fullName: donor.name,
+    username: donor.name.replace(/\s+/g, "_"),
+    level: donor.level,
+    totalXp: donor.xp,
+    monthlyXp: Math.min(100, Math.round(donor.xp * 0.12)),
+    verifiedDonations,
+    monthlyVerifiedDonations: 0,
+    referrals: 4,
+    monthlyReferrals: 0,
+    lessonsCompleted: 6,
+    monthlyLessonsCompleted: 0,
+    leaderboardOptIn: !["maria-santos", "ramon-villanueva", "jose-dela-cruz"].includes(donor.id),
+    gallooneerStatus,
+  };
+});
+
+const teresaRow = {
+  id: "teresa-lim",
+  fullName: "Teresa Lim",
+  username: "Teresa_L",
+  level: 6,
+  totalXp: 350,
+  monthlyXp: 42,
+  verifiedDonations: 8,
+  monthlyVerifiedDonations: 0,
+  referrals: 5,
+  monthlyReferrals: 0,
+  lessonsCompleted: 8,
+  monthlyLessonsCompleted: 0,
+  leaderboardOptIn: true,
+  gallooneerStatus: "awaiting",
+};
+
+const generatedDonors = Array.from({ length: 231 }, (_, offset) => {
+  const number = offset + 18;
+  const id = `mock-donor-${String(number).padStart(3, "0")}`;
+  const statusIndex = number % 3;
+  const gallooneerStatus = statusIndex === 0 ? "verified" : statusIndex === 1 ? "awaiting" : "in_progress";
+  const verifiedDonations = gallooneerStatus === "in_progress" ? (number % 7) + 1 : 8 + (number % 3);
+  return {
+    id,
+    fullName: `Donor ${String(number).padStart(3, "0")}`,
+    username: `Donor_${String(number).padStart(3, "0")}`,
+    level: ((number - 1) % 7) + 1,
+    totalXp: 230 - (offset % 220),
+    monthlyXp: number % 100,
+    verifiedDonations,
+    monthlyVerifiedDonations: 0,
+    referrals: number % 21,
+    monthlyReferrals: 0,
+    lessonsCompleted: number % 25,
+    monthlyLessonsCompleted: 0,
+    leaderboardOptIn: number < 240,
+    gallooneerStatus,
+  };
+});
+
+export const donorRewardsMockData = [
+  ...donorRows,
+  teresaRow,
+  ...leaderboardDonors,
+  ...generatedDonors,
+];
