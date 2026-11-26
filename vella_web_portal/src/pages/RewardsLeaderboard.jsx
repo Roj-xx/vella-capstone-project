@@ -1,29 +1,575 @@
-import React from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FiCalendar, FiChevronLeft, FiChevronRight, FiClock, FiEdit2, FiInfo, FiMail,
+  FiMapPin, FiSend, FiSearch,
+} from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
+import {
+  donationHistory, donorRewardsMockData, initialGallooners, leaderboardData, milestoneAwaiting,
+  milestoneVerified, recognitionEvent,
+} from "./rewards/rewardsMockData";
+import GalloonerReviewModal from "./rewards/GalloonerReviewModal";
+import GalloonerVerifyModal from "./rewards/GalloonerVerifyModal";
+import GalloonerVerifyAllModal from "./rewards/GalloonerVerifyAllModal";
+import GalloonerInvitationModal from "./rewards/GalloonerInvitationModal";
+import GalloonerReminderModal from "./rewards/GalloonerReminderModal";
+import GalloonerResponsesModal from "./rewards/GalloonerResponsesModal";
+import GalloonerEditEventModal from "./rewards/GalloonerEditEventModal";
+import LeaderboardModal from "./rewards/LeaderboardModal";
+import DonorRewardsModal from "./rewards/DonorRewardsModal";
+import { filterDonorRewards, getDonorStatusText } from "./rewards/rewardsUtils";
+import "./rewards/rewards.css";
+
+const categories = ["Overall XP", "Blood Donations", "Referrals", "Learning"];
+
+function formatEventDate(value) {
+  return new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
+function formatEventDateTime(value) {
+  const date = new Date(value);
+  const dateLabel = date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const timeLabel = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return `${dateLabel} · ${timeLabel}`;
+}
+
+function formatEventUpdatedTime(value) {
+  const elapsed = Date.now() - new Date(value).getTime();
+  if (!Number.isFinite(elapsed) || elapsed < 60_000) return "just now";
+  const minutes = Math.floor(elapsed / 60_000);
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+function localDateISO() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function createGallooner(donor) {
+  return {
+    id: donor.id,
+    name: donor.name,
+    level: donor.level,
+    verifiedAt: localDateISO(),
+    invited: false,
+    invitedAt: null,
+    rsvpStatus: "not_invited",
+    respondedAt: null,
+    reminderCount: 0,
+    lastRemindedAt: null,
+  };
+}
+
+function calculateRsvpStats(gallooners) {
+  const invited = gallooners.filter((donor) => donor.invited && donor.rsvpStatus !== "not_invited");
+  const counts = {
+    accepted: invited.filter((donor) => donor.rsvpStatus === "accepted").length,
+    declined: invited.filter((donor) => donor.rsvpStatus === "declined").length,
+    noResponse: invited.filter((donor) => donor.rsvpStatus === "no_response").length,
+  };
+  const total = counts.accepted + counts.declined + counts.noResponse;
+  const percentages = total === 0
+    ? { accepted: 0, declined: 0, noResponse: 0 }
+    : (() => {
+      const exact = {
+        accepted: (counts.accepted / total) * 100,
+        declined: (counts.declined / total) * 100,
+        noResponse: (counts.noResponse / total) * 100,
+      };
+      const rounded = Object.fromEntries(Object.entries(exact).map(([key, value]) => [key, Math.floor(value)]));
+      let remainder = 100 - Object.values(rounded).reduce((sum, value) => sum + value, 0);
+      const byRemainder = Object.keys(exact).sort((a, b) => (exact[b] % 1) - (exact[a] % 1));
+      for (let index = 0; remainder > 0; index += 1, remainder -= 1) rounded[byRemainder[index % byRemainder.length]] += 1;
+      return rounded;
+    })();
+  return {
+    ...counts,
+    total,
+    acceptedPct: percentages.accepted,
+    declinedPct: percentages.declined,
+    noResponsePct: percentages.noResponse,
+  };
+}
+
+async function onSendInvitations(recipientIds, message, channels) {
+  // TODO: replace this short local simulation with the invitation API.
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+  if (!recipientIds.length || !message.trim() || !channels.length) {
+    throw new Error("Invitation details are incomplete.");
+  }
+}
+
+async function onSendReminders(recipientIds, message, channels) {
+  // TODO: replace this local simulation with the reminder API when available.
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+  if (!recipientIds.length || !message.trim() || !channels.length) {
+    throw new Error("Reminder details are incomplete.");
+  }
+}
+
+async function onUpdateEvent(eventId, changes) {
+  // TODO: replace this local save simulation with the event update API.
+  await new Promise((resolve) => window.setTimeout(resolve, 350));
+  if (!eventId || !Object.keys(changes).length) throw new Error("Event update details are incomplete.");
+}
+
+async function onSendEventUpdateNotice(recipientIds, message, channels) {
+  // TODO: replace this local notice simulation with the notification service.
+  await new Promise((resolve) => window.setTimeout(resolve, 350));
+  if (!recipientIds.length || typeof message !== "string" || !Array.isArray(channels)) {
+    throw new Error("Event update notice details are incomplete.");
+  }
+}
+
+function TrophyMark({ className = "" }) {
+  return <span className={`rw-trophy ${className}`} aria-hidden="true"><FaTrophy /></span>;
+}
+
+function LevelBadge({ level }) {
+  return <span className="rw-level" aria-label={`Level ${level}`}>{level}</span>;
+}
+
+function Avatar({ name, small = false }) {
+  const initials = name.split(/[ _]+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  return <span className={`rw-avatar${small ? " rw-avatar-small" : ""}`} aria-hidden="true">{initials}</span>;
+}
+
+function StatTile({ count, children, icon, variant, isZero = false }) {
+  return <div className={`rw-stat-tile rw-stat-${variant}${isZero ? " rw-stat-zero" : ""}`} role="group" aria-label={`${count} ${children}`}>
+    <span className="rw-stat-icon" aria-hidden="true">{icon}</span>
+    <span className="rw-stat-copy"><strong>{count}</strong><span>{children}</span></span>
+  </div>;
+}
+
+function MilestoneRow({ donor, onRequestVerify, onReview, verifyingId, isAwaiting }) {
+  return (
+    <article className="rw-milestone-row">
+      <Avatar name={donor.name} />
+      <LevelBadge level={donor.level} />
+      <div className="rw-milestone-info">
+        <div className="rw-person-line"><strong>{donor.name}</strong><span>{donor.progress}</span></div>
+        <div className="rw-progress" aria-label="8 of 8 donations"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        <p>8th donation · {donor.date}</p>
+      </div>
+      <div className="rw-row-actions">
+        <button className="rw-text-button" type="button" onClick={(event) => onReview(donor, event)}>Review</button>
+        {isAwaiting ? <button className="rw-button rw-button-primary rw-verify-button" type="button" disabled={donor.verifiedDonations < 8 || Boolean(verifyingId)} onClick={(event) => onRequestVerify(donor, event)}>{verifyingId === donor.id ? "Verifying…" : "Verify"}</button> : <span className="rw-verified-row-label">Verified</span>}
+      </div>
+    </article>
+  );
+}
+
+function StatusPill({ status }) {
+  const variant = status === "Verified" ? "verified" : status.startsWith("Awaiting") ? "awaiting" : "progress";
+  return <span className={`rw-status rw-status-${variant}`}>{status}</span>;
+}
+
+function PodiumItem({ person, place }) {
+  return (
+    <div className={`rw-podium-item rw-podium-${place}`}>
+      {place === 1 && <span className="rw-crown" aria-label="First place">♕</span>}
+      <Avatar name={person.name} />
+      <strong>{person.name}</strong>
+      <span>{person.xp} XP</span>
+      <div className="rw-podium-block" aria-label={`${place}${place === 1 ? "st" : place === 2 ? "nd" : "rd"} place`}>{place}</div>
+    </div>
+  );
+}
+
+function Leaderboard({ category, setCategory, period, setPeriod, optedOutCount, onSeeAll }) {
+  const data = leaderboardData[category][period];
+  return (
+    <section className="rw-leaderboard" aria-labelledby="rw-leaderboard-title">
+      <div className="rw-leaderboard-inner">
+        <header className="rw-leaderboard-heading">
+          <TrophyMark />
+          <div><h2 id="rw-leaderboard-title">Leaderboard</h2><p>{category} · {period === "allTime" ? "All time" : "Monthly"}</p></div>
+          <button className="rw-gold-link" type="button" onClick={onSeeAll}>See all ›</button>
+        </header>
+        <div className="rw-category-tabs" role="tablist" aria-label="Leaderboard category">
+          {categories.map((item) => <button key={item} type="button" role="tab" aria-selected={category === item} className={category === item ? "is-active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
+        </div>
+        <div className="rw-period-tabs" role="tablist" aria-label="Leaderboard period">
+          <button type="button" role="tab" aria-selected={period === "monthly"} className={period === "monthly" ? "is-active" : ""} onClick={() => setPeriod("monthly")}>Monthly</button>
+          <button type="button" role="tab" aria-selected={period === "allTime"} className={period === "allTime" ? "is-active" : ""} onClick={() => setPeriod("allTime")}>All-time</button>
+        </div>
+        <div className="rw-podium" aria-label="Top three donors">
+          <PodiumItem person={data.podium[1]} place={2} />
+          <PodiumItem person={data.podium[0]} place={1} />
+          <PodiumItem person={data.podium[2]} place={3} />
+        </div>
+        <div className="rw-rank-list">
+          {data.ranks.map((person) => <div className="rw-rank-row" key={`${person.name}-${person.xp}`}>
+            <span className="rw-rank">#{person.rank}</span><Avatar name={person.name} small />
+            <strong>{person.name}</strong><span className="rw-rank-xp">{person.xp} XP</span><LevelBadge level={person.level} />
+          </div>)}
+        </div>
+      </div>
+      <footer className="rw-leaderboard-footer"><strong>{optedOutCount} donors have not opted in</strong><p>Rankings recognize verified activity. Donors should donate only when medically eligible.<br />Rankings do not grant XP or badges.</p></footer>
+    </section>
+  );
+}
+
+function RecognitionEvent({ event, rsvpStats, onSendInvitation, onSendReminder, onViewResponses, onEditEvent }) {
+  const [, setMinute] = useState(0);
+  const isPast = new Date(event.startsAt).getTime() <= Date.now();
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setMinute((minute) => minute + 1), 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  return (
+    <section className="rw-card rw-recognition" aria-labelledby="rw-recognition-title">
+      <header className="rw-card-heading">
+        <span className="rw-calendar-icon"><FiCalendar aria-hidden="true" /></span>
+        <div><h2 id="rw-recognition-title">Recognition event</h2><p>Plan and monitor Gallooner recognition.</p></div>
+      </header>
+      <div className="rw-recognition-body">
+        <div className="rw-event-panel">
+          <div className="rw-event-top"><span className="rw-upcoming"><FiClock /> UPCOMING</span><div className="rw-event-tools">
+            {event.updatedAt && <span className="rw-event-updated">Updated {formatEventUpdatedTime(event.updatedAt)}</span>}
+            {!isPast && <button className="rw-event-edit" type="button" title="Edit event" aria-label="Edit event" onClick={onEditEvent}><FiEdit2 aria-hidden="true" /></button>}
+            <TrophyMark />
+          </div></div>
+          <h3>{event.title}</h3>
+          <ul className="rw-event-details">
+            <li><span><FiCalendar /></span>{formatEventDateTime(event.startsAt)}</li>
+            <li><span><FiMapPin /></span>{event.venue}</li>
+            <li><span><FiClock /></span>RSVP deadline: {formatEventDate(event.rsvpDeadline)}</li>
+          </ul>
+          <div className={`rw-rsvp-bar${rsvpStats.total === 0 ? " is-empty" : ""}`} role="img" aria-label={`RSVP responses: Accepted ${rsvpStats.accepted} · ${rsvpStats.acceptedPct}%, Declined ${rsvpStats.declined} · ${rsvpStats.declinedPct}%, No response ${rsvpStats.noResponse} · ${rsvpStats.noResponsePct}%`}>
+            <i style={{ width: `${rsvpStats.acceptedPct}%` }} /><i style={{ width: `${rsvpStats.declinedPct}%` }} /><i style={{ width: `${rsvpStats.noResponsePct}%` }} />
+          </div>
+          <div className="rw-rsvp-legend"><span>Accepted {rsvpStats.accepted} · {rsvpStats.acceptedPct}%</span><span>Declined {rsvpStats.declined} · {rsvpStats.declinedPct}%</span><span>No response {rsvpStats.noResponse} · {rsvpStats.noResponsePct}%</span></div>
+        </div>
+        <div className="rw-event-actions"><button className="rw-button rw-button-primary" type="button" onClick={onSendInvitation}><FiMail />Send invitation</button><button className="rw-button rw-button-outline" type="button" onClick={onSendReminder}><FiSend />Send reminder</button><button className="rw-text-button" type="button" onClick={onViewResponses}>View responses</button></div>
+        <p className="rw-event-note"><FiInfo />Donors who cannot attend still receive their digital certificate.</p>
+      </div>
+    </section>
+  );
+}
+
+function DonorTable({ donors: donorRows, search, setSearch, statusFilter, setStatusFilter, page, setPage, onSeeAll }) {
+  const filtered = useMemo(() => filterDonorRewards(donorRows, { search, status: statusFilter }), [donorRows, search, statusFilter]);
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const start = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
+  const end = Math.min(currentPage * pageSize, filtered.length);
+  return (
+    <section className="rw-card rw-donor-card" aria-labelledby="rw-donor-title">
+      <header className="rw-donor-heading"><div><h2 id="rw-donor-title">Donor rewards</h2><p>Verified reward activity. Records are view-only.</p></div><button className="rw-text-button" type="button" onClick={onSeeAll}>See all</button></header>
+      <div className="rw-filters">
+        <label className="rw-search-label">Search donor<span className="rw-search-wrap"><FiSearch aria-hidden="true" /><input type="search" placeholder="Search donor" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></span></label>
+        <label>Gallooner status<select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option>All</option><option>Awaiting verification</option><option>Verified</option><option>In progress</option></select></label>
+      </div>
+      <div className="rw-table-scroll"><table className="rw-table"><thead><tr><th scope="col">DONOR</th><th scope="col">LEVEL</th><th scope="col">TOTAL XP</th><th scope="col">VERIFIED DONATIONS</th><th scope="col">GALLOONER STATUS</th></tr></thead>
+        <tbody>{visible.map((donor) => <tr key={donor.id}><td><span className="rw-table-donor"><Avatar name={donor.fullName} />{donor.fullName}</span></td><td><LevelBadge level={donor.level} /></td><td className="rw-xp-cell">{donor.totalXp.toLocaleString()} XP</td><td>{donor.verifiedDonations}</td><td><StatusPill status={getDonorStatusText(donor)} /></td></tr>)}
+          {!visible.length && <tr><td className="rw-empty" colSpan="5">No donors match your search.</td></tr>}
+        </tbody></table></div>
+      <footer className="rw-table-footer"><span>{start} to {end} of {filtered.length}</span><button className="rw-text-button" type="button" onClick={onSeeAll}>See all</button><div className="rw-pagination"><button aria-label="Previous page" type="button" disabled={currentPage <= 1} onClick={() => setPage((current) => Math.max(1, Math.min(current, pageCount) - 1))}><FiChevronLeft aria-hidden="true" /></button><button aria-label="Next page" type="button" disabled={currentPage >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, Math.min(current, pageCount) + 1))}><FiChevronRight aria-hidden="true" /></button></div></footer>
+    </section>
+  );
+}
 
 export default function RewardsLeaderboard() {
+  const [milestoneTab, setMilestoneTab] = useState("awaiting");
+  const [awaiting, setAwaiting] = useState(milestoneAwaiting);
+  const awaitingRef = useRef(awaiting);
+  const [verified, setVerified] = useState(milestoneVerified);
+  const [verifiedCount, setVerifiedCount] = useState(14);
+  const [donorRows, setDonorRows] = useState(donorRewardsMockData);
+  const [gallooners, setGallooners] = useState(initialGallooners);
+  const [eventData, setEventData] = useState(recognitionEvent);
+  const [selectedDonor, setSelectedDonor] = useState(null);
+  const [confirmDonor, setConfirmDonor] = useState(null);
+  const [isInvitationOpen, setIsInvitationOpen] = useState(false);
+  const [reminderRequest, setReminderRequest] = useState(null);
+  const [isResponsesOpen, setIsResponsesOpen] = useState(false);
+  const [isVerifyAllOpen, setIsVerifyAllOpen] = useState(false);
+  const [isLeaderboardModalOpen, setIsLeaderboardModalOpen] = useState(false);
+  const [isDonorRewardsModalOpen, setIsDonorRewardsModalOpen] = useState(false);
+  const [isEditEventOpen, setIsEditEventOpen] = useState(false);
+  const modalReturnFocusRef = useRef(null);
+  const [reviewDonations, setReviewDonations] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [verifyingId, setVerifyingId] = useState(null);
+  const [successToast, setSuccessToast] = useState("");
+  const [category, setCategory] = useState("Overall XP");
+  const [period, setPeriod] = useState("allTime");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const currentMilestones = milestoneTab === "awaiting" ? awaiting : verified;
+  const eligibleRecipients = useMemo(() => gallooners.filter((donor) => !donor.invited && donor.rsvpStatus === "not_invited"), [gallooners]);
+  const invitedRecipients = useMemo(() => gallooners.filter((donor) => donor.invited && donor.rsvpStatus !== "not_invited"), [gallooners]);
+  const pendingResponders = useMemo(() => gallooners.filter((donor) => donor.invited && donor.rsvpStatus === "no_response"), [gallooners]);
+  const rsvpStats = useMemo(() => calculateRsvpStats(gallooners), [gallooners]);
+  const optedOutCount = useMemo(() => donorRows.filter((donor) => !donor.leaderboardOptIn).length, [donorRows]);
+  const closeReview = useCallback(() => setSelectedDonor(null), []);
+  const closeConfirmation = useCallback(() => setConfirmDonor(null), []);
+  const closeInvitation = useCallback(() => setIsInvitationOpen(false), []);
+  const closeVerifyAll = useCallback(() => setIsVerifyAllOpen(false), []);
+  const closeEditEvent = useCallback(() => setIsEditEventOpen(false), []);
+  useEffect(() => {
+    awaitingRef.current = awaiting;
+  }, [awaiting]);
+  const openInvitation = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setSelectedDonor(null);
+    setConfirmDonor(null);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setIsVerifyAllOpen(false);
+    setIsInvitationOpen(true);
+  };
+  const openEditEvent = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setSelectedDonor(null);
+    setConfirmDonor(null);
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setIsVerifyAllOpen(false);
+    setIsEditEventOpen(true);
+  };
+  const openReminder = (event, initialRecipientIds = null) => {
+    if (event?.currentTarget) modalReturnFocusRef.current = event.currentTarget;
+    setSelectedDonor(null);
+    setConfirmDonor(null);
+    setIsInvitationOpen(false);
+    setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setIsVerifyAllOpen(false);
+    setReminderRequest({ initialRecipientIds });
+  };
+  const openResponses = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setSelectedDonor(null);
+    setConfirmDonor(null);
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setIsVerifyAllOpen(false);
+    setIsResponsesOpen(true);
+  };
+  const openLeaderboardModal = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setIsVerifyAllOpen(false);
+    setConfirmDonor(null);
+    setSelectedDonor(null);
+    setIsLeaderboardModalOpen(true);
+  };
+  const openDonorRewardsModal = (event) => {
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsVerifyAllOpen(false);
+    setConfirmDonor(null);
+    setSelectedDonor(null);
+    setIsDonorRewardsModalOpen(true);
+  };
+  const closeLeaderboardModal = useCallback(() => setIsLeaderboardModalOpen(false), []);
+  const closeDonorRewardsModal = useCallback(() => setIsDonorRewardsModalOpen(false), []);
+  const openVerifyAll = (event) => {
+    if (!awaitingRef.current.length || verifyingId) return;
+    modalReturnFocusRef.current = event?.currentTarget || null;
+    setSelectedDonor(null);
+    setConfirmDonor(null);
+    setIsInvitationOpen(false);
+    setReminderRequest(null);
+    setIsResponsesOpen(false);
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setIsVerifyAllOpen(true);
+  };
+  const closeReminder = useCallback(() => setReminderRequest(null), []);
+  const closeResponses = useCallback(() => setIsResponsesOpen(false), []);
+  const remindFromResponses = (recipientIds) => openReminder(null, recipientIds);
+  const openReview = (donor) => {
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setReviewDonations([]);
+    setHistoryLoading(true);
+    setSelectedDonor(donor);
+  };
+  const openVerifyConfirmation = (donor) => {
+    setIsLeaderboardModalOpen(false);
+    setIsDonorRewardsModalOpen(false);
+    setSelectedDonor(null);
+    setConfirmDonor(donor);
+  };
+  const reviewFromConfirmation = (donor) => {
+    setConfirmDonor(null);
+    openReview(donor);
+  };
+
+  useEffect(() => {
+    if (!selectedDonor) return undefined;
+    const timeout = window.setTimeout(() => {
+      setReviewDonations(donationHistory.filter((record) => record.donorId === selectedDonor.id));
+      setHistoryLoading(false);
+    }, 280);
+    return () => window.clearTimeout(timeout);
+  }, [selectedDonor]);
+
+  const onVerifyGallooner = async (id, source = "review") => {
+    const donor = awaitingRef.current.find((item) => item.id === id);
+    if (!donor) {
+      if (verified.some((item) => item.id === id)) {
+        setConfirmDonor(null);
+        setSelectedDonor(null);
+        if (source !== "bulk") {
+          setSuccessToast("Already verified");
+          window.setTimeout(() => setSuccessToast(""), 3500);
+        }
+      }
+      return false;
+    }
+    if (donor.verifiedDonations < 8 || verifyingId) return false;
+
+    setVerifyingId(id);
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
+      // TODO: call the Gallooner verification API here when that endpoint is available.
+      setAwaiting((current) => current.filter((item) => item.id !== id));
+      setVerified((current) => [...current, donor]);
+      setVerifiedCount((current) => current + 1);
+      setDonorRows((current) => current.map((item) => item.id === id ? { ...item, gallooneerStatus: "verified" } : item));
+      setGallooners((current) => current.some((item) => item.id === id) ? current : [...current, createGallooner(donor)]);
+      setSelectedDonor(null);
+      setConfirmDonor(null);
+      if (source !== "bulk") {
+        setSuccessToast(source === "confirmation"
+          ? `${donor.name} is now a verified Gallooner`
+          : `${donor.name} verified as a Gallooner.`);
+        window.setTimeout(() => setSuccessToast(""), 3500);
+      }
+      return true;
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
+  const verifyAll = async () => {
+    const donorsToVerify = [...awaitingRef.current];
+    if (!donorsToVerify.length) {
+      setIsVerifyAllOpen(false);
+      setSuccessToast("No donors awaiting verification.");
+      window.setTimeout(() => setSuccessToast(""), 3500);
+      return;
+    }
+    let verifiedTotal = 0;
+    for (const donor of donorsToVerify) {
+      if (await onVerifyGallooner(donor.id, "bulk")) verifiedTotal += 1;
+    }
+    setIsVerifyAllOpen(false);
+    if (verifiedTotal > 0) setMilestoneTab("verified");
+    setSuccessToast(verifiedTotal
+      ? `${verifiedTotal} donors are now verified Gallooners`
+      : "No donors awaiting verification.");
+    window.setTimeout(() => setSuccessToast(""), 3500);
+  };
+
+  const handleSendInvitations = async (recipientIds, message, channels) => {
+    const eligibleIds = new Set(eligibleRecipients.map((recipient) => recipient.id));
+    if (recipientIds.some((id) => !eligibleIds.has(id))) {
+      throw new Error("The recipient list changed. Please review your selections and retry.");
+    }
+    if (new Date(`${eventData.rsvpDeadline}T23:59:59`).getTime() < Date.now()) {
+      throw new Error("The RSVP deadline has passed.");
+    }
+    await onSendInvitations(recipientIds, message, channels);
+    const sentIds = new Set(recipientIds);
+    const invitedAt = new Date().toISOString();
+    setGallooners((current) => current.map((recipient) => sentIds.has(recipient.id)
+      ? { ...recipient, invited: true, invitedAt, rsvpStatus: "no_response", respondedAt: null, reminderCount: recipient.reminderCount || 0, lastRemindedAt: recipient.lastRemindedAt || null }
+      : recipient));
+    setIsInvitationOpen(false);
+    setSuccessToast(`Invitation sent to ${recipientIds.length} Gallooner${recipientIds.length === 1 ? "" : "s"}`);
+    window.setTimeout(() => setSuccessToast(""), 3500);
+  };
+  const handleSendReminders = async (recipientIds, message, channels) => {
+    const pendingIds = new Set(pendingResponders.map((recipient) => recipient.id));
+    if (recipientIds.some((id) => !pendingIds.has(id))) {
+      throw new Error("One or more recipients have already responded. Refresh the recipient list and retry.");
+    }
+    if (new Date(`${eventData.rsvpDeadline}T23:59:59`).getTime() < Date.now()) {
+      throw new Error("The RSVP deadline has passed.");
+    }
+    await onSendReminders(recipientIds, message, channels);
+    const sentIds = new Set(recipientIds);
+    const sentAt = new Date().toISOString();
+    setGallooners((current) => current.map((recipient) => sentIds.has(recipient.id)
+      ? { ...recipient, reminderCount: (recipient.reminderCount || 0) + 1, lastRemindedAt: sentAt }
+      : recipient));
+    setSuccessToast(`Reminder sent to ${recipientIds.length} Gallooner${recipientIds.length === 1 ? "" : "s"}`);
+    window.setTimeout(() => setSuccessToast(""), 3500);
+  };
+  const handleUpdateEvent = async (changes, notice) => {
+    await onUpdateEvent(eventData.id, changes);
+    if (notice.notify) {
+      await onSendEventUpdateNotice(notice.recipientIds, notice.message, notice.channels);
+    }
+    const updatedAt = new Date().toISOString();
+    setEventData((current) => ({ ...current, ...changes, updatedAt }));
+    if (notice.askToReconfirm) {
+      setGallooners((current) => current.map((donor) => donor.invited && donor.rsvpStatus === "accepted"
+        ? { ...donor, rsvpStatus: "no_response", respondedAt: null }
+        : donor));
+    }
+    setIsEditEventOpen(false);
+    setSuccessToast(notice.notify
+      ? `Event updated. Notice sent to ${notice.recipientIds.length} Gallooner${notice.recipientIds.length === 1 ? "" : "s"}`
+      : "Event updated");
+    window.setTimeout(() => setSuccessToast(""), 3500);
+  };
+  const confirmDonorIsAwaiting = confirmDonor && awaiting.some((donor) => donor.id === confirmDonor.id);
+  const confirmDonorIsVerified = confirmDonor && verified.some((donor) => donor.id === confirmDonor.id);
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="flex flex-col items-center justify-center text-center py-24 px-6 font-['Google_Sans',_sans-serif]"
-    >
-      <div className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center">
-        <FaTrophy className="w-8 h-8 text-[#C8102E]" />
+    <div className="rw-page">
+      <header className="rw-page-header"><h1>Rewards &amp; Leaderboard</h1><p>Donor rewards and rankings based on verified donations.</p><span aria-hidden="true" /></header>
+      <section className="rw-overview" aria-label="Program overview">
+        <span className="rw-overview-orb" aria-hidden="true" />
+        <div className="rw-overview-main"><span className="rw-overview-pill"><i aria-hidden="true" />PROGRAM OVERVIEW</span><div className="rw-total"><strong>{donorRows.length.toLocaleString()}</strong><span>donors with rewards activity</span></div></div>
+        <div className="rw-overview-stats">
+          <StatTile count={verifiedCount} icon={<TrophyMark />} variant="verified">verified Gallooners</StatTile>
+          <StatTile count={awaiting.length} icon={<FiClock />} variant="awaiting" isZero={awaiting.length === 0}>awaiting verification</StatTile>
+        </div>
+      </section>
+      <div className="rw-main-grid">
+        <div className="rw-left-stack">
+          <section className="rw-card rw-milestone" aria-labelledby="rw-milestone-title">
+            <header className="rw-card-heading rw-milestone-heading"><TrophyMark /><div className="rw-milestone-title"><span>MILESTONE</span><h2 id="rw-milestone-title">Gallooner</h2><p>Based on eight verified completed donations, not XP.</p></div><button className="rw-button rw-button-outline rw-verify-all" type="button" aria-disabled={!awaiting.length || Boolean(verifyingId)} onClick={openVerifyAll}>Verify all ({awaiting.length})</button></header>
+            <div className="rw-milestone-content"><div className="rw-switch" role="tablist" aria-label="Gallooner verification status"><button role="tab" aria-selected={milestoneTab === "awaiting"} className={milestoneTab === "awaiting" ? "is-active" : ""} onClick={() => setMilestoneTab("awaiting")}>Awaiting ({awaiting.length})</button><button role="tab" aria-selected={milestoneTab === "verified"} className={milestoneTab === "verified" ? "is-active" : ""} onClick={() => setMilestoneTab("verified")}>Verified ({verifiedCount})</button></div>
+              <div className="rw-milestone-list">{currentMilestones.length ? currentMilestones.map((donor) => <MilestoneRow key={donor.id} donor={donor} onRequestVerify={openVerifyConfirmation} onReview={openReview} verifyingId={verifyingId} isAwaiting={milestoneTab === "awaiting"} />) : <p className="rw-empty-milestones">No donors in this group.</p>}</div>
+            </div>
+          </section>
+          <RecognitionEvent event={eventData} rsvpStats={rsvpStats} onSendInvitation={openInvitation} onSendReminder={openReminder} onViewResponses={openResponses} onEditEvent={openEditEvent} />
+        </div>
+        <Leaderboard category={category} setCategory={setCategory} period={period} setPeriod={setPeriod} optedOutCount={optedOutCount} onSeeAll={openLeaderboardModal} />
       </div>
-
-      <span className="inline-block mt-5 px-3 py-1 rounded-full border border-red-100 bg-white text-[#C8102E] text-[11px] font-black uppercase tracking-widest">
-        Coming Soon
-      </span>
-
-      <h2 className="text-2xl font-black text-slate-900 tracking-tight mt-4 max-w-md">
-        Donor Rewards &amp; Rankings Will Appear Here
-      </h2>
-      <p className="text-sm text-slate-400 font-medium mt-2 max-w-sm leading-relaxed">
-        View donor rewards, achievements, and rankings based on verified donations and participation.
-      </p>
-    </motion.div>
+      <DonorTable donors={donorRows} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} page={page} setPage={setPage} onSeeAll={openDonorRewardsModal} />
+      {isEditEventOpen ? <GalloonerEditEventModal event={eventData} recipients={invitedRecipients} returnFocusRef={modalReturnFocusRef} onClose={closeEditEvent} onSave={handleUpdateEvent} /> : isInvitationOpen ? <GalloonerInvitationModal recipients={eligibleRecipients} event={eventData} onClose={closeInvitation} onSend={handleSendInvitations} /> : reminderRequest ? <GalloonerReminderModal recipients={pendingResponders} event={eventData} initialRecipientIds={reminderRequest.initialRecipientIds} returnFocusRef={modalReturnFocusRef} onClose={closeReminder} onSend={handleSendReminders} /> : isResponsesOpen ? <GalloonerResponsesModal gallooners={gallooners} event={eventData} returnFocusRef={modalReturnFocusRef} onClose={closeResponses} onRemind={remindFromResponses} /> : isLeaderboardModalOpen ? <LeaderboardModal donors={donorRows} initialCategory={category} initialPeriod={period} returnFocusRef={modalReturnFocusRef} onClose={closeLeaderboardModal} /> : isDonorRewardsModalOpen ? <DonorRewardsModal donors={donorRows} initialSearch={search} initialStatus={statusFilter} returnFocusRef={modalReturnFocusRef} onClose={closeDonorRewardsModal} /> : isVerifyAllOpen ? <GalloonerVerifyAllModal count={awaiting.length} returnFocusRef={modalReturnFocusRef} onClose={closeVerifyAll} onConfirm={verifyAll} /> : confirmDonor ? <GalloonerVerifyModal donor={confirmDonor} canVerify={confirmDonorIsAwaiting && confirmDonor.verifiedDonations >= 8} isAlreadyVerified={Boolean(confirmDonorIsVerified)} isSubmitting={verifyingId === confirmDonor.id} onClose={closeConfirmation} onConfirm={() => onVerifyGallooner(confirmDonor.id, "confirmation")} onReviewDonations={() => reviewFromConfirmation(confirmDonor)} /> : selectedDonor && <GalloonerReviewModal donor={selectedDonor} donations={reviewDonations} isLoading={historyLoading} isSubmitting={verifyingId === selectedDonor.id} canVerify={milestoneAwaiting.some((donor) => donor.id === selectedDonor.id) && awaiting.some((donor) => donor.id === selectedDonor.id) && selectedDonor.verifiedDonations >= 8} onClose={closeReview} onVerify={onVerifyGallooner} />}
+      {successToast && <div className="rw-success-toast" role="status" aria-live="polite">{successToast}</div>}
+    </div>
   );
 }
