@@ -361,3 +361,55 @@
 @media (prefers-reduced-motion: reduce) {
   .rwm-skeleton-entry i, .rwm-spinner { animation-duration: 2.5s; }
 }
+
+.rvc-backdrop { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 20px; background: rgba(31,12,17,.52); backdrop-filter: blur(3px); }
+.rvc-dialog { width: min(100%, 460px); overflow: hidden; border: 1px solid #eadbd7; border-radius: 22px; background: #fff; box-shadow: 0 24px 70px rgba(42,10,19,.3); }
+.rvc-header { display: grid; grid-template-columns: 42px minmax(0,1fr) 38px; align-items: center; gap: 12px; padding: 21px 22px 15px; }
+.rvc-trophy { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 40px; color: #916333; background: linear-gradient(145deg,#fff5c9,#f4d78b); clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+.rvc-trophy svg { width: 21px; height: 21px; }
+.rvc-header h2 { margin: 0; color: #56111f; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.rvc-close { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 0; border-radius: 50%; color: #786c70; background: transparent; }
+.rvc-close:hover:not(:disabled) { color: #a70f2c; background: #fff2f1; }
+.rvc-close svg { width: 19px; height: 19px; }
+.rvc-body { padding: 0 22px 20px; }
+.rvc-description { color: #695b5e; font-size: .79rem; line-height: 1.55; margin: 0 0 15px; }
+.rvc-summary { padding: 13px 14px 11px; border: 1px solid #f0debf; border-radius: 15px; background: #fffaf0; }
+.rvc-summary-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+.rvc-summary-line strong { color: #5d4c45; font-size: .75rem; }
+.rvc-summary-line span { color: #897c75; font-size: .64rem; white-space: nowrap; }
+.rvc-progress { display: flex; gap: 4px; height: 6px; }
+.rvc-progress i { min-width: 0; flex: 1; border-radius: 99px; background: #e8ded0; }
+.rvc-progress i.is-filled { background: linear-gradient(90deg,#f6d15e,#e8a01b); }
+.rvc-summary > p { color: #8a7d76; font-size: .64rem; margin: 9px 0 0; }
+.rvc-next-title { margin: 17px 0 8px; color: #5b2732; font-size: .76rem; font-weight: 700; }
+.rvc-next-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.rvc-next-list li { display: flex; align-items: flex-start; gap: 8px; color: #66585b; font-size: .7rem; line-height: 1.45; }
+.rvc-next-list svg { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 1px; color: #168861; }
+.rvc-review-link { display: inline-flex; min-height: 40px; align-items: center; padding: 5px 0; margin-top: 8px; border: 0; color: #b20f2f; background: transparent; font-size: .7rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.rvc-review-link:hover { color: #6d0b20; }
+.rvc-review-link:disabled { cursor: not-allowed; opacity: .55; }
+.rvc-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 14px 22px 18px; border-top: 1px solid #eee4e1; background: #fff; }
+.rvc-cancel, .rvc-confirm { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 43px; padding: 9px 16px; border: 1px solid; border-radius: 99px; font-size: .74rem; font-weight: 700; transition: transform .15s, background .15s, box-shadow .15s; }
+.rvc-cancel { color: #61363d; border-color: #d9c4c0; background: #fff; }
+.rvc-cancel:hover:not(:disabled) { border-color: #ae1430; color: #a70f2c; background: #fff8f7; }
+.rvc-confirm { color: #fff; border-color: transparent; background: linear-gradient(110deg,#c01436,#970d2a); box-shadow: 0 4px 10px rgba(148,13,39,.2); }
+.rvc-confirm:hover:not(:disabled) { transform: translateY(-1px); background: #850c25; box-shadow: 0 6px 14px rgba(148,13,39,.25); }
+.rvc-cancel:disabled, .rvc-confirm:disabled, .rvc-close:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; }
+.rvc-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: rwm-spin .7s linear infinite; }
+.rvc-dialog button:focus-visible { outline: 3px solid #f3a62d; outline-offset: 3px; }
+
+@media (max-width: 520px) {
+  .rvc-backdrop { padding: 14px; }
+  .rvc-dialog { width: 100%; border-radius: 19px; }
+  .rvc-header { grid-template-columns: 38px minmax(0,1fr) 38px; gap: 9px; padding: 17px 16px 12px; }
+  .rvc-trophy { width: 38px; height: 37px; }
+  .rvc-header h2 { font-size: .96rem; }
+  .rvc-body { padding: 0 16px 16px; }
+  .rvc-summary-line { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .rvc-footer { flex-direction: column; padding: 12px 16px 16px; }
+  .rvc-cancel, .rvc-confirm { width: 100%; min-height: 46px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rvc-spinner { animation-duration: 2.5s; }
+}
