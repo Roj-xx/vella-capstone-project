@@ -26,6 +26,7 @@ import 'package:vella_mobileapp/screens/edit_profile_screen.dart';
 import 'package:vella_mobileapp/services/api_client.dart';
 import 'package:vella_mobileapp/services/auth_service.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_snapshot_card.dart';
+import 'package:vella_mobileapp/widgets/home/home_learn_overview.dart';
 
 // Liquid glass navbar import
 import 'package:vella_mobileapp/widgets/navigation/liquid_glass_navbar.dart';
@@ -511,18 +512,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                 const SizedBox(height: 16),
                 _staggerFade(
                   5,
-                  _buildLockedCard(
-                    icon: Icons.lightbulb_outline_rounded,
-                    iconBg: const Color(0xFFE7F0FF),
-                    iconColor: const Color(0xFF2F80ED),
-                    title: 'Weekly Lesson',
-                    description:
-                        'Helpful tips and facts to keep you informed and prepared.',
-                    badgeColor: const Color(0xFFE7F0FF),
-                    badgeTextColor: const Color(0xFF2F80ED),
-                    trailingIcon: Icons.menu_book_rounded,
-                    trailingColor: const Color(0xFF2F80ED),
-                    onTap: () => _showComingSoon('Learn'),
+                  HomeLearnOverview(
+                    onOpenLearn: () => widget.onNavigateToTab?.call(3),
                   ),
                 ),
               ],
@@ -1355,103 +1346,6 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildLockedCard({
-    required IconData icon,
-    required Color iconBg,
-    required Color iconColor,
-    required String title,
-    required String description,
-    required Color badgeColor,
-    required Color badgeTextColor,
-    required IconData trailingIcon,
-    required Color trailingColor,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(_s(16)),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: _s(44),
-              height: _s(44),
-              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-              child: Icon(icon, color: iconColor, size: _s(22)),
-            ),
-            SizedBox(width: _s(14)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'GoogleSans',
-                      fontSize: _s(13.5),
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF101828),
-                    ),
-                  ),
-                  SizedBox(height: _s(3)),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontFamily: 'GoogleSans',
-                      fontSize: _s(10.5),
-                      color: const Color(0xFF667085),
-                    ),
-                  ),
-                  SizedBox(height: _s(8)),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: _s(10), vertical: _s(4)),
-                    decoration: BoxDecoration(
-                      color: badgeColor,
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock_outline_rounded,
-                            size: _s(10), color: badgeTextColor),
-                        SizedBox(width: _s(4)),
-                        Text(
-                          'COMING SOON',
-                          style: TextStyle(
-                            fontFamily: 'GoogleSans',
-                            fontSize: _s(9),
-                            fontWeight: FontWeight.w800,
-                            color: badgeTextColor,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(trailingIcon,
-                size: _s(34), color: trailingColor.withValues(alpha: 0.35)),
-          ],
-        ),
       ),
     );
   }
