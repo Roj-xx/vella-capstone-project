@@ -679,9 +679,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
       Map<String, dynamic> createdProfile;
       try {
-        createdProfile = await RegistrationService.createUserProfile(
-          profilePayload,
-        );
+        createdProfile = await RegistrationService.createUserProfile({
+          ...profilePayload,
+          'referralCode': ?RegistrationService.pendingReferralCode,
+        });
+        RegistrationService.pendingReferralCode = null;
       } catch (profileError) {
         if (RegistrationService.isProfileExistsError(profileError)) {
           // May umiiral nang profile sa uid na ito. I-update lang ito kung

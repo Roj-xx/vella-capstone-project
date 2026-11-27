@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/notification_center.dart';
+import '../services/rewards_service.dart';
 import '../services/user_session.dart';
 import '../widgets/learn/learn_blood_compatibility.dart';
 import '../widgets/learn/learn_completion_celebration.dart';
@@ -43,8 +44,8 @@ class LearnScreen extends StatefulWidget {
 
 class _LearnScreenState extends State<LearnScreen> {
   static const int _xpPerPassedQuiz = 10;
-  // shortcut: passed quizzes per donor, in memory only; move to the backend
-  // when Rewards awards points.
+  // Passed quizzes per donor for instant feedback; seeded from and saved to
+  // the Rewards API, which awards the XP.
   static final Map<String, Set<String>> _passedQuizzes = {};
   final ScrollController _learnScrollController = ScrollController();
   final GlobalKey _libraryKey = GlobalKey();
@@ -62,6 +63,20 @@ class _LearnScreenState extends State<LearnScreen> {
     _xpOwnerKey = _user.mobileNumber.trim().isNotEmpty
         ? _user.mobileNumber.trim()
         : _user.name.trim().toLowerCase();
+    _seedPassedQuizzes();
+  }
+
+  // Quizzes already passed on the server don't show "+10 XP" again.
+  Future<void> _seedPassedQuizzes() async {
+    try {
+      final me = RewardsService.current.value ?? await RewardsService().load();
+      _passedQuizzes
+          .putIfAbsent(_xpOwnerKey, () => {})
+          .addAll(me.passedQuizIds);
+      if (mounted) setState(() {});
+    } catch (error) {
+      debugPrint('Failed to load passed quizzes: $error');
+    }
   }
 
   void _openSideMenu() => showAppSideMenu(
@@ -272,10 +287,22 @@ class _LearnScreenState extends State<LearnScreen> {
   };
 
   int _awardQuizOutcome(LearnQuizOutcome outcome) {
-    if (!outcome.passed) return 0;
+    // The eligibility self-check is screening, not a learning quiz: no XP.
+    if (!outcome.passed || outcome.quizId == 'eligibility') return 0;
     final passed = _passedQuizzes.putIfAbsent(_xpOwnerKey, () => {});
     if (!passed.add(outcome.quizId)) return 0;
     if (mounted) setState(() {});
+    // The server is the record of XP and ignores repeat passes.
+    RewardsService()
+        .recordQuizAttempt(
+          outcome.quizId,
+          outcome.correctAnswers,
+          outcome.totalQuestions,
+        )
+        .catchError((Object error) {
+          debugPrint('Failed to save quiz attempt: $error');
+          return 0;
+        });
     return _xpPerPassedQuiz;
   }
 

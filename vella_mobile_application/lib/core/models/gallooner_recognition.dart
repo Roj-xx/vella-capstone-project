@@ -32,6 +32,9 @@ class GalloonerRecognition {
     DateTime? issuedAt,
     Uri? certificatePdfUri,
     String? certificateId,
+    // Staff confirmation gate (Web Rewards guide §4.2). Defaults to true for
+    // previews and tests that build a recognition without backend data.
+    bool verifiedByStaff = true,
   }) {
     final byOrdinal = {
       for (final donation in donations) donation.ordinal: donation,
@@ -48,6 +51,7 @@ class GalloonerRecognition {
       issuedAt,
       certificatePdfUri,
       certificateId,
+      verifiedByStaff,
     );
   }
 
@@ -56,6 +60,7 @@ class GalloonerRecognition {
     this._issuedAt,
     this.certificatePdfUri,
     this.certificateId,
+    this.verifiedByStaff,
   );
 
   static const requiredDonations = 8;
@@ -64,6 +69,7 @@ class GalloonerRecognition {
   final DateTime? _issuedAt;
   final Uri? certificatePdfUri;
   final String? certificateId;
+  final bool verifiedByStaff;
 
   // Verified entries represent donations the MBD Team marked Completed and Verified.
   int get verifiedCount => donations
@@ -75,6 +81,9 @@ class GalloonerRecognition {
       .length;
 
   int get remaining => requiredDonations - verifiedCount;
-  bool get isUnlocked => remaining == 0;
+  bool get isUnlocked => remaining == 0 && verifiedByStaff;
+
+  /// 8 donations reached but the MBD Team has not confirmed yet.
+  bool get isAwaitingConfirmation => remaining == 0 && !verifiedByStaff;
   DateTime? get issuedAt => isUnlocked ? _issuedAt : null;
 }

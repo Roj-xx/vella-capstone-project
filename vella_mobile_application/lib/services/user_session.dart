@@ -1,4 +1,5 @@
 import '../widgets/profile/donor_status.dart';
+import 'rewards_service.dart';
 
 /// Class model para sa impormasyon ng User.
 class VellaUser {
@@ -184,6 +185,7 @@ class UserSession {
     donorStatus = DonorStatus.verifiedEligible;
     joinedDriveIds.clear();
     joinedRequestIds.clear();
+    RewardsService.clear();
   }
 
   /// Helper function para mabilis na ma-update ang kasalukuyang user data

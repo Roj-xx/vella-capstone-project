@@ -142,6 +142,21 @@ const generateReferralCode = async () => {
     throw new Error("Could not generate a referral code.");
 };
 
+const REFERRAL_CODE = /^VL-[0-9A-F]{6}$/;
+
+// Returns the uid that owns a referral code, or null. Never the donor's own.
+const findReferrerUid = async (code, selfUid = null) => {
+    const normalized = String(code || "").trim().toUpperCase();
+    if (!REFERRAL_CODE.test(normalized)) return null;
+    const snapshot = await db
+        .collection("users")
+        .where("referralCode", "==", normalized)
+        .limit(1)
+        .get();
+    const uid = snapshot.docs[0]?.id ?? null;
+    return uid && uid !== selfUid ? uid : null;
+};
+
 const getMyRewards = async (uid) => {
     const result = await refreshDonorRewards(uid);
     if (!result) throw httpError(404, "User profile not found.");
@@ -154,6 +169,7 @@ const getMyRewards = async (uid) => {
 
     return {
         ...result.rewards,
+        donations: await getVerifiedDonations(uid),
         displayName: displayNameOf(result.user.profile),
         referralCode,
         leaderboardOptIn: result.user.leaderboardOptIn === true,
@@ -382,6 +398,7 @@ const recomputeAllRewards = async () => {
 
 module.exports = {
     httpError,
+    findReferrerUid,
     loadDonorDocs,
     refreshDonorRewards,
     refreshDonorRewardsSafe,

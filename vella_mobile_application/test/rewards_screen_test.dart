@@ -10,13 +10,18 @@ import 'package:vella_mobileapp/core/theme/app_colors.dart';
 import 'package:vella_mobileapp/screens/gallooner_recognition_screen.dart';
 import 'package:vella_mobileapp/screens/leaderboards_screen.dart';
 import 'package:vella_mobileapp/screens/rewards_screen.dart';
-import 'package:vella_mobileapp/services/leaderboard_service.dart';
 import 'package:vella_mobileapp/widgets/levels/level_badge.dart';
 import 'package:vella_mobileapp/widgets/rewards/badge_artwork.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_widgets.dart';
 import 'package:vella_mobileapp/widgets/rewards/special_badges.dart';
 
+import 'package:vella_mobileapp/widgets/rewards/rewards_preview_data.dart';
+
+import 'support/rewards_fixtures.dart';
+
 void main() {
+  setUp(installRewardsFixtures);
+
   Widget createTestWidget({
     TextScaler textScaler = TextScaler.noScaling,
     bool reduceMotion = false,
@@ -291,7 +296,7 @@ void main() {
     tester,
   ) async {
     setViewport(tester, const Size(320, 640));
-    final service = LeaderboardService();
+    final service = FakeLeaderboardService();
     addTearDown(service.dispose);
     await tester.pumpWidget(
       createTestWidget(
@@ -383,9 +388,7 @@ void main() {
     expect(silver.bottom, closeTo(gold.bottom, .01));
     expect(bronze.bottom, closeTo(gold.bottom, .01));
 
-    for (final period in ['Weekly', 'Monthly', 'All-Time']) {
-      expect(find.text(period), findsNothing);
-    }
+    expect(find.text('Weekly'), findsNothing);
     const expected = [
       (LeaderboardCategory.overallXp, 'SunnyDrop', 933, 'Ari_P', 12, 420),
       (LeaderboardCategory.bloodDonations, 'Maya_D', 11, 'Kai_R', 10, 3),
@@ -480,6 +483,8 @@ void main() {
       of: find.byType(LeaderboardsScreen),
       matching: find.byType(Switch),
     );
+    await tester.ensureVisible(visibilitySwitch);
+    await tester.pumpAndSettle();
     expect(visibilitySwitch.hitTestable(), findsOneWidget);
     await tester.tap(visibilitySwitch);
     await tester.pumpAndSettle();
@@ -539,6 +544,11 @@ void main() {
         .first;
     tester.state<ScrollableState>(visibleScreenScroll).position.jumpTo(0);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(Switch),
+      80,
+      scrollable: visibleScreenScroll,
+    );
     expect(tester.widget<Switch>(find.byType(Switch)).value, true);
     expect(find.byType(ImageFiltered), findsNothing);
     expect(join, findsNothing);
@@ -549,7 +559,7 @@ void main() {
   });
 
   test('Mock standings use competition ranking for tied donor totals', () {
-    final service = LeaderboardService();
+    final service = FakeLeaderboardService();
     addTearDown(service.dispose);
     final rankings = service.results.categories[LeaderboardCategory.overallXp]!;
     expect(rankings.entries.take(6).map((entry) => entry.rank), [
@@ -723,7 +733,7 @@ void main() {
         AppColors.background,
       );
       expect(details, findsOneWidget);
-      expect(find.text('+$xp XP this month'), findsOneWidget);
+      expect(find.text('+$xp XP earned'), findsOneWidget);
       expect(find.text('Pending'), hasPending ? findsOneWidget : findsNothing);
       for (final activity in activities) {
         expect(find.text(activity), findsOneWidget);
@@ -965,29 +975,6 @@ void main() {
           }
         }
       });
-      final demo = find.text('Demo badge unlock');
-      await tester.ensureVisible(demo);
-      await tester.pumpAndSettle();
-      await tester.tap(demo);
-      await tester.pumpAndSettle();
-      final dialog = find.byType(Dialog);
-      expect(find.text('Special badge unlocked'), findsOneWidget);
-      expect(
-        find.descendant(of: dialog, matching: find.text('Lifeline Responder')),
-        findsOneWidget,
-      );
-      final unlockedArt = tester.widget<SvgPicture>(
-        find.descendant(of: dialog, matching: find.byType(SvgPicture)),
-      );
-      expect(
-        (unlockedArt.bytesLoader as SvgAssetLoader).assetName,
-        'assets/images/badges/badge_special_lifeline_responder.svg',
-      );
-      await tester.tap(find.text('View badge'));
-      await tester.pumpAndSettle();
-      expect(dialog, findsNothing);
-      expect(find.text('Awarded by MBD Team'), findsNWidgets(3));
-      expect(find.text('Lifeline Responder').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Progressive'));
       await tester.pumpAndSettle();
       expect(find.byType(AchievementCard), findsWidgets);
@@ -1087,79 +1074,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(scaleOf(entrances.last), 1);
 
-    final demo = find.text('Demo badge unlock');
-    await tester.scrollUntilVisible(demo, 180, scrollable: verticalScroll);
-    await tester.pumpAndSettle();
-    final collectionScroll = tester
-        .state<ScrollableState>(verticalScroll)
-        .position;
-    final demoOffset = collectionScroll.pixels;
-    await tester.tap(demo);
-    await tester.pump();
-    final dialog = find.byType(Dialog);
-    final badge = find.descendant(
-      of: dialog,
-      matching: find.byType(SvgPicture),
-    );
-    final dialogScale = tester.widget<ScaleTransition>(
-      find.ancestor(of: dialog, matching: find.byType(ScaleTransition)).first,
-    );
-    expect(dialogScale.scale.value, lessThan(1));
-    expect(
-      find.descendant(
-        of: dialog,
-        matching: find.byType(TweenAnimationBuilder<double>),
-      ),
-      findsOneWidget,
-    );
-    final startingWidth = tester.getRect(badge).width;
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(tester.getRect(badge).width, greaterThan(startingWidth));
-    await tester.pumpAndSettle();
-    expect(find.text('Silver badge unlocked'), findsOneWidget);
-    expect(find.text('You reached 5 verified donations'), findsOneWidget);
-    expect(
-      (tester.widget<SvgPicture>(badge).bytesLoader as SvgAssetLoader)
-          .assetName,
-      'assets/images/badges/badge_blood_silver.svg',
-    );
-    await tester.tap(find.text('View badge'));
-    await tester.pumpAndSettle();
-    expect(dialog, findsNothing);
-    expect(collectionScroll.pixels, lessThan(demoOffset));
-    expect(find.text('5 of 8 verified donations'), findsOneWidget);
-    expect(find.bySemanticsLabel('Bronze, earned Mar 12'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Gold, in progress, 3 more to go'),
-      findsOneWidget,
-    );
-
-    await tester.scrollUntilVisible(demo, 180, scrollable: verticalScroll);
-    await tester.pumpAndSettle();
-    await tester.tap(demo);
-    await tester.pumpAndSettle();
-    expect(find.text('Gold badge unlocked'), findsOneWidget);
-    expect(find.text('You reached 8 verified donations'), findsOneWidget);
-    expect(
-      (tester.widget<SvgPicture>(badge).bytesLoader as SvgAssetLoader)
-          .assetName,
-      'assets/images/badges/badge_blood_gold.svg',
-    );
-    final continueOffset = collectionScroll.pixels;
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(dialog, findsNothing);
-    expect(collectionScroll.pixels, continueOffset);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
-
-    final preview = find.byType(BadgesPreviewCard);
-    expect(
-      find.descendant(of: preview, matching: find.text('3 of 5')),
-      findsOneWidget,
-    );
-    semantics.dispose();
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('Badge artwork stays still with reduced motion enabled', (
@@ -1292,7 +1208,7 @@ void main() {
       var taps = 0;
       for (final (donations, status) in [
         (5, 'In progress'),
-        (8, 'Eligible for validation'),
+        (8, 'Eligible, awaiting confirmation'),
       ]) {
         await tester.pumpWidget(
           createTestWidget(
@@ -1597,5 +1513,23 @@ void main() {
       expect(overview.levelProgress, closeTo(progress, .00001));
       expect(overview.galloonerRemainingDonations, 8);
     }
+  });
+
+  testWidgets('Points history renders a donor with no XP yet', (tester) async {
+    RewardsPreviewData.update(
+      history: const [],
+      referralCode: '',
+      successfulReferrals: 0,
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: PointsHistoryPreviewCard()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Your earned XP'), findsOneWidget);
   });
 }

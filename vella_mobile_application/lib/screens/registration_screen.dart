@@ -37,6 +37,8 @@ class _RegistrationScreenState extends State<RegistrationScreen>
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
+  final _referralController = TextEditingController();
+  final _referralFocus = FocusNode();
 
   /// Naaalala kung na-accept na ang EULA/Terms SA LOOB ng kasalukuyang app
   /// session (runtime lang, hindi naka-save sa device). Kapag true na, ang
@@ -51,11 +53,6 @@ class _RegistrationScreenState extends State<RegistrationScreen>
   bool _hasLower = false;
   bool _hasNumber = false;
   bool _hasSpecial = false;
-
-  final Set<String> _mockRegisteredEmails = {
-    'demo@vella.app',
-    'existing@email.com',
-  };
 
   late final AnimationController _controller;
 
@@ -269,8 +266,14 @@ class _RegistrationScreenState extends State<RegistrationScreen>
     if (email.isEmpty) return 'Email address is required.';
     final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
     if (!emailRegex.hasMatch(email)) return 'Please enter a valid email address.';
-    if (_mockRegisteredEmails.contains(email.toLowerCase())) {
-      return 'This email is already registered.';
+    return null;
+  }
+
+  String? _validateReferralCode(String? value) {
+    final code = value?.trim() ?? '';
+    if (code.isEmpty) return null;
+    if (!RegistrationService.isReferralCodeFormat(code)) {
+      return 'Enter a code like VL-1A2B3C, or leave it blank.';
     }
     return null;
   }
@@ -332,6 +335,27 @@ class _RegistrationScreenState extends State<RegistrationScreen>
     } catch (_) {
       // Kung hindi ma-access ang email check, hayaan na lang ituloy — mahuhuli
       // ang duplicate sa Firebase kapag gawin na ang account.
+    }
+
+    final referralCode = _referralController.text.trim().toUpperCase();
+    RegistrationService.pendingReferralCode = null;
+    if (referralCode.isNotEmpty) {
+      try {
+        if (!await RegistrationService.checkReferralCode(referralCode)) {
+          if (!mounted) return;
+          _showCustomSnackBar(
+            'That referral code was not found. Check it or leave it blank.',
+          );
+          return;
+        }
+        RegistrationService.pendingReferralCode = referralCode;
+      } catch (_) {
+        if (!mounted) return;
+        _showCustomSnackBar(
+          'Could not check the referral code. Please try again.',
+        );
+        return;
+      }
     }
 
     if (!mounted) return;
@@ -766,6 +790,8 @@ class _RegistrationScreenState extends State<RegistrationScreen>
     _emailFocus.dispose();
     _passwordFocus.dispose();
     _confirmFocus.dispose();
+    _referralController.dispose();
+    _referralFocus.dispose();
     super.dispose();
   }
 
@@ -955,13 +981,29 @@ class _RegistrationScreenState extends State<RegistrationScreen>
                                   controller: _confirmPasswordController,
                                   focusNode: _confirmFocus,
                                   obscureText: true,
-                                  textInputAction: TextInputAction.done,
+                                  textInputAction: TextInputAction.next,
                                   validator: _validateConfirmPassword,
                                   fontSize: fieldTextSize,
                                 ),
                               ),
                             ),
                             _confirmMatchIndicator(fieldTextSize - 1),
+                            SizedBox(height: fieldGap),
+                            FadeTransition(
+                              opacity: _field3Fade,
+                              child: SlideTransition(
+                                position: _field3Slide,
+                                child: _AuthTextField(
+                                  label: 'Referral Code (optional)',
+                                  icon: Icons.card_giftcard_outlined,
+                                  controller: _referralController,
+                                  focusNode: _referralFocus,
+                                  textInputAction: TextInputAction.done,
+                                  validator: _validateReferralCode,
+                                  fontSize: fieldTextSize,
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 10),
 
                             // Checkbox & Terms

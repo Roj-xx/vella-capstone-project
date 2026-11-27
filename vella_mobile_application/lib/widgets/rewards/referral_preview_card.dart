@@ -129,7 +129,7 @@ class ReferralPreviewCard extends StatelessWidget {
               style: RewardsTokens.text(12, color: RewardsTokens.muted),
             ),
             const SizedBox(height: 4),
-            const RewardsProgressBar(
+            RewardsProgressBar(
               progress: RewardsPreviewData.referralProgress,
               height: 8,
               knobSize: 10,

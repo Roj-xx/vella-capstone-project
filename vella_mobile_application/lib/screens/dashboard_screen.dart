@@ -7,7 +7,7 @@ import 'package:vella_mobileapp/core/theme/theme.dart';
 import 'package:vella_mobileapp/core/models/rewards_models.dart';
 import 'package:vella_mobileapp/core/modals/eligibility_details_modal.dart';
 import 'package:vella_mobileapp/core/utils/app_snackbar.dart';
-import 'package:vella_mobileapp/mocks/rewards_overview_mock.dart';
+import 'package:vella_mobileapp/services/rewards_service.dart';
 
 // Explicit package imports to prevent compilation path analyzer errors
 import 'package:vella_mobileapp/screens/donation_screen.dart';
@@ -199,6 +199,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     }
 
     _loadStats();
+    _loadRewards();
 
     // Safety net: if the stats request stalls (slow/hung network), never
     // strand the user on the loading skeleton forever.
@@ -234,6 +235,26 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     super.dispose();
   }
 
+  Future<void> _loadRewards() async {
+    try {
+      if (!await AuthService.isSignedIn()) return;
+      await RewardsService().load();
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('Failed to load rewards: $e');
+    }
+  }
+
+  // Shown until the donor's rewards load (no sample numbers).
+  static const RewardsSnapshotData _noRewardsYet = (
+    level: 1,
+    xp: 0,
+    levelStartXp: 0,
+    nextLevelXp: 100,
+    xpToNextLevel: 100,
+    milestone: (name: 'Gallooner', verifiedDonations: 0, targetDonations: 8),
+  );
+
   Future<void> _loadStats() async {
     try {
       if (!await AuthService.isSignedIn()) return;
@@ -258,10 +279,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
   void _openRewards(RewardsSnapshotData overview) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => RewardsScreen(
-          overview: overview.toOverview(),
-          galloonerRecognition: homeRewardsMockJourney(overview),
-        ),
+        builder: (_) => const RewardsScreen(),
       ),
     );
   }
@@ -455,7 +473,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
   Widget _buildContent({Key? key}) {
     final double bottomClearance = DashboardNavBar.clearance(context);
     final double bannerOverlap = _s(32);
-    final rewards = homeRewardsOverview();
+    final rewards = RewardsService.current.value?.snapshot ?? _noRewardsYet;
     final sectionTitleStyle = TextStyle(
       fontFamily: 'GoogleSans',
       fontSize: _s(16),

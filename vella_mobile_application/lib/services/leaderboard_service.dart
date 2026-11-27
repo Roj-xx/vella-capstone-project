@@ -2,78 +2,104 @@ import 'package:flutter/foundation.dart';
 
 import '../core/models/leaderboard.dart';
 import '../core/models/rewards_models.dart';
-import 'leaderboard_mock_data.dart';
+import 'api_client.dart';
+import 'rewards_service.dart';
 
-/// Provides the mock standings and keeps the demo visibility setting in memory.
+enum LeaderboardPeriod {
+  monthly('monthly', 'Monthly'),
+  allTime('allTime', 'All-time');
+
+  const LeaderboardPeriod(this.apiValue, this.label);
+
+  final String apiValue;
+  final String label;
+}
+
+/// Opt-in rankings from the Rewards API. Shows display names only; blood
+/// donations are always ranked all-time.
 class LeaderboardService extends ChangeNotifier {
-  static final initialResults = _buildResults(visible: false);
-  static final _joinedResults = _buildResults(visible: true);
+  LeaderboardService({ApiClient? apiClient})
+    : _apiClient = apiClient ?? ApiClient();
 
-  static final _currentDonor = mockLeaderboardDonors.firstWhere(
-    (donor) => donor.id == mockLeaderboardCurrentDonorId,
+  final ApiClient _apiClient;
+
+  /// App-wide instance used by the Rewards Hub; tests may replace it.
+  static LeaderboardService shared = LeaderboardService();
+
+  static final emptyResults = LeaderboardResults(
+    visible: false,
+    categories: Map.unmodifiable({
+      for (final category in LeaderboardCategory.values)
+        category: const CategoryRankings(entries: [], personalName: 'You'),
+    }),
   );
 
-  LeaderboardResults _results = initialResults;
+  LeaderboardResults _results = emptyResults;
+  LeaderboardPeriod _period = LeaderboardPeriod.allTime;
 
   LeaderboardResults get results => _results;
+  LeaderboardPeriod get period => _period;
 
-  void setVisibility(bool visible) {
-    if (visible == _results.visible) return;
-    _results = visible ? _joinedResults : initialResults;
+  static LeaderboardPeriod effectivePeriod(
+    LeaderboardCategory category,
+    LeaderboardPeriod period,
+  ) => category == LeaderboardCategory.bloodDonations
+      ? LeaderboardPeriod.allTime
+      : period;
+
+  Future<void> setPeriod(LeaderboardPeriod period) async {
+    if (period == _period) return;
+    _period = period;
+    notifyListeners();
+    await load();
+  }
+
+  Future<void> setVisibility(bool visible) async {
+    await RewardsService().setLeaderboardOptIn(visible);
+    await load();
+  }
+
+  Future<void> load() async {
+    final me = RewardsService.current.value;
+    final name = me?.displayName ?? 'You';
+    final rankings = await Future.wait([
+      for (final category in LeaderboardCategory.values)
+        _fetch(category, name),
+    ]);
+    _results = LeaderboardResults(
+      visible: me?.leaderboardOptIn ?? false,
+      categories: Map.unmodifiable({
+        for (final (index, category) in LeaderboardCategory.values.indexed)
+          category: rankings[index],
+      }),
+    );
     notifyListeners();
   }
 
-  static LeaderboardResults _buildResults({required bool visible}) {
-    return LeaderboardResults(
-      visible: visible,
-      categories: Map.unmodifiable({
-        for (final category in LeaderboardCategory.values)
-          category: _rankCategory(category, includeCurrentDonor: visible),
-      }),
+  Future<CategoryRankings> _fetch(
+    LeaderboardCategory category,
+    String personalName,
+  ) async {
+    final period = effectivePeriod(category, _period).apiValue;
+    final response = await _apiClient.get(
+      '/rewards/leaderboard?category=${category.name}&period=$period',
     );
-  }
-
-  static CategoryRankings _rankCategory(
-    LeaderboardCategory category, {
-    required bool includeCurrentDonor,
-  }) {
-    final standings = mockLeaderboardDonors
-        .where((donor) => includeCurrentDonor || donor.id != _currentDonor.id)
-        .map((donor) => (donor: donor, score: donor.scoreFor(category)))
-        .where((entry) => entry.score > 0)
-        .toList();
-
-    standings.sort((first, second) {
-      final scoreOrder = second.score.compareTo(first.score);
-      return scoreOrder != 0
-          ? scoreOrder
-          : first.donor.id.compareTo(second.donor.id);
-    });
-
-    final entries = <LeaderboardEntry>[];
-    int? previousScore;
-    var rank = 0;
-    for (final (index, entry) in standings.indexed) {
-      if (entry.score != previousScore) rank = index + 1;
-      previousScore = entry.score;
-      entries.add(
-        LeaderboardEntry(
-          rank: rank,
-          displayName: entry.donor.displayName,
-          score: entry.score,
-          isCurrentUser: entry.donor.id == _currentDonor.id,
-        ),
-      );
-    }
-
-    final personalScore = _currentDonor.scoreFor(category);
+    final data = Map<String, dynamic>.from(response['data'] as Map);
+    LeaderboardEntry entry(Map row) => LeaderboardEntry(
+      rank: (row['rank'] as num).toInt(),
+      displayName: row['displayName'] as String? ?? 'Donor',
+      score: (row['score'] as num).toInt(),
+      isCurrentUser: row['isCurrentUser'] == true,
+    );
+    final current = data['currentUser'] as Map?;
     return CategoryRankings(
-      entries: List.unmodifiable(entries),
-      personalName: _currentDonor.displayName,
-      personalScore: personalScore,
-      personalRank: personalScore > 0
-          ? standings.where((entry) => entry.score > personalScore).length + 1
-          : null,
+      entries: List.unmodifiable([
+        for (final row in (data['rows'] as List? ?? const []))
+          entry(row as Map),
+      ]),
+      personalName: personalName,
+      personalRank: (current?['rank'] as num?)?.toInt(),
+      personalScore: (current?['score'] as num?)?.toInt(),
     );
   }
 }

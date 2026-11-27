@@ -296,6 +296,24 @@ class RegistrationService {
 
   static const String _publicBaseUrl = ApiClient.host;
 
+  /// Referral code typed on the sign-up form, sent once with the new profile.
+  static String? pendingReferralCode;
+
+  static final _referralFormat = RegExp(r'^VL-[0-9A-F]{6}$');
+
+  static bool isReferralCodeFormat(String code) =>
+      _referralFormat.hasMatch(code.trim().toUpperCase());
+
+  /// True when the referral code belongs to an existing donor.
+  static Future<bool> checkReferralCode(String code) async {
+    final uri = Uri.parse(
+      '$_publicBaseUrl/api/v1/auth/referral-code?code=${Uri.encodeQueryComponent(code.trim().toUpperCase())}',
+    );
+    final response = await http.get(uri).timeout(ApiClient.requestTimeout);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (data['data']?['valid'] as bool?) ?? false;
+  }
+
   /// Sinusuri kung may umiiral nang account na may parehong email. Tinatawag
   /// ito sa unang hakbang pa lang ng registration para maagang ma-block ang
   /// paggamit ng email na ginamit na (one email per account).

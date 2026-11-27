@@ -14,14 +14,14 @@ class PointsHistoryPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const entries = RewardsPreviewData.points;
+    final entries = RewardsPreviewData.points;
     final totalXp = entries.fold(0, (total, entry) => total + entry.xp);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         RewardsSectionHeader(
           title: 'Points history',
-          subtitle: 'Sample activity',
+          subtitle: 'Your earned XP',
           actionKey: const Key('history-see-all'),
           onSeeAll: onSeeAll,
         ),
@@ -106,7 +106,9 @@ class _MonthlySummary extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (index, entry) in entries.indexed) ...[
+                  for (final (index, entry) in entries
+                      .where((entry) => entry.xp > 0)
+                      .indexed) ...[
                     if (index > 0) const SizedBox(width: 3),
                     Expanded(
                       flex: entry.xp,
@@ -146,7 +148,7 @@ class _MonthlySummary extends StatelessWidget {
                         text: '${entry.title} ',
                         children: [
                           TextSpan(
-                            text: '${(entry.xp * 100 / totalXp).round()}%',
+                            text: '${totalXp == 0 ? 0 : (entry.xp * 100 / totalXp).round()}%',
                             style: const TextStyle(
                               color: _xpInk,
                               fontWeight: FontWeight.w700,

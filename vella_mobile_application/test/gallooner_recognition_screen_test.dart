@@ -8,7 +8,6 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:vella_mobileapp/core/models/gallooner_recognition.dart';
 import 'package:vella_mobileapp/screens/donation_screen.dart';
 import 'package:vella_mobileapp/screens/gallooner_recognition_screen.dart';
-import 'package:vella_mobileapp/services/rewards_service.dart';
 import 'package:vella_mobileapp/services/user_session.dart';
 import 'package:vella_mobileapp/widgets/gallooner/gallooner_awards.dart';
 import 'package:vella_mobileapp/widgets/gallooner/gallooner_certificate.dart';
@@ -21,6 +20,8 @@ import 'package:vella_mobileapp/widgets/gallooner/gallooner_timeline.dart';
 import 'package:vella_mobileapp/widgets/gallooner/gallooner_tokens.dart';
 import 'package:vella_mobileapp/widgets/profile/donor_status.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_tokens.dart';
+
+import 'support/rewards_fixtures.dart';
 
 class _TestDownloads extends PathProviderPlatform {
   _TestDownloads(this.directory);
@@ -121,7 +122,7 @@ void main() {
   ) async {
     await showRecognition(
       tester,
-      RewardsService().getMockGalloonerRecognition(),
+      mockGallooner,
       size: const Size(390, 460),
     );
     expect(filledSegments(), findsNothing);
@@ -165,10 +166,9 @@ void main() {
     'shows only verified progress, the pending notice and a locked certificate',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      final rewards = RewardsService();
-      final recognition = rewards.getMockGalloonerRecognition();
+      final recognition = mockGallooner;
       expect(
-        rewards.getMockOverview().verifiedCompletedDonations,
+        mockOverview().verifiedCompletedDonations,
         recognition.verifiedCount,
       );
       await showRecognition(tester, recognition);
@@ -451,7 +451,7 @@ void main() {
     (tester) async {
       await showRecognition(
         tester,
-        RewardsService().getMockGalloonerRecognition(),
+        mockGallooner,
         showDemo: true,
       );
       await tester.pumpAndSettle();
@@ -517,7 +517,7 @@ void main() {
       addTearDown(session.clear);
       await showRecognition(
         tester,
-        RewardsService().getMockGalloonerRecognition(),
+        mockGallooner,
       );
       expect(find.text('Find a blood drive'), findsNothing);
       expect(find.text('Demo eligibility options'), findsNothing);
@@ -540,7 +540,7 @@ void main() {
     (tester) async {
       await showRecognition(
         tester,
-        RewardsService().getMockGalloonerRecognition(),
+        mockGallooner,
         showDemo: true,
       );
       await tester.pumpAndSettle();
@@ -642,7 +642,7 @@ void main() {
   ) async {
     await showRecognition(
       tester,
-      RewardsService().getMockGalloonerRecognition(),
+      mockGallooner,
     );
     await tester.pumpAndSettle();
     final screen = find.byType(GalloonerRecognitionScreen);
@@ -680,7 +680,7 @@ void main() {
   testWidgets('demo unlock respects reduced motion', (tester) async {
     await showRecognition(
       tester,
-      RewardsService().getMockGalloonerRecognition(),
+      mockGallooner,
       reduceMotion: true,
       showDemo: true,
     );
@@ -714,7 +714,7 @@ void main() {
     });
     await showRecognition(
       tester,
-      RewardsService().getMockGalloonerRecognition(),
+      mockGallooner,
       showDemo: true,
     );
     await tester.pumpAndSettle();
@@ -808,7 +808,7 @@ void main() {
   ) async {
     await showRecognition(
       tester,
-      RewardsService().getMockGalloonerRecognition(),
+      mockGallooner,
       size: const Size(320, 640),
       textScale: 2,
     );
@@ -825,7 +825,7 @@ void main() {
     (tester) async {
       await showRecognition(
         tester,
-        RewardsService().getMockGalloonerRecognition(),
+        mockGallooner,
         size: const Size(320, 640),
         textScale: 1.3,
         brightness: Brightness.dark,
