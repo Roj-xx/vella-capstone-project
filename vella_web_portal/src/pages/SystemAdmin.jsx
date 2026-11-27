@@ -16,6 +16,7 @@ import {
   FiSend,
   FiExternalLink,
   FiMessageSquare,
+  FiActivity,
 } from "react-icons/fi";
 
 import api from "../services/api";
@@ -298,6 +299,13 @@ export default function SystemAdmin() {
             >
               <FiMessageSquare className="text-base" />
               User Feedback
+            </button>
+            <button
+              onClick={() => navigate("/system-admin/activity")}
+              className="px-5 py-2.5 text-slate-600 border border-slate-200 text-sm font-bold flex items-center gap-2 rounded-full hover:text-[#C8102E] hover:border-red-200 hover:bg-red-50 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <FiActivity className="text-base" />
+              Activity Log
             </button>
             <button
               onClick={loadAccounts}
