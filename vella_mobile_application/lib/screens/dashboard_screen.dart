@@ -824,14 +824,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
         _quickAction(
           icon: Icons.school_outlined,
           label: 'Learn',
-          badgeLabel: 'Soon',
           onTap: () => widget.onNavigateToTab?.call(3),
         ),
         _quickAction(
           icon: Icons.emoji_events_outlined,
           label: 'Rewards',
-          badgeLabel: 'Soon',
-          onTap: () => _showComingSoon('Rewards'),
+          onTap: () => _openRewards(homeRewardsOverview()),
         ),
         _quickAction(
           icon: _showMoreActions
