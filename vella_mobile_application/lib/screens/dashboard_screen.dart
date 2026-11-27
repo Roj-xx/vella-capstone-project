@@ -15,6 +15,7 @@ import 'package:vella_mobileapp/screens/profile_screen.dart';
 import 'package:vella_mobileapp/screens/request_screen.dart';
 import 'package:vella_mobileapp/screens/learn_screen.dart';
 import 'package:vella_mobileapp/screens/rewards_screen.dart';
+import 'package:vella_mobileapp/screens/levels_screen.dart';
 import 'package:vella_mobileapp/widgets/notification/notification_screen.dart';
 import 'package:vella_mobileapp/services/notification_center.dart';
 import 'package:vella_mobileapp/services/user_session.dart';
@@ -26,6 +27,7 @@ import 'package:vella_mobileapp/screens/edit_profile_screen.dart';
 import 'package:vella_mobileapp/services/api_client.dart';
 import 'package:vella_mobileapp/services/auth_service.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_snapshot_card.dart';
+import 'package:vella_mobileapp/widgets/rewards/rewards_level_timeline.dart';
 import 'package:vella_mobileapp/widgets/home/home_learn_overview.dart';
 
 // Liquid glass navbar import
@@ -264,6 +266,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
           galloonerRecognition: homeRewardsMockJourney(overview),
         ),
       ),
+    );
+  }
+
+  void _openLevels(RewardsSnapshotData overview) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => LevelsScreen(totalXp: overview.xp)),
     );
   }
 
@@ -524,11 +532,21 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                     overview: rewards,
                     onOpen: () => _openRewards(rewards),
                     animateHomeEffects: true,
+                    showGallooner: false,
                   ),
                 ),
                 const SizedBox(height: 16),
                 _staggerFade(
                   6,
+                  RewardsLevelTimeline(
+                    overview: rewards.toOverview(),
+                    showSectionHeader: false,
+                    onTap: () => _openLevels(rewards),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _staggerFade(
+                  7,
                   HomeLearnOverview(
                     onOpenLearn: () => widget.onNavigateToTab?.call(3),
                   ),
