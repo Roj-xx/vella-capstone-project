@@ -23,11 +23,13 @@ class RewardsSnapshotCard extends StatefulWidget {
     required this.overview,
     required this.onOpen,
     this.animateHomeEffects = false,
+    this.showGallooner = true,
   });
 
   final RewardsSnapshotData overview;
   final VoidCallback onOpen;
   final bool animateHomeEffects;
+  final bool showGallooner;
 
   @override
   State<RewardsSnapshotCard> createState() => _RewardsSnapshotCardState();
@@ -84,27 +86,29 @@ class _RewardsSnapshotCardState extends State<RewardsSnapshotCard> {
                   animate: animate,
                   active: active,
                 ),
-                const Divider(
-                  height: 1,
-                  indent: _inset,
-                  endIndent: _inset,
-                  color: RewardsTokens.hairline,
-                ),
-                Semantics(
-                  label: 'Open Rewards',
-                  child: InkWell(
-                    onTap: widget.onOpen,
-                    onHighlightChanged: _highlight,
-                    child: _MilestoneSnapshot(
-                      overview: overview,
-                      animate: animate,
-                      active: active,
-                      entrance: entrance.drive(
-                        CurveTween(curve: const Interval(.16, 1)),
+                if (widget.showGallooner) ...[
+                  const Divider(
+                    height: 1,
+                    indent: _inset,
+                    endIndent: _inset,
+                    color: RewardsTokens.hairline,
+                  ),
+                  Semantics(
+                    label: 'Open Rewards',
+                    child: InkWell(
+                      onTap: widget.onOpen,
+                      onHighlightChanged: _highlight,
+                      child: _MilestoneSnapshot(
+                        overview: overview,
+                        animate: animate,
+                        active: active,
+                        entrance: entrance.drive(
+                          CurveTween(curve: const Interval(.16, 1)),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
