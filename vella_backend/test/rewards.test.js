@@ -1,0 +1,101 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const {
+    levelInfo,
+    buildRewards,
+    scoreFor,
+    rankRows,
+    quizPassed,
+    displayNameOf,
+    toDay,
+} = require("../src/helpers/rewardRules");
+
+const donations = (n, verified = true) =>
+    Array.from({ length: n }, (_, i) => ({
+        id: `d${i}`,
+        date: `2026-0${(i % 9) + 1}-10`,
+        verified,
+    }));
+
+test("levels follow 0 / 100 / 250 / 500 / 1000 XP", () => {
+    assert.equal(levelInfo(0).level, 1);
+    assert.equal(levelInfo(99).level, 1);
+    assert.equal(levelInfo(100).level, 2);
+    assert.equal(levelInfo(249).xpToNextLevel, 1);
+    assert.equal(levelInfo(500).level, 4);
+    assert.deepEqual(levelInfo(1020), {
+        level: 5, levelStartXp: 1000, nextLevelXp: null, xpToNextLevel: 0,
+    });
+});
+
+test("only verified activity earns XP; pending is listed separately", () => {
+    const rewards = buildRewards({
+        donations: [...donations(2), { id: "p1", date: "2026-11-01", verified: false }],
+        referrals: [{ id: "r1", date: "2026-05-01", verified: true }, { id: "r2", date: null, verified: false }],
+        quizzes: [{ id: "lesson-components", date: "2026-06-01" }],
+    });
+    assert.equal(rewards.totalXp, 2 * 100 + 25 + 10);
+    assert.equal(rewards.verifiedDonations, 2);
+    assert.equal(rewards.successfulReferrals, 1);
+    assert.equal(rewards.history.filter((h) => h.status === "pending").length, 2);
+});
+
+test("Gallooner: in progress, awaiting at 8, verified only after staff", () => {
+    assert.equal(buildRewards({ donations: donations(7) }).galloonerStatus, "in_progress");
+    assert.equal(buildRewards({ donations: donations(8) }).galloonerStatus, "awaiting");
+    assert.equal(
+        buildRewards({ donations: donations(8), gallooner: { verifiedAt: "2026-11-27" } }).galloonerStatus,
+        "verified"
+    );
+    // Quiz/referral XP never counts toward the 8 donations.
+    const xpOnly = buildRewards({
+        quizzes: Array.from({ length: 80 }, (_, i) => ({ id: `q${i}`, date: "2026-01-01" })),
+    });
+    assert.equal(xpOnly.galloonerStatus, "in_progress");
+});
+
+test("badge tiers unlock on the Nth verified item and keep lower tiers", () => {
+    const rewards = buildRewards({ donations: donations(5) });
+    const donationBadges = rewards.badges.filter((b) => b.category === "donations");
+    assert.deepEqual(donationBadges.map((b) => Boolean(b.unlockedAt)), [true, true, false]);
+    assert.equal(donationBadges[0].unlockedAt, "2026-03-10");
+    assert.equal(donationBadges[2].progress, 5);
+});
+
+test("monthly score counts only that month; all-time counts everything", () => {
+    const rewards = buildRewards({
+        donations: [{ id: "a", date: "2026-11-02", verified: true }, { id: "b", date: "2026-10-02", verified: true }],
+        quizzes: [{ id: "q", date: "2026-11-05" }],
+    });
+    assert.equal(scoreFor(rewards, "overallXp", "monthly", "2026-11"), 110);
+    assert.equal(scoreFor(rewards, "overallXp", "allTime", "2026-11"), 210);
+    assert.equal(scoreFor(rewards, "bloodDonations", "allTime"), 2);
+    assert.equal(scoreFor(rewards, "learning", "allTime"), 1);
+});
+
+test("ties share a rank", () => {
+    const ranked = rankRows([
+        { displayName: "B", score: 5 },
+        { displayName: "A", score: 9 },
+        { displayName: "C", score: 5 },
+        { displayName: "D", score: 1 },
+    ]);
+    assert.deepEqual(ranked.map((r) => [r.displayName, r.rank]), [["A", 1], ["B", 2], ["C", 2], ["D", 4]]);
+});
+
+test("quiz pass needs 80% and valid integers", () => {
+    assert.equal(quizPassed(8, 10), true);
+    assert.equal(quizPassed(7, 10), false);
+    assert.equal(quizPassed(3, 3), true);
+    assert.equal(quizPassed(11, 10), false);
+    assert.equal(quizPassed("8", 10), false);
+    assert.equal(quizPassed(0, 0), false);
+});
+
+test("display names hide surnames; dates normalize", () => {
+    assert.equal(displayNameOf({ firstName: "MARIA JOY", lastName: "SANTOS" }), "Maria Joy S.");
+    assert.equal(displayNameOf({}), "Donor");
+    assert.equal(toDay("3/5/2026"), "2026-03-05");
+    assert.equal(toDay(new Date("2026-11-26T20:00:00Z")), "2026-11-27");
+});
