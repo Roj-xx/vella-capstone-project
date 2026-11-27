@@ -239,11 +239,9 @@ export default function GalloonerReminderModal({ recipients, event, initialRecip
         </section>
 
         <section className="rwr-section" aria-labelledby="rwr-channel-heading">
-          <h3 id="rwr-channel-heading">Delivery channels <small>Selections are for this local preview only.</small></h3>
+          <h3 id="rwr-channel-heading">Delivery channel</h3>
           <div className="rwr-channels">{[
             { id: "in_app", label: "In-app notification" },
-            { id: "email", label: "Email" },
-            { id: "sms", label: "SMS" },
           ].map((channel) => <label key={channel.id}><input type="checkbox" checked={channels.includes(channel.id)} onChange={() => toggleChannel(channel.id)} disabled={isSending} />{channel.label}</label>)}</div>
         </section>
 

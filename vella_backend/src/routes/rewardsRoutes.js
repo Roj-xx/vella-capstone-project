@@ -14,6 +14,11 @@ const {
     getVerifiedDonationsController,
     verifyGalloonersController,
     recordQuizAttemptController,
+    getRecognitionController,
+    createEventController,
+    updateEventController,
+    sendInvitationsController,
+    sendRemindersController,
 } = require("../controllers/rewardsController");
 
 // Donor (mobile)
@@ -29,5 +34,11 @@ router.get("/rewards/donors", firebaseAuth, adminAuth, listDonorRewardsControlle
 router.get("/rewards/donors/:uid", firebaseAuth, adminAuth, getDonorRewardsController);
 router.get("/rewards/donors/:uid/donations", firebaseAuth, adminAuth, getVerifiedDonationsController);
 router.post("/rewards/gallooners/verify", firebaseAuth, adminAuth, verifyGalloonersController);
+
+router.get("/rewards/recognition", firebaseAuth, adminAuth, getRecognitionController);
+router.post("/rewards/recognition/events", firebaseAuth, adminAuth, createEventController);
+router.put("/rewards/recognition/events/:eventId", firebaseAuth, adminAuth, updateEventController);
+router.post("/rewards/recognition/events/:eventId/invitations", firebaseAuth, adminAuth, sendInvitationsController);
+router.post("/rewards/recognition/events/:eventId/reminders", firebaseAuth, adminAuth, sendRemindersController);
 
 module.exports = router;

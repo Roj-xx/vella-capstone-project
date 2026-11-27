@@ -153,9 +153,9 @@ export default function GalloonerInvitationModal({ recipients, event, onClose, o
     setIsSending(true);
     setError("");
     try {
-      await onSend(activeSelectedIds, message, selectedChannels);
-    } catch {
-      setError("We couldn't send the invitations. Please try again.");
+      await onSend(activeSelectedIds, isMessageEdited ? message : defaultMessage({ name: "{first_name}" }, event), selectedChannels);
+    } catch (sendError) {
+      setError(sendError?.message || "We couldn't send the invitations. Please try again.");
     } finally {
       setIsSending(false);
     }
@@ -199,9 +199,9 @@ export default function GalloonerInvitationModal({ recipients, event, onClose, o
         </section>
 
         <section className="rwi-section rwi-channel-section" aria-labelledby="rwi-channel-heading">
-          <h3 id="rwi-channel-heading">Delivery channel <small>UI only · TODO: connect delivery channels</small></h3>
+          <h3 id="rwi-channel-heading">Delivery channel</h3>
           <div className="rwi-channels">
-            {[{ id: "in_app", label: "In-app notification" }, { id: "email", label: "Email" }, { id: "sms", label: "SMS" }].map((channel) => <label key={channel.id}><input type="checkbox" checked={channels.includes(channel.id)} onChange={() => toggleChannel(channel.id)} disabled={isSending} />{channel.label}</label>)}
+            {[{ id: "in_app", label: "In-app notification" }].map((channel) => <label key={channel.id}><input type="checkbox" checked={channels.includes(channel.id)} onChange={() => toggleChannel(channel.id)} disabled={isSending} />{channel.label}</label>)}
           </div>
         </section>
         {deadlinePassed && <p className="rwi-deadline-note">RSVP deadline has passed</p>}

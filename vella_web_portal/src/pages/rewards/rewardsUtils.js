@@ -1,6 +1,6 @@
 export function getDonorStatusText(donor) {
-  if (donor.gallooneerStatus === "verified") return "Verified";
-  if (donor.gallooneerStatus === "awaiting") return "Awaiting verification";
+  if (donor.galloonerStatus === "verified") return "Verified";
+  if (donor.galloonerStatus === "awaiting") return "Awaiting verification";
   return `In progress · ${donor.verifiedDonations} of 8`;
 }
 
@@ -9,9 +9,9 @@ export function filterDonorRewards(donors, { search = "", status = "All", level 
   return donors.filter((donor) => {
     const matchesSearch = donor.fullName.toLowerCase().includes(query);
     const matchesStatus = status === "All"
-      || (status === "Awaiting verification" ? donor.gallooneerStatus === "awaiting"
-        : status === "Verified" ? donor.gallooneerStatus === "verified"
-          : donor.gallooneerStatus === "in_progress");
+      || (status === "Awaiting verification" ? donor.galloonerStatus === "awaiting"
+        : status === "Verified" ? donor.galloonerStatus === "verified"
+          : donor.galloonerStatus === "in_progress");
     const matchesLevel = level === "All" || donor.level === Number(level);
     return matchesSearch && matchesStatus && matchesLevel;
   });
@@ -29,18 +29,33 @@ export function sortDonorRewards(donors, sort) {
   return rows.sort((a, b) => b.totalXp - a.totalXp || byName(a, b));
 }
 
+// Blood donations are ranked all-time only (rankings must not suggest
+// donating more often than medically allowed).
+export const periodFor = (category, period) => category === "Blood Donations" ? "allTime" : period;
+
 export function getLeaderboardMetric(donor, category, period) {
-  if (category === "Overall XP") return period === "monthly" ? donor.monthlyXp : donor.totalXp;
-  if (category === "Blood Donations") return period === "monthly" ? (donor.monthlyVerifiedDonations ?? donor.verifiedDonations) : donor.verifiedDonations;
-  if (category === "Referrals") return period === "monthly" ? (donor.monthlyReferrals ?? donor.referrals) : donor.referrals;
-  return period === "monthly" ? (donor.monthlyLessonsCompleted ?? donor.lessonsCompleted) : donor.lessonsCompleted;
+  const monthly = periodFor(category, period) === "monthly";
+  if (category === "Overall XP") return monthly ? donor.monthlyXp : donor.totalXp;
+  if (category === "Blood Donations") return donor.verifiedDonations;
+  if (category === "Referrals") return monthly ? donor.monthlyReferrals : donor.referrals;
+  return monthly ? donor.monthlyQuizzesPassed : donor.quizzesPassed;
+}
+
+export function formatLeaderboardMetric(value, category) {
+  const unit = {
+    "Overall XP": ["XP", "XP"],
+    "Blood Donations": ["donation", "donations"],
+    Referrals: ["referral", "referrals"],
+    Learning: ["quiz", "quizzes"],
+  }[category] || ["", ""];
+  return `${value.toLocaleString()} ${value === 1 ? unit[0] : unit[1]}`;
 }
 
 export function getRankedLeaderboardRows(donors, category, period) {
   const rows = donors
     .filter((donor) => donor.leaderboardOptIn)
     .map((donor) => ({ ...donor, metricValue: getLeaderboardMetric(donor, category, period) }))
-    .filter((donor) => Number.isFinite(donor.metricValue))
+    .filter((donor) => Number.isFinite(donor.metricValue) && donor.metricValue > 0)
     .sort((a, b) => b.metricValue - a.metricValue || a.username.localeCompare(b.username));
 
   let previousMetric;

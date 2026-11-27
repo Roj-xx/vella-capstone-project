@@ -9,6 +9,8 @@ const {
     recordQuizAttempt,
 } = require("../services/rewardsService");
 
+const recognition = require("../services/recognitionService");
+
 const {
     successResponse,
     errorResponse,
@@ -58,5 +60,20 @@ module.exports = {
             req.body?.correct,
             req.body?.total
         )
+    ),
+    getRecognitionController: handle("Recognition event retrieved successfully.", () =>
+        recognition.getRecognition()
+    ),
+    createEventController: handle("Recognition event created.", (req) =>
+        recognition.createEvent(req.user.uid, req.body)
+    ),
+    updateEventController: handle("Recognition event updated.", (req) =>
+        recognition.updateEvent(req.user.uid, req.params.eventId, req.body?.changes, req.body?.notice)
+    ),
+    sendInvitationsController: handle("Invitations sent.", (req) =>
+        recognition.sendInvitations(req.user.uid, req.params.eventId, req.body?.uids, req.body?.message)
+    ),
+    sendRemindersController: handle("Reminders sent.", (req) =>
+        recognition.sendReminders(req.user.uid, req.params.eventId, req.body?.uids, req.body?.message)
     ),
 };

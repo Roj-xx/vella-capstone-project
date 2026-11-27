@@ -99,3 +99,11 @@ test("display names hide surnames; dates normalize", () => {
     assert.equal(toDay("3/5/2026"), "2026-03-05");
     assert.equal(toDay(new Date("2026-11-26T20:00:00Z")), "2026-11-27");
 });
+
+test("message templates fill per recipient in all modal spellings", () => {
+    const { fillTemplate } = require("../src/helpers/rewardRules");
+    const values = { firstName: "Ana", eventTitle: "Recognition", venue: "MPH", rsvpDeadline: "2027-01-10" };
+    assert.equal(fillTemplate("Hi {first_name}, {event_title} at {venue}", values), "Hi Ana, Recognition at MPH");
+    assert.equal(fillTemplate("Hi {firstName} by {rsvpDeadline}", values), "Hi Ana by 2027-01-10");
+    assert.equal(fillTemplate("Keep {unknown}", values), "Keep {unknown}");
+});

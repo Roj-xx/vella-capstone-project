@@ -155,12 +155,23 @@ const quizPassed = (correct, total) =>
     correct <= total &&
     correct / total >= QUIZ_PASS_RATIO;
 
-// "MARIA SANTOS" -> "Maria S." (leaderboards never show full names).
-const displayNameOf = (profile = {}) => {
-    const first = String(profile.firstName || "")
+const titleCase = (value) =>
+    String(value || "")
         .trim()
         .toLowerCase()
         .replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
+
+// Fills staff message templates per recipient. Supports the placeholder
+// spellings used by the web invitation, reminder and event-update modals.
+const fillTemplate = (template, values) =>
+    String(template).replace(/\{(\w+)\}/g, (match, key) => {
+        const canonical = key.replace(/_(\w)/g, (_, c) => c.toUpperCase());
+        return values[canonical] ?? match;
+    });
+
+// "MARIA SANTOS" -> "Maria S." (leaderboards never show full names).
+const displayNameOf = (profile = {}) => {
+    const first = titleCase(profile.firstName);
     const lastInitial = String(profile.lastName || "").trim().charAt(0);
     return [first, lastInitial && `${lastInitial.toUpperCase()}.`]
         .filter(Boolean)
@@ -178,5 +189,7 @@ module.exports = {
     scoreFor,
     rankRows,
     quizPassed,
+    titleCase,
+    fillTemplate,
     displayNameOf,
 };

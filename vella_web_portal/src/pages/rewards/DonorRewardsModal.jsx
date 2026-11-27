@@ -4,7 +4,7 @@ import { FaTrophy } from "react-icons/fa";
 import { filterDonorRewards, getDonorStatusText, sortDonorRewards } from "./rewardsUtils";
 
 const statusOptions = ["All", "Verified", "Awaiting verification", "In progress"];
-const levelOptions = ["All", "1", "2", "3", "4", "5", "6", "7"];
+const levelOptions = ["All", "1", "2", "3", "4", "5"];
 
 function csvCell(value) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
@@ -28,7 +28,7 @@ function Arrow({ direction }) {
   return <span className={`rwd-sort-arrow${direction !== "ascending" && direction !== "descending" ? " is-inactive" : ""}`} aria-hidden="true">{direction === "ascending" ? "↑" : "↓"}</span>;
 }
 
-export default function DonorRewardsModal({ donors, initialSearch = "", initialStatus = "All", returnFocusRef, onClose }) {
+export default function DonorRewardsModal({ donors, initialSearch = "", initialStatus = "All", returnFocusRef, onClose, onSelect }) {
   const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState(initialStatus);
   const [level, setLevel] = useState("All");
@@ -165,7 +165,7 @@ export default function DonorRewardsModal({ donors, initialSearch = "", initialS
                 <th scope="col">GALLOONER STATUS</th>
               </tr></thead>
               <tbody>{tableRows.map((donor) => <tr key={donor.id}>
-                <td data-label="Donor"><span className="rwd-donor-cell"><Avatar name={donor.fullName} /><strong>{donor.fullName}</strong></span></td>
+                <td data-label="Donor"><button type="button" className="rwd-donor-cell rw-donor-link" onClick={(event) => onSelect(donor, event)}><Avatar name={donor.fullName} /><strong>{donor.fullName}</strong></button></td>
                 <td data-label="Level"><LevelBadge level={donor.level} /></td>
                 <td data-label="Total XP" className="rwd-xp">{donor.totalXp.toLocaleString()} XP</td>
                 <td data-label="Verified donations">{donor.verifiedDonations}</td>

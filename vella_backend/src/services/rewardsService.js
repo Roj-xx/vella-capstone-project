@@ -11,6 +11,7 @@ const {
     rankRows,
     quizPassed,
     displayNameOf,
+    titleCase,
     GALLOONER_DONATIONS,
 } = require("../helpers/rewardRules");
 const { notifyUser } = require("./notificationService");
@@ -36,17 +37,17 @@ const httpError = (status, message) =>
 const currentMonth = () =>
     new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }).slice(0, 7);
 
-// Verified donation = record whose blood was marked "verified" by staff.
-// bloodStatus null means collected but not yet verified (pending XP);
-// "deferred" never earns XP.
+// A donation counts once staff mark the blood as collected (a donation
+// record exists), per the team's rule (2026-11-27). Records later marked
+// "deferred" never count.
+const isCompletedDonation = (record) => record.bloodStatus !== "deferred";
+
 const donationItems = (records) =>
-    records
-        .filter((r) => r.bloodStatus === "verified" || r.bloodStatus == null)
-        .map((r) => ({
-            id: r.id,
-            date: toDay(r.donationDate),
-            verified: r.bloodStatus === "verified",
-        }));
+    records.filter(isCompletedDonation).map((r) => ({
+        id: r.id,
+        date: toDay(r.donationDate),
+        verified: true,
+    }));
 
 const recordsOf = (snapshotDocs) =>
     snapshotDocs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -215,23 +216,30 @@ const getLeaderboard = async (viewerUid, category, period) => {
     };
 };
 
-const staffRow = (donor) => ({
+const staffRow = (donor, month = currentMonth()) => ({
     uid: donor.uid,
-    fullName: buildFullName(donor.profile),
+    fullName: titleCase(buildFullName(donor.profile)),
     displayName: displayNameOf(donor.profile),
     level: donor.rewards.level,
     totalXp: donor.rewards.totalXp,
     verifiedDonations: donor.rewards.verifiedDonations,
     successfulReferrals: donor.rewards.successfulReferrals,
     quizzesPassed: donor.rewards.quizzesPassed,
+    monthlyXp: scoreFor(donor.rewards, "overallXp", "monthly", month),
+    monthlyReferrals: scoreFor(donor.rewards, "referrals", "monthly", month),
+    monthlyQuizzesPassed: scoreFor(donor.rewards, "learning", "monthly", month),
     galloonerStatus: donor.rewards.galloonerStatus,
+    // Date of the 8th verified donation (the gold donation badge).
+    galloonerQualifiedAt:
+        (donor.rewards.badges || []).find((b) => b.category === "donations" && b.tier === "gold")
+            ?.unlockedAt ?? null,
     galloonerVerifiedAt: donor.rewards.galloonerVerifiedAt,
     galloonerVerifiedBy: donor.gallooner?.verifiedByName ?? null,
     leaderboardOptIn: donor.leaderboardOptIn === true,
 });
 
 const listDonorRewards = async () =>
-    (await loadDonorDocs()).filter(hasActivity).map(staffRow);
+    (await loadDonorDocs()).filter(hasActivity).map((donor) => staffRow(donor));
 
 // Staff detail panel: rewards only, never blood type, contact or medical data.
 const getDonorRewards = async (uid) => {
@@ -248,9 +256,8 @@ const getVerifiedDonations = async (uid) => {
     const snapshot = await db
         .collection("donationRecords")
         .where("donorUid", "==", uid)
-        .where("bloodStatus", "==", "verified")
         .get();
-    const records = recordsOf(snapshot.docs).sort((a, b) =>
+    const records = recordsOf(snapshot.docs).filter(isCompletedDonation).sort((a, b) =>
         String(toDay(a.donationDate)).localeCompare(String(toDay(b.donationDate)))
     );
 
@@ -285,15 +292,14 @@ const verifyGallooners = async (staffUid, uids) => {
     const staffDoc = await db.collection("users").doc(staffUid).get();
     const verifiedByName = buildFullName(staffDoc.data()?.profile) || "MBD Team";
 
-    // Counts come from verified donation records, never from XP.
+    // Counts come from completed donation records, never from XP.
     const counts = await Promise.all(
         unique.map(async (uid) => {
             const snap = await db
                 .collection("donationRecords")
                 .where("donorUid", "==", uid)
-                .where("bloodStatus", "==", "verified")
                 .get();
-            return snap.size;
+            return snap.docs.filter((doc) => isCompletedDonation(doc.data())).length;
         })
     );
     const short = unique.filter((_, i) => counts[i] < GALLOONER_DONATIONS);
@@ -375,6 +381,8 @@ const recomputeAllRewards = async () => {
 };
 
 module.exports = {
+    httpError,
+    loadDonorDocs,
     refreshDonorRewards,
     refreshDonorRewardsSafe,
     getMyRewards,
