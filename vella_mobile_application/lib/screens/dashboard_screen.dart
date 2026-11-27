@@ -276,7 +276,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
   }
 
   Widget _staggerFade(int index, Widget child) {
-    final double start = (index * 0.11).clamp(0.0, 0.55);
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final double start = (index * 0.11).clamp(0.0, 0.66);
     final double end = (start + 0.65).clamp(0.0, 1.0);
     final CurvedAnimation animation = CurvedAnimation(
       parent: _entranceController,
@@ -505,13 +506,16 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                   Text('My Rewards', style: sectionTitleStyle),
                 ),
                 const SizedBox(height: 12),
-                RewardsSnapshotCard(
-                  overview: rewards,
-                  onOpen: () => _openRewards(rewards),
+                _staggerFade(
+                  5,
+                  RewardsSnapshotCard(
+                    overview: rewards,
+                    onOpen: () => _openRewards(rewards),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 _staggerFade(
-                  5,
+                  6,
                   HomeLearnOverview(
                     onOpenLearn: () => widget.onNavigateToTab?.call(3),
                   ),
