@@ -25,6 +25,7 @@ abstract final class RewardsTokens {
   static const creamChip = Color(0xFFFFF3D6);
   static const chipText = Color(0xFF8A5A00);
   static const pink = Color(0xFFFFE3E7);
+  static const snapshotMascotGlow = Color(0x45FF6B81);
   static const lavender = Color(0xFFF1E8F5);
   static const purple = Color(0xFF6E5A8A);
   static const lockedFill = Color(0xFFF0EAEB);

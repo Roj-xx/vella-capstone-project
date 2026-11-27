@@ -269,8 +269,18 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
 
   String _monthName(int month) {
     const names = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return names[month - 1];
   }
@@ -327,27 +337,28 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
             NotificationScreen(
-          onNotificationAction: (route, notificationId) {
-            if (route == '/donation-drives') {
-              widget.onNavigateToTab?.call(2);
-            } else if (route == '/blood-requests') {
-              widget.onNavigateToTab?.call(1);
-            } else if (route == '/profile') {
-              widget.onNavigateToTab?.call(4);
-            } else if (route == '/appointments') {
-              widget.onNavigateToTab?.call(2);
-            } else if (route == '/rewards') {
-              _showComingSoon('Rewards');
-            }
-          },
-        ),
+              onNotificationAction: (route, notificationId) {
+                if (route == '/donation-drives') {
+                  widget.onNavigateToTab?.call(2);
+                } else if (route == '/blood-requests') {
+                  widget.onNavigateToTab?.call(1);
+                } else if (route == '/profile') {
+                  widget.onNavigateToTab?.call(4);
+                } else if (route == '/appointments') {
+                  widget.onNavigateToTab?.call(2);
+                } else if (route == '/rewards') {
+                  _showComingSoon('Rewards');
+                }
+              },
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(1.0, 0.0);
           const end = Offset.zero;
           const curve = Curves.easeOutCubic;
-          final tween = Tween(begin: begin, end: end).chain(
-            CurveTween(curve: curve),
-          );
+          final tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
           return SlideTransition(
             position: animation.drive(tween),
             child: child,
@@ -485,7 +496,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-                20, 20 + bannerOverlap, 20, bottomClearance),
+              20,
+              20 + bannerOverlap,
+              20,
+              bottomClearance,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -501,16 +516,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                       : _buildContributionsRow(),
                 ),
                 const SizedBox(height: 16),
-                _staggerFade(
-                  4,
-                  Text('My Rewards', style: sectionTitleStyle),
-                ),
+                _staggerFade(4, Text('My Rewards', style: sectionTitleStyle)),
                 const SizedBox(height: 12),
                 _staggerFade(
                   5,
                   RewardsSnapshotCard(
                     overview: rewards,
                     onOpen: () => _openRewards(rewards),
+                    animateHomeEffects: true,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -567,7 +580,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                      color: Colors.white, width: 2),
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
                                 ),
                                 child: ClipOval(
                                   child: Image.network(
@@ -579,8 +594,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                                       width: _s(46),
                                       height: _s(46),
                                       color: Colors.white24,
-                                      child: Icon(Icons.person,
-                                          color: Colors.white, size: _s(24)),
+                                      child: Icon(
+                                        Icons.person,
+                                        color: Colors.white,
+                                        size: _s(24),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -596,10 +614,15 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                                       color: const Color(0xFF12B76A),
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                          color: Colors.white, width: 1.5),
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
                                     ),
-                                    child: Icon(Icons.check,
-                                        size: _s(10), color: Colors.white),
+                                    child: Icon(
+                                      Icons.check,
+                                      size: _s(10),
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -793,7 +816,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                   shape: BoxShape.circle,
                 ),
                 constraints: BoxConstraints(
-                    minWidth: _s(18), minHeight: _s(18)),
+                  minWidth: _s(18),
+                  minHeight: _s(18),
+                ),
                 child: Text(
                   '$badgeCount',
                   textAlign: TextAlign.center,
@@ -921,7 +946,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                   right: -6,
                   child: Container(
                     padding: EdgeInsets.symmetric(
-                        horizontal: _s(6), vertical: _s(2)),
+                      horizontal: _s(6),
+                      vertical: _s(2),
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(100),
@@ -977,9 +1004,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
         plainSubtitle = 'Complete your donor information to continue';
         buttonLabel = 'Complete Profile';
         onButtonTap = () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => EditProfileScreen()),
-            );
+          context,
+          MaterialPageRoute(builder: (_) => EditProfileScreen()),
+        );
         break;
 
       case DonorStatus.pendingVerification:
@@ -992,11 +1019,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
         plainSubtitle = 'Your donor application is being reviewed.';
         buttonLabel = 'View Application';
         onButtonTap = () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ViewApplicationScreen(user: _user),
-              ),
-            );
+          context,
+          MaterialPageRoute(builder: (_) => ViewApplicationScreen(user: _user)),
+        );
         break;
 
       case DonorStatus.rejected:
@@ -1009,11 +1034,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
         plainSubtitle = 'Some information needs to be corrected';
         buttonLabel = 'Review & Edit';
         onButtonTap = () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EditProfileScreen(isCorrection: true),
-              ),
-            );
+          context,
+          MaterialPageRoute(
+            builder: (_) => EditProfileScreen(isCorrection: true),
+          ),
+        );
         break;
 
       case DonorStatus.verifiedIneligible:
@@ -1134,7 +1159,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
             onTap: onButtonTap,
             child: Container(
               padding: EdgeInsets.symmetric(
-                  horizontal: _s(14), vertical: _s(7)),
+                horizontal: _s(14),
+                vertical: _s(7),
+              ),
               decoration: BoxDecoration(
                 gradient: AppColors.accentLinearGradient,
                 borderRadius: BorderRadius.circular(100),
@@ -1250,8 +1277,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                         ),
                       ),
                       SizedBox(width: _s(4)),
-                      Icon(Icons.arrow_forward_rounded,
-                          size: _s(13), color: Colors.white),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: _s(13),
+                        color: Colors.white,
+                      ),
                     ],
                   ),
                 ],
@@ -1343,8 +1373,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                 color: Color(0xFFFFEBEC),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.arrow_forward_rounded,
-                  size: _s(14), color: AppColors.accent_color),
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                size: _s(14),
+                color: AppColors.accent_color,
+              ),
             ),
           ),
         ],
@@ -1364,42 +1397,61 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
             Row(
               children: [
                 _ShimmerBox(
-                    width: 46, height: 46, radius: 23, shimmer: _shimmerController),
+                  width: 46,
+                  height: 46,
+                  radius: 23,
+                  shimmer: _shimmerController,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _ShimmerBox(
-                          width: 100,
-                          height: 10,
-                          radius: 4,
-                          shimmer: _shimmerController),
+                        width: 100,
+                        height: 10,
+                        radius: 4,
+                        shimmer: _shimmerController,
+                      ),
                       const SizedBox(height: 6),
                       _ShimmerBox(
-                          width: 130,
-                          height: 14,
-                          radius: 4,
-                          shimmer: _shimmerController),
+                        width: 130,
+                        height: 14,
+                        radius: 4,
+                        shimmer: _shimmerController,
+                      ),
                     ],
                   ),
                 ),
                 _ShimmerBox(
-                    width: 40, height: 40, radius: 20, shimmer: _shimmerController),
+                  width: 40,
+                  height: 40,
+                  radius: 20,
+                  shimmer: _shimmerController,
+                ),
                 const SizedBox(width: 10),
                 _ShimmerBox(
-                    width: 40, height: 40, radius: 20, shimmer: _shimmerController),
+                  width: 40,
+                  height: 40,
+                  radius: 20,
+                  shimmer: _shimmerController,
+                ),
               ],
             ),
             const SizedBox(height: 22),
             _ShimmerBox(
-                width: 220, height: 26, radius: 6, shimmer: _shimmerController),
+              width: 220,
+              height: 26,
+              radius: 6,
+              shimmer: _shimmerController,
+            ),
             const SizedBox(height: 8),
             _ShimmerBox(
-                width: double.infinity,
-                height: 14,
-                radius: 4,
-                shimmer: _shimmerController),
+              width: double.infinity,
+              height: 14,
+              radius: 4,
+              shimmer: _shimmerController,
+            ),
             const SizedBox(height: 22),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1408,26 +1460,36 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                 (_) => Column(
                   children: [
                     _ShimmerBox(
-                        width: 54,
-                        height: 54,
-                        radius: 27,
-                        shimmer: _shimmerController),
+                      width: 54,
+                      height: 54,
+                      radius: 27,
+                      shimmer: _shimmerController,
+                    ),
                     const SizedBox(height: 8),
                     _ShimmerBox(
-                        width: 34, height: 8, radius: 4, shimmer: _shimmerController),
+                      width: 34,
+                      height: 8,
+                      radius: 4,
+                      shimmer: _shimmerController,
+                    ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 26),
             _ShimmerBox(
-                width: double.infinity,
-                height: 60,
-                radius: 100,
-                shimmer: _shimmerController),
+              width: double.infinity,
+              height: 60,
+              radius: 100,
+              shimmer: _shimmerController,
+            ),
             const SizedBox(height: 24),
             _ShimmerBox(
-                width: 140, height: 14, radius: 4, shimmer: _shimmerController),
+              width: 140,
+              height: 14,
+              radius: 4,
+              shimmer: _shimmerController,
+            ),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1435,10 +1497,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                 Expanded(
                   flex: 5,
                   child: _ShimmerBox(
-                      width: double.infinity,
-                      height: 176,
-                      radius: 20,
-                      shimmer: _shimmerController),
+                    width: double.infinity,
+                    height: 176,
+                    radius: 20,
+                    shimmer: _shimmerController,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1446,16 +1509,18 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                   child: Column(
                     children: [
                       _ShimmerBox(
-                          width: double.infinity,
-                          height: 82,
-                          radius: 18,
-                          shimmer: _shimmerController),
+                        width: double.infinity,
+                        height: 82,
+                        radius: 18,
+                        shimmer: _shimmerController,
+                      ),
                       const SizedBox(height: 12),
                       _ShimmerBox(
-                          width: double.infinity,
-                          height: 82,
-                          radius: 18,
-                          shimmer: _shimmerController),
+                        width: double.infinity,
+                        height: 82,
+                        radius: 18,
+                        shimmer: _shimmerController,
+                      ),
                     ],
                   ),
                 ),
@@ -1463,16 +1528,18 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
             ),
             const SizedBox(height: 16),
             _ShimmerBox(
-                width: double.infinity,
-                height: 92,
-                radius: 18,
-                shimmer: _shimmerController),
+              width: double.infinity,
+              height: 92,
+              radius: 18,
+              shimmer: _shimmerController,
+            ),
             const SizedBox(height: 16),
             _ShimmerBox(
-                width: double.infinity,
-                height: 92,
-                radius: 18,
-                shimmer: _shimmerController),
+              width: double.infinity,
+              height: 92,
+              radius: 18,
+              shimmer: _shimmerController,
+            ),
           ],
         ),
       ),
@@ -1623,10 +1690,7 @@ class _ContributionsEmptyStateState extends State<_ContributionsEmptyState>
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(3, _dot),
-          ),
+          Row(mainAxisSize: MainAxisSize.min, children: List.generate(3, _dot)),
           const SizedBox(height: 10),
           const Text(
             'Your activity will be available once your\ndonor account is ready.',
@@ -1719,8 +1783,7 @@ class _SearchDropdownOverlay extends StatefulWidget {
   });
 
   @override
-  State<_SearchDropdownOverlay> createState() =>
-      _SearchDropdownOverlayState();
+  State<_SearchDropdownOverlay> createState() => _SearchDropdownOverlayState();
 }
 
 class _SearchDropdownOverlayState extends State<_SearchDropdownOverlay>
@@ -1885,8 +1948,7 @@ class _SearchDropdownOverlayState extends State<_SearchDropdownOverlay>
                         children: [
                           Container(
                             height: 46,
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 14),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF5F5F6),
                               borderRadius: BorderRadius.circular(14),
@@ -1954,8 +2016,7 @@ class _SearchDropdownOverlayState extends State<_SearchDropdownOverlay>
                           Flexible(
                             child: results.isEmpty
                                 ? const Padding(
-                                    padding:
-                                        EdgeInsets.symmetric(vertical: 20),
+                                    padding: EdgeInsets.symmetric(vertical: 20),
                                     child: Text(
                                       'No matching results.',
                                       style: TextStyle(
@@ -1977,12 +2038,12 @@ class _SearchDropdownOverlayState extends State<_SearchDropdownOverlay>
                                       final item = results[index];
                                       return InkWell(
                                         onTap: () => _selectItem(item.onTap),
-                                        borderRadius:
-                                            BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(12),
                                         child: Padding(
-                                          padding:
-                                              const EdgeInsets.symmetric(
-                                                  vertical: 11, horizontal: 4),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 11,
+                                            horizontal: 4,
+                                          ),
                                           child: Row(
                                             children: [
                                               Container(
@@ -1995,8 +2056,7 @@ class _SearchDropdownOverlayState extends State<_SearchDropdownOverlay>
                                                 child: Icon(
                                                   item.icon,
                                                   size: 17,
-                                                  color:
-                                                      AppColors.accent_color,
+                                                  color: AppColors.accent_color,
                                                 ),
                                               ),
                                               const SizedBox(width: 12),
@@ -2006,8 +2066,7 @@ class _SearchDropdownOverlayState extends State<_SearchDropdownOverlay>
                                                   style: const TextStyle(
                                                     fontFamily: 'GoogleSans',
                                                     fontSize: 13.5,
-                                                    fontWeight:
-                                                        FontWeight.w600,
+                                                    fontWeight: FontWeight.w600,
                                                     color: Color(0xFF101828),
                                                   ),
                                                 ),

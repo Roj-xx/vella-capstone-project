@@ -7,10 +7,12 @@ class ViewportEntrance extends StatefulWidget {
     required this.duration,
     required this.builder,
     this.startWhenPartiallyVisible = false,
+    this.onVisibilityChanged,
   });
 
   final Duration duration;
   final bool startWhenPartiallyVisible;
+  final ValueChanged<bool>? onVisibilityChanged;
   final Widget Function(BuildContext context, Animation<double> animation)
   builder;
 
@@ -27,6 +29,7 @@ class _ViewportEntranceState extends State<ViewportEntrance>
   ScrollPosition? _scrollPosition;
   bool _visibilityCheckScheduled = false;
   bool _canAnimate = false;
+  bool _isVisible = false;
 
   @override
   void didChangeDependencies() {
@@ -36,7 +39,8 @@ class _ViewportEntranceState extends State<ViewportEntrance>
     if (!_canAnimate) {
       _watchScroll(null);
       _controller.value = 1;
-    } else if (_controller.isDismissed && !_controller.isAnimating) {
+    } else if ((_controller.isDismissed && !_controller.isAnimating) ||
+        widget.onVisibilityChanged != null) {
       _watchScroll(Scrollable.maybeOf(context)?.position);
       _scheduleVisibilityCheck();
     }
@@ -56,8 +60,7 @@ class _ViewportEntranceState extends State<ViewportEntrance>
       _visibilityCheckScheduled = false;
       if (!mounted ||
           !_canAnimate ||
-          !_controller.isDismissed ||
-          _controller.isAnimating) {
+          (_controller.isAnimating && widget.onVisibilityChanged == null)) {
         return;
       }
 
@@ -78,14 +81,23 @@ class _ViewportEntranceState extends State<ViewportEntrance>
             (position.viewportDimension +
                 (widget.startWhenPartiallyVisible ? artworkExtent : 0)) /
             2;
-        if ((centered - position.pixels).abs() >= visibleRange) {
-          return;
-        }
+        _notifyVisibility((centered - position.pixels).abs() < visibleRange);
+        if (!_isVisible) return;
+      } else {
+        _notifyVisibility(true);
       }
 
-      _watchScroll(null);
-      _controller.forward();
+      if (_controller.isDismissed) {
+        if (widget.onVisibilityChanged == null) _watchScroll(null);
+        _controller.forward();
+      }
     });
+  }
+
+  void _notifyVisibility(bool visible) {
+    if (_isVisible == visible) return;
+    _isVisible = visible;
+    widget.onVisibilityChanged?.call(visible);
   }
 
   @override
