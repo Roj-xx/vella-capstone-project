@@ -10,8 +10,10 @@ const {
     LOW_COLLECTION_FROM_DAY,
     lowBloodTypes,
     isLowTurnout,
+    eligibilityReminderDue,
 } = require("../helpers/alertRules");
-const { notifySystemUsers } = require("./notificationService");
+const { notifySystemUsers, notifyUser } = require("./notificationService");
+const { USER_ROLE, DONOR_STATUS, ACCOUNT_STATUS } = require("../constants/enums");
 
 const CHECK_EVERY_MS = 10 * 60 * 1000;
 
@@ -79,11 +81,41 @@ const checkLowTurnout = async (today) => {
     }
 };
 
+// "You can donate again" reminders for verified donors (SRS 12.3). Runs on the
+// same trigger as the staff checks; each reminder is sent once per date.
+const checkEligibilityReminders = async (today) => {
+    const snapshot = await db.collection("donors").get();
+    const due = snapshot.docs
+        .map((doc) => ({ uid: doc.id, next: eligibilityReminderDue(doc.data().lastDonationDate, today) }))
+        .filter((donor) => donor.next);
+    if (!due.length) return;
+    const users = await batchFetchDocs("users", due.map((donor) => donor.uid));
+    for (const { uid, next } of due) {
+        const user = users[uid];
+        if (
+            user?.role !== USER_ROLE.USER ||
+            user.donorStatus !== DONOR_STATUS.VERIFIED ||
+            (user.accountStatus && user.accountStatus !== ACCOUNT_STATUS.ACTIVE)
+        ) continue;
+        if (!(await createOnce(`eligible-${uid}-${next}`))) continue;
+        await notifyUser(uid, {
+            type: "eligibility_reminder",
+            title: "You can donate again",
+            message: `It has been 3 months since your last donation. You are eligible to donate again from ${next}. Check upcoming drives and blood requests.`,
+            refs: {},
+        }).catch(() => {});
+    }
+};
+
 const checkStaffAlerts = async (now = Date.now()) => {
     if (now - lastCheck < CHECK_EVERY_MS) return;
     lastCheck = now;
     const today = manilaDay(new Date(now));
-    await Promise.all([checkLowCollection(today), checkLowTurnout(today)]);
+    await Promise.all([
+        checkLowCollection(today),
+        checkLowTurnout(today),
+        checkEligibilityReminders(today),
+    ]);
 };
 
 const checkStaffAlertsSafe = () => {

@@ -375,7 +375,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                 } else if (route == '/appointments') {
                   widget.onNavigateToTab?.call(2);
                 } else if (route == '/rewards') {
-                  _showComingSoon('Rewards');
+                  _openRewards();
+                } else if (route == '/learn') {
+                  widget.onNavigateToTab?.call(3);
                 }
               },
             ),

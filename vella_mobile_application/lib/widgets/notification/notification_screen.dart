@@ -95,6 +95,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
       case 'drive_rescheduled':
       case 'drive_cancelled':
         return _NotificationType.donationDrive;
+      case 'eligibility_reminder':
+        return _NotificationType.donationDrive;
+      case 'learn_content_published':
+        return _NotificationType.learn;
       case 'request_created':
       case 'request_updated':
       case 'request_rescheduled':
@@ -756,6 +760,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
           color: const Color(0xFF175CD3),
           background: const Color(0xFFEFF4FF),
         );
+      case _NotificationType.learn:
+        return _NotificationVisual(
+          icon: Icons.menu_book_rounded,
+          color: const Color(0xFF067647),
+          background: const Color(0xFFECFDF3),
+        );
     }
   }
 }
@@ -768,6 +778,7 @@ enum _NotificationType {
   badge,
   applicationRejected,
   announcement,
+  learn,
 }
 
 String _actionLabelFor(_NotificationType type) {
@@ -786,6 +797,8 @@ String _actionLabelFor(_NotificationType type) {
       return 'View Profile';
     case _NotificationType.announcement:
       return 'Open Website';
+    case _NotificationType.learn:
+      return 'Open Learn';
   }
 }
 
@@ -805,6 +818,8 @@ String _routeFor(_NotificationType type) {
       return '/profile';
     case _NotificationType.announcement:
       return '';
+    case _NotificationType.learn:
+      return '/learn';
   }
 }
 

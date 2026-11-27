@@ -142,3 +142,12 @@ test("access log covers changes and donor-data reads, not polling", () => {
     assert.equal(shouldLog("GET", "/api/v1/donation-drives"), false);
     assert.equal(shouldLog("OPTIONS", "/api/v1/donors/profile"), false);
 });
+
+test("eligibility reminders: due on the date and for 7 days after", () => {
+    const { eligibilityReminderDue } = require("../src/helpers/alertRules");
+    assert.equal(eligibilityReminderDue("2026-08-27", "2026-11-26"), null); // not yet
+    assert.equal(eligibilityReminderDue("2026-08-27", "2026-11-27"), "2026-11-27");
+    assert.equal(eligibilityReminderDue("8/27/2026", "2026-12-04"), "2026-11-27");
+    assert.equal(eligibilityReminderDue("2026-08-27", "2026-12-05"), null); // too old
+    assert.equal(eligibilityReminderDue(null, "2026-11-27"), null);
+});

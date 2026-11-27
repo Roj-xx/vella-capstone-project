@@ -15,6 +15,8 @@ const {
     verifyGalloonersController,
     recordQuizAttemptController,
     getRecognitionController,
+    getMyInvitationController,
+    respondToInvitationController,
     createEventController,
     updateEventController,
     sendInvitationsController,
@@ -28,6 +30,8 @@ const {
 router.get("/rewards/me", firebaseAuth, getMyRewardsController);
 router.put("/rewards/me/leaderboard-opt-in", firebaseAuth, setLeaderboardOptInController);
 router.post("/learn/quizzes/:quizId/attempts", firebaseAuth, recordQuizAttemptController);
+router.get("/rewards/me/invitation", firebaseAuth, getMyInvitationController);
+router.put("/rewards/me/invitation", firebaseAuth, respondToInvitationController);
 
 // Donor + staff: opted-in display names only, no personal data.
 router.get("/rewards/leaderboard", firebaseAuth, getLeaderboardController);

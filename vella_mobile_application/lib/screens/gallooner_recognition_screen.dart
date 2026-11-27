@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/models/gallooner_recognition.dart';
+import '../services/rewards_service.dart';
 import '../services/user_session.dart';
 import '../widgets/gallooner/gallooner_awards.dart';
 import '../widgets/gallooner/gallooner_certificate.dart';
@@ -11,6 +12,7 @@ import '../widgets/gallooner/gallooner_confetti.dart';
 import '../widgets/gallooner/gallooner_demo_control.dart';
 import '../widgets/gallooner/gallooner_donation_cta.dart';
 import '../widgets/gallooner/gallooner_hero.dart';
+import '../widgets/gallooner/gallooner_invitation_card.dart';
 import '../widgets/gallooner/gallooner_tiers.dart';
 import '../widgets/gallooner/gallooner_timeline.dart';
 import '../widgets/gallooner/gallooner_tokens.dart';
@@ -49,6 +51,46 @@ class _GalloonerRecognitionScreenState
   bool _certificateSettled = true;
   bool _reducedMotion = false;
   bool _showConfetti = false;
+  Map<String, dynamic>? _invitation;
+  bool _rsvpBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.recognition.isUnlocked && _session.currentUser != null) {
+      _loadInvitation();
+    }
+  }
+
+  Future<void> _loadInvitation() async {
+    try {
+      final invitation = await RewardsService().getMyInvitation();
+      if (mounted) setState(() => _invitation = invitation);
+    } catch (error) {
+      debugPrint('Failed to load invitation: $error');
+    }
+  }
+
+  Future<void> _respond(String answer) async {
+    final event = _invitation?['event'] as Map?;
+    if (event == null) return;
+    setState(() => _rsvpBusy = true);
+    try {
+      final updated = await RewardsService().respondToInvitation(
+        '${event['id']}',
+        answer,
+      );
+      if (mounted) setState(() => _invitation = updated);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$error'.replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _rsvpBusy = false);
+    }
+  }
   Offset? _confettiOrigin;
   bool _playShine = true;
   GalloonerDemoEligibility? _demoEligibility;
@@ -348,6 +390,12 @@ class _GalloonerRecognitionScreenState
                                   animateProgress: animateEntrance,
                                   playShine: _playShine,
                                 ),
+                                if (_invitation case final invitation?)
+                                  GalloonerInvitationCard(
+                                    invitation: invitation,
+                                    busy: _rsvpBusy,
+                                    onRespond: _respond,
+                                  ),
                                 GalloonerTiers(recognition: recognition),
                                 GalloonerAwardsPanel(
                                   key: _awardsKey,
