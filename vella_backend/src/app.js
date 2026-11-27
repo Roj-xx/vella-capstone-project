@@ -17,6 +17,7 @@ app.use((req, res, next) => {
 });
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
+app.use(require("./middleware/auditLog"));
 
 // Root Route
 app.get("/", (req, res) => {

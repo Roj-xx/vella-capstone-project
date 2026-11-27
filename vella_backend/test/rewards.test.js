@@ -131,3 +131,14 @@ test("staff alerts: low blood types and low turnout windows", () => {
     assert.equal(isLowTurnout(drive, "2026-11-20"), false); // more than 3 days away
     assert.equal(isLowTurnout(drive, "2026-11-30"), false); // already past
 });
+
+test("access log covers changes and donor-data reads, not polling", () => {
+    const { shouldLog } = require("../src/middleware/auditLog");
+    assert.equal(shouldLog("PATCH", "/api/v1/donation-drives/d1/participants/u1/donation"), true);
+    assert.equal(shouldLog("GET", "/api/v1/donor-applications/u1"), true);
+    assert.equal(shouldLog("GET", "/api/v1/donation-drives/d1/participants"), true);
+    assert.equal(shouldLog("GET", "/api/v1/rewards/donors"), true);
+    assert.equal(shouldLog("GET", "/api/v1/notifications"), false);
+    assert.equal(shouldLog("GET", "/api/v1/donation-drives"), false);
+    assert.equal(shouldLog("OPTIONS", "/api/v1/donors/profile"), false);
+});

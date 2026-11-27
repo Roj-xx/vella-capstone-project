@@ -32,6 +32,30 @@ class _TestDownloads extends PathProviderPlatform {
   Future<String> getDownloadsPath() async => directory.path;
 }
 
+const _sampleDonor = VellaUser(
+  name: 'Myren Joy N. Lawig',
+  firstName: 'Myren Joy',
+  middleName: 'N.',
+  lastName: 'Lawig',
+  imageUrl:
+      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200',
+  bloodType: 'B+',
+  donationCount: 3,
+  lastDonated: 'Feb. 15, 2026',
+  isVerified: true,
+  birthdate: '05/23/2005',
+  gender: 'Female',
+  mobileNumber: '09704787594',
+  address: 'Laon, Mogpog, Marinduque',
+  donorType: 'Regular',
+  lastDonationDate: '02/15/2026',
+  donorId: 'VL-2026-0001',
+  region: 'Region IV-B (MIMAROPA)',
+  province: 'Marinduque',
+  municipality: 'Mogpog',
+  barangay: 'Laon',
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -512,7 +536,7 @@ void main() {
     'a donor in recovery can browse upcoming drives from recognition',
     (tester) async {
       final session = UserSession();
-      session.currentUser = session.defaultMockUser;
+      session.currentUser = _sampleDonor;
       session.donorStatus = DonorStatus.verifiedIneligible;
       addTearDown(session.clear);
       await showRecognition(

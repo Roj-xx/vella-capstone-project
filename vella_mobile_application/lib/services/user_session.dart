@@ -154,31 +154,6 @@ class UserSession {
   /// membership endpoint ang backend para dito). Nalilimas kapag nag-logout.
   final Set<String> joinedRequestIds = <String>{};
 
-  /// Default Mock Data na gagamitin kapag "Guest" ang pumasok (Myren Joy)
-  final VellaUser defaultMockUser = const VellaUser(
-    name: 'Myren Joy N. Lawig',
-    firstName: 'Myren Joy',
-    middleName: 'N.',
-    lastName: 'Lawig',
-    imageUrl:
-        'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200',
-    bloodType: 'B+',
-    donationCount: 3,
-    lastDonated: 'Feb. 15, 2026',
-    isVerified: true,
-    birthdate: '05/23/2005',
-    gender: 'Female',
-    mobileNumber: '09704787594',
-    address: 'Laon, Mogpog, Marinduque',
-    donorType: 'Regular',
-    lastDonationDate: '02/15/2026',
-    donorId: 'VL-2026-0001',
-    region: 'Region IV-B (MIMAROPA)',
-    province: 'Marinduque',
-    municipality: 'Mogpog',
-    barangay: 'Laon',
-  );
-
   /// Tinatanggal ang buong session (ginagamit kapag nag-logout na talaga).
   void clear() {
     currentUser = null;
