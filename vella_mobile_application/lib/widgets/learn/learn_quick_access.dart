@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 
 class LearnQuickAccess extends StatelessWidget {
-  const LearnQuickAccess({super.key, required this.onSelect});
+  const LearnQuickAccess({
+    super.key,
+    required this.onSelect,
+    this.compact = false,
+  });
 
   final ValueChanged<String> onSelect;
+  final bool compact;
 
   static const _items = <(String, String, IconData)>[
     ('Lessons', 'library', Icons.menu_book_rounded),
@@ -16,27 +21,30 @@ class LearnQuickAccess extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 3),
+    padding: compact
+        ? const EdgeInsets.only(bottom: 3)
+        : const EdgeInsets.fromLTRB(16, 16, 16, 3),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.bolt_rounded,
-                color: AppColors.accent_color,
-                size: 18,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Jump into a topic',
-                style: AppTextStyles.headingSmall.copyWith(fontSize: 14),
-              ),
-            ],
+        if (!compact)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 10),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.bolt_rounded,
+                  color: AppColors.accent_color,
+                  size: 18,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Jump into a topic',
+                  style: AppTextStyles.headingSmall.copyWith(fontSize: 14),
+                ),
+              ],
+            ),
           ),
-        ),
         SizedBox(
           height: 43,
           child: ListView.separated(

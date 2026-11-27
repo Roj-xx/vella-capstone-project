@@ -5,8 +5,17 @@ import 'learn_quiz_hub.dart';
 import 'learn_shared.dart';
 
 class LearnFeaturedTopics extends StatefulWidget {
-  const LearnFeaturedTopics({super.key, this.onQuizComplete});
+  const LearnFeaturedTopics({
+    super.key,
+    this.onQuizComplete,
+    this.onTopicTap,
+    this.itemLimit,
+    this.compact = false,
+  });
   final LearnQuizComplete? onQuizComplete;
+  final VoidCallback? onTopicTap;
+  final int? itemLimit;
+  final bool compact;
   @override
   State<LearnFeaturedTopics> createState() => _LearnFeaturedTopicsState();
 }
@@ -17,26 +26,40 @@ class _LearnFeaturedTopicsState extends State<LearnFeaturedTopics> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      LearnSectionLabel(
-        title: 'Featured Topics',
-        action: TextButton(
-          onPressed: () =>
-              LearnQuizHub.open(context, onComplete: widget.onQuizComplete),
-          child: Text(
-            'Quick quiz  ›',
-            style: AppTextStyles.headingSmall.copyWith(
-              fontSize: 12,
-              color: AppColors.accent_color,
+      widget.compact
+          ? Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              child: Text(
+                'Featured Topics',
+                style: AppTextStyles.headingSmall.copyWith(fontSize: 16),
+              ),
+            )
+          : LearnSectionLabel(
+              title: 'Featured Topics',
+              action: TextButton(
+                onPressed: () => LearnQuizHub.open(
+                  context,
+                  onComplete: widget.onQuizComplete,
+                ),
+                child: Text(
+                  'Quick quiz  ›',
+                  style: AppTextStyles.headingSmall.copyWith(
+                    fontSize: 12,
+                    color: AppColors.accent_color,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
       SizedBox(
-        height: 152,
+        height: widget.compact ? 168 : 152,
         child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: widget.compact
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 16),
           scrollDirection: Axis.horizontal,
-          itemCount: learnTopics.length,
+          itemCount: widget.compact
+              ? (widget.itemLimit ?? 3).clamp(0, learnTopics.length).toInt()
+              : learnTopics.length,
           separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (context, index) {
             final topic = learnTopics[index];
@@ -61,18 +84,24 @@ class _LearnFeaturedTopicsState extends State<LearnFeaturedTopics> {
                       ? _saved.remove(topic.title)
                       : _saved.add(topic.title),
                 ),
-                onTap: () => topic.quiz
-                    ? LearnQuizHub.open(
-                        context,
-                        onComplete: widget.onQuizComplete,
-                      )
-                    : showLearnStory(
-                        context,
-                        title: topic.title,
-                        icon: topic.icon,
-                        body:
-                            '${topic.subtitle}. This short learning card introduces key ideas about safe blood donation and how donations support patient care.',
-                      ),
+                onTap: () {
+                  if (widget.onTopicTap != null) {
+                    widget.onTopicTap!.call();
+                  } else if (topic.quiz) {
+                    LearnQuizHub.open(
+                      context,
+                      onComplete: widget.onQuizComplete,
+                    );
+                  } else {
+                    showLearnStory(
+                      context,
+                      title: topic.title,
+                      icon: topic.icon,
+                      body:
+                          '${topic.subtitle}. This short learning card introduces key ideas about safe blood donation and how donations support patient care.',
+                    );
+                  }
+                },
               ),
             );
           },
