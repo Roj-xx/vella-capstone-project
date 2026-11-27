@@ -155,6 +155,59 @@ const quizPassed = (correct, total) =>
     correct <= total &&
     correct / total >= QUIZ_PASS_RATIO;
 
+const TIER_LABEL = { bronze: "Bronze", silver: "Silver", gold: "Gold" };
+const BADGE_LABEL = { donations: "Blood Donations", referrals: "Successful Referrals", quizzes: "Learning Quizzes" };
+
+// Donor notifications for what changed between two reward snapshots
+// (SRS 9.2, 12.3). No snapshot before means nothing to compare: no messages.
+const rewardChanges = (before, after) => {
+    if (!before || !after) return [];
+    const changes = [];
+    const gained = (field) => (after[field] || 0) - (before[field] || 0);
+
+    if (gained("verifiedDonations") > 0) {
+        changes.push({
+            type: "donation_recorded",
+            title: "Donation recorded",
+            message: `Thank you! Your donation was recorded and you earned ${gained("verifiedDonations") * XP.donation} XP.`,
+        });
+    }
+    if (gained("successfulReferrals") > 0) {
+        changes.push({
+            type: "referral_completed",
+            title: "Referral completed",
+            message: `A donor you referred completed their first donation. You earned ${gained("successfulReferrals") * XP.referral} XP.`,
+        });
+    }
+    if (after.level > before.level) {
+        changes.push({
+            type: "level_up",
+            title: `You reached Level ${after.level}`,
+            message: `You now have ${after.totalXp} XP. Thank you for helping save lives.`,
+        });
+    }
+    const unlockedBefore = new Set(
+        (before.badges || []).filter((b) => b.unlockedAt).map((b) => `${b.category}:${b.tier}`)
+    );
+    (after.badges || [])
+        .filter((b) => b.unlockedAt && !unlockedBefore.has(`${b.category}:${b.tier}`))
+        .forEach((b) =>
+            changes.push({
+                type: "badge_unlocked",
+                title: "Badge unlocked",
+                message: `You earned the ${TIER_LABEL[b.tier]} ${BADGE_LABEL[b.category]} badge.`,
+            })
+        );
+    if (before.galloonerStatus !== "awaiting" && after.galloonerStatus === "awaiting") {
+        changes.push({
+            type: "gallooner_eligible",
+            title: "Eligible for Gallooner recognition",
+            message: "You reached 8 donations. Your Gallooner recognition is awaiting confirmation by the MBD Team.",
+        });
+    }
+    return changes;
+};
+
 const titleCase = (value) =>
     String(value || "")
         .trim()
@@ -189,6 +242,7 @@ module.exports = {
     scoreFor,
     rankRows,
     quizPassed,
+    rewardChanges,
     titleCase,
     fillTemplate,
     displayNameOf,

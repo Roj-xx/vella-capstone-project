@@ -107,3 +107,27 @@ test("message templates fill per recipient in all modal spellings", () => {
     assert.equal(fillTemplate("Hi {firstName} by {rsvpDeadline}", values), "Hi Ana by 2027-01-10");
     assert.equal(fillTemplate("Keep {unknown}", values), "Keep {unknown}");
 });
+
+test("reward notifications describe only what changed", () => {
+    const { buildRewards, rewardChanges } = require("../src/helpers/rewardRules");
+    const donations = (n) => Array.from({ length: n }, (_, i) => ({ id: `d${i}`, date: `2026-01-1${i % 9}`, verified: true }));
+    const before = buildRewards({ donations: donations(2) });
+    const after = buildRewards({ donations: donations(3) });
+    const types = rewardChanges(before, after).map((c) => c.type);
+    assert.deepEqual(types.sort(), ["badge_unlocked", "donation_recorded", "level_up"]);
+    assert.deepEqual(rewardChanges(after, after), []);
+    assert.deepEqual(rewardChanges(undefined, after), []);
+    assert.ok(rewardChanges(buildRewards({ donations: donations(7) }), buildRewards({ donations: donations(8) }))
+        .some((c) => c.type === "gallooner_eligible"));
+});
+
+test("staff alerts: low blood types and low turnout windows", () => {
+    const { lowBloodTypes, isLowTurnout } = require("../src/helpers/alertRules");
+    const units = { "A+": 5, "O+": 4, "B+": 11 };
+    assert.deepEqual(lowBloodTypes(units), ["A-", "B-", "AB+", "AB-", "O+", "O-"]);
+    const drive = { driveDate: "2026-11-29", targetDonors: 40, registeredCount: 10 };
+    assert.equal(isLowTurnout(drive, "2026-11-27"), true);
+    assert.equal(isLowTurnout({ ...drive, registeredCount: 20 }, "2026-11-27"), false);
+    assert.equal(isLowTurnout(drive, "2026-11-20"), false); // more than 3 days away
+    assert.equal(isLowTurnout(drive, "2026-11-30"), false); // already past
+});

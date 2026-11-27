@@ -19,6 +19,7 @@ const {
     successResponse,
     errorResponse,
 } = require("../helpers/response");
+const { notifyRequest } = require("../services/activityNotifications");
 
 const createRequest = async (req, res) => {
     try {
@@ -38,6 +39,7 @@ const createRequest = async (req, res) => {
                 req.user.uid,
                 req.body
             );
+        notifyRequest("created", request);
 
         return successResponse(
             res,
@@ -118,6 +120,7 @@ const updateRequest = async (req, res) => {
                 req.params.requestId,
                 req.body
             );
+        notifyRequest("updated", request);
 
         return successResponse(
             res,
@@ -207,6 +210,7 @@ const postponeRequest = async (req, res) => {
                 req.params.requestId,
                 req.body
             );
+        notifyRequest("rescheduled", request);
 
         return successResponse(
             res,
@@ -229,6 +233,7 @@ const cancelRequest = async (req, res) => {
             await cancelBloodRequest(
                 req.params.requestId
             );
+        notifyRequest("cancelled", request);
 
         return successResponse(
             res,

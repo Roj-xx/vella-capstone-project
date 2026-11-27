@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../services/learn_content_service.dart';
 import '../services/notification_center.dart';
 import '../services/rewards_service.dart';
 import '../services/user_session.dart';
@@ -64,6 +65,9 @@ class _LearnScreenState extends State<LearnScreen> {
         ? _user.mobileNumber.trim()
         : _user.name.trim().toLowerCase();
     _seedPassedQuizzes();
+    LearnContentService().load().catchError((Object error) {
+      debugPrint('Failed to load Learn content: $error');
+    });
   }
 
   // Quizzes already passed on the server don't show "+10 XP" again.

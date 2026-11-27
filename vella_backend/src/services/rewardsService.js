@@ -11,13 +11,15 @@ const {
     rankRows,
     quizPassed,
     displayNameOf,
+    rewardChanges,
     titleCase,
     GALLOONER_DONATIONS,
 } = require("../helpers/rewardRules");
 const { notifyUser } = require("./notificationService");
+const { isPublishedQuiz } = require("./learnContentService");
 
-// shortcut: fixed list of the quizzes the mobile app ships today; switch to the
-// published Learn quiz records once Learn content is stored in the backend.
+// Quizzes bundled in the mobile app. Quizzes published from the web Learn
+// editor are accepted too (see isPublishedQuiz).
 const QUIZ_IDS = new Set([
     "blood-basics",
     "lesson-blood-types",
@@ -90,7 +92,10 @@ const computeRewards = async (uid, userData) => {
 // Recomputes a donor's rewards from source records and caches them on the
 // user doc (used by leaderboards and the staff table). Also refreshes the
 // donor who referred them, since their referral may have just qualified.
-const refreshDonorRewards = async (uid, { includeReferrer = true } = {}) => {
+const refreshDonorRewards = async (
+    uid,
+    { includeReferrer = true, notify = true } = {}
+) => {
     if (!uid) return null;
     const userRef = db.collection("users").doc(uid);
     const userDoc = await userRef.get();
@@ -98,25 +103,20 @@ const refreshDonorRewards = async (uid, { includeReferrer = true } = {}) => {
 
     const user = userDoc.data();
     const rewards = await computeRewards(uid, user);
-    const previousStatus = user.rewards?.galloonerStatus;
 
     await userRef.update({
         rewards,
         rewardsUpdatedAt: FieldValue.serverTimestamp(),
     });
 
-    if (previousStatus !== "awaiting" && rewards.galloonerStatus === "awaiting") {
-        void notifyUser(uid, {
-            type: "gallooner_eligible",
-            title: "Eligible for Gallooner recognition",
-            message:
-                "You reached 8 verified donations. Your Gallooner recognition is awaiting confirmation by the MBD Team.",
-            refs: {},
-        }).catch(() => {});
+    if (notify) {
+        rewardChanges(user.rewards, rewards).forEach((change) => {
+            void notifyUser(uid, { ...change, refs: {} }).catch(() => {});
+        });
     }
 
     if (includeReferrer && user.referredBy) {
-        await refreshDonorRewards(user.referredBy, { includeReferrer: false });
+        await refreshDonorRewards(user.referredBy, { includeReferrer: false, notify });
     }
 
     return { user, rewards };
@@ -358,7 +358,9 @@ const verifyGallooners = async (staffUid, uids) => {
 };
 
 const recordQuizAttempt = async (uid, quizId, correct, total) => {
-    if (!QUIZ_IDS.has(quizId)) throw httpError(404, "Quiz not found.");
+    if (!QUIZ_IDS.has(quizId) && !(await isPublishedQuiz(quizId))) {
+        throw httpError(404, "Quiz not found.");
+    }
     if (!Number.isInteger(total) || total < 1 || total > 50 || !Number.isInteger(correct) || correct < 0 || correct > total) {
         throw httpError(400, "Invalid quiz score.");
     }
@@ -391,7 +393,7 @@ const recordQuizAttempt = async (uid, quizId, correct, total) => {
 const recomputeAllRewards = async () => {
     const donors = await loadDonorDocs();
     for (const donor of donors) {
-        await refreshDonorRewards(donor.uid, { includeReferrer: false });
+        await refreshDonorRewards(donor.uid, { includeReferrer: false, notify: false });
     }
     return donors.length;
 };

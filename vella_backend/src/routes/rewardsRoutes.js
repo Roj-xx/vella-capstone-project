@@ -19,6 +19,9 @@ const {
     updateEventController,
     sendInvitationsController,
     sendRemindersController,
+    listPublishedContentController,
+    listAllContentController,
+    saveContentController,
 } = require("../controllers/rewardsController");
 
 // Donor (mobile)
@@ -40,5 +43,10 @@ router.post("/rewards/recognition/events", firebaseAuth, adminAuth, createEventC
 router.put("/rewards/recognition/events/:eventId", firebaseAuth, adminAuth, updateEventController);
 router.post("/rewards/recognition/events/:eventId/invitations", firebaseAuth, adminAuth, sendInvitationsController);
 router.post("/rewards/recognition/events/:eventId/reminders", firebaseAuth, adminAuth, sendRemindersController);
+
+// Learn content: donors read published items; staff manage everything.
+router.get("/learn/content", firebaseAuth, listPublishedContentController);
+router.get("/learn/content/all", firebaseAuth, adminAuth, listAllContentController);
+router.put("/learn/content", firebaseAuth, adminAuth, saveContentController);
 
 module.exports = router;

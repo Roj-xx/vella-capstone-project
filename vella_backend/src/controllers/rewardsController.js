@@ -10,6 +10,7 @@ const {
 } = require("../services/rewardsService");
 
 const recognition = require("../services/recognitionService");
+const learnContent = require("../services/learnContentService");
 
 const {
     successResponse,
@@ -75,5 +76,14 @@ module.exports = {
     ),
     sendRemindersController: handle("Reminders sent.", (req) =>
         recognition.sendReminders(req.user.uid, req.params.eventId, req.body?.uids, req.body?.message)
+    ),
+    listPublishedContentController: handle("Learn content retrieved successfully.", () =>
+        learnContent.listPublished()
+    ),
+    listAllContentController: handle("Learn content retrieved successfully.", () =>
+        learnContent.listAll()
+    ),
+    saveContentController: handle("Learn content saved.", (req) =>
+        learnContent.saveChanges(req.user.uid, req.body)
     ),
 };
