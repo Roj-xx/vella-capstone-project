@@ -53,6 +53,7 @@ app.use(`${API_VERSION}/users`, userRoutes);
 // Security (F4): limit the public, unauthenticated endpoints.
 const publicLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60 });
 app.use(`${API_VERSION}/auth`, publicLimiter, authRoutes);
+app.use(`${API_VERSION}/public`, publicLimiter, require("./routes/publicRoutes"));
 app.use(`${API_VERSION}/donors`, donorRoutes);
 app.use(`${API_VERSION}/donor-applications`, donorApplicationRoutes);
 app.use(`${API_VERSION}/donation-drives`, donationDriveRoutes);

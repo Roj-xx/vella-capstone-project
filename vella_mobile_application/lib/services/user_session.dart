@@ -137,8 +137,9 @@ class UserSession {
   ///
   /// Ito ang VALUE na makikita sa buong app (Profile Screen, Dashboard
   /// Home, request/donation gates). Pinupunan ito ng `restoreSession`
-  /// galing sa backend sa tuwing mag-sign in o mag-reload.
-  DonorStatus donorStatus = DonorStatus.verifiedEligible;
+  /// galing sa backend sa tuwing mag-sign in o mag-reload. Before that it
+  /// assumes the least-privileged status, so no verified-only UI flashes.
+  DonorStatus donorStatus = DonorStatus.incompleteProfile;
 
   /// Ang mga drive na na-join na ng user SA KASALUKUYANG SESSION (id lang).
   ///
@@ -157,7 +158,7 @@ class UserSession {
   /// Tinatanggal ang buong session (ginagamit kapag nag-logout na talaga).
   void clear() {
     currentUser = null;
-    donorStatus = DonorStatus.verifiedEligible;
+    donorStatus = DonorStatus.incompleteProfile;
     joinedDriveIds.clear();
     joinedRequestIds.clear();
     RewardsService.clear();

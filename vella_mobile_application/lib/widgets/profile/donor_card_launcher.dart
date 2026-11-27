@@ -11,7 +11,9 @@ import 'verified_donor_card.dart';
 ///   - `incompleteProfile`   -> Incomplete Modal (setup profile)
 ///   - `pendingVerification` -> Pending Modal
 ///   - `rejected`            -> Action Required Modal (edit/resubmit)
-///   - 3 verified states     -> Flip-open 3D Verified Card
+///   - `verifiedFirstTime`   -> "Donor card coming soon" message (the card
+///     is issued after the first donation)
+///   - other verified states -> Flip-open 3D Verified Card
 ///     (`FlipOpenVerifiedDonorCard`) — ito na yung may blur backdrop +
 ///     3D flip-in animation, hindi na dumadaan sa `AppModal` para dito,
 ///     dahil ang `FlipOpenVerifiedDonorCard` mismo ay may sarili nang
@@ -73,6 +75,17 @@ void showDonorCardForStatus(
       break;
 
     case DonorStatus.verifiedFirstTime:
+      // Verified but no donation (blood collected) on record yet: the
+      // donor card is issued after the first donation.
+      AppModal.showMessage<void>(
+        context: context,
+        title: 'Donor card coming soon',
+        message:
+            'Your donor card will be issued after your first donation. '
+            'Join a donation drive to give blood and receive your card.',
+      );
+      break;
+
     case DonorStatus.verifiedEligible:
     case DonorStatus.verifiedIneligible:
       // 🩸 Hindi na dumadaan sa `AppModal` dito — direktang tinatawag

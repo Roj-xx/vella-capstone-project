@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../profile/donor_status.dart';
+import '../profile/profile_header_badge.dart';
 
 class SideMenuProfileCard extends StatelessWidget {
   final String name;
@@ -56,18 +57,7 @@ class SideMenuProfileCard extends StatelessWidget {
               Positioned(
                 right: 2,
                 bottom: 2,
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_circle,
-                    color: Color(0xFF12B76A),
-                    size: 20,
-                  ),
-                ),
+                child: ProfileAvatarStatusDot(status: status, size: 22),
               ),
             ],
           ),
