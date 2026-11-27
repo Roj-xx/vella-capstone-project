@@ -1,6 +1,7 @@
 // Pure staff-alert rules (no Firestore) so they can be unit-tested.
 
 const { toDay } = require("./rewardRules");
+const { parseDonationDate, toApiDate } = require("./eligibility");
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const LOW_UNITS = 4; // Same "Low" rule as the web Reports page.
@@ -21,4 +22,23 @@ const isLowTurnout = (item, today, now = new Date(`${today}T00:00:00+08:00`)) =>
     );
 };
 
-module.exports = { LOW_UNITS, LOW_COLLECTION_FROM_DAY, lowBloodTypes, isLowTurnout };
+const REMINDER_WINDOW_DAYS = 7;
+
+// The donor's next eligible date ("YYYY-MM-DD", 3 months after the last
+// donation) when a reminder is due today: on or up to 7 days after that date.
+// Older dates are skipped so a first run doesn't flood everyone.
+const eligibilityReminderDue = (lastDonationDate, today) => {
+    const last = parseDonationDate(lastDonationDate);
+    if (!last) return null;
+    const next = toApiDate(new Date(last.getFullYear(), last.getMonth() + 3, last.getDate()));
+    const daysSince = (new Date(`${today}T00:00:00Z`) - new Date(`${next}T00:00:00Z`)) / 86400000;
+    return daysSince >= 0 && daysSince <= REMINDER_WINDOW_DAYS ? next : null;
+};
+
+module.exports = {
+    LOW_UNITS,
+    LOW_COLLECTION_FROM_DAY,
+    lowBloodTypes,
+    isLowTurnout,
+    eligibilityReminderDue,
+};

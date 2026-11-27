@@ -62,6 +62,12 @@ module.exports = {
             req.body?.total
         )
     ),
+    getMyInvitationController: handle("Invitation retrieved successfully.", (req) =>
+        recognition.getMyInvitation(req.user.uid)
+    ),
+    respondToInvitationController: handle("RSVP saved.", (req) =>
+        recognition.respondToInvitation(req.user.uid, req.body?.eventId, req.body?.response)
+    ),
     getRecognitionController: handle("Recognition event retrieved successfully.", () =>
         recognition.getRecognition()
     ),

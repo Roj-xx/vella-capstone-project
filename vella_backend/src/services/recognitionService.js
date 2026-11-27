@@ -254,7 +254,38 @@ const sendReminders = async (staffUid, eventId, uids, message) => {
     return { sent: ids.length };
 };
 
+// Donor side: the signed-in donor's invitation to the current event.
+const getMyInvitation = async (uid) => {
+    const event = await getCurrentEvent();
+    if (!event) return null;
+    const doc = await invitationsOf(event.id).doc(uid).get();
+    if (!doc.exists) return null;
+    return {
+        event,
+        rsvpStatus: doc.data().rsvpStatus,
+        respondedAt: doc.data().respondedAt ?? null,
+        deadlinePassed: deadlinePassed(event),
+    };
+};
+
+const respondToInvitation = async (uid, eventId, response) => {
+    if (!["accepted", "declined"].includes(response)) {
+        throw httpError(400, "Response must be accepted or declined.");
+    }
+    const event = await loadEvent(eventId);
+    if (deadlinePassed(event)) throw httpError(400, "The RSVP deadline has passed.");
+    const ref = invitationsOf(event.id).doc(uid);
+    await db.runTransaction(async (transaction) => {
+        const doc = await transaction.get(ref);
+        if (!doc.exists) throw httpError(404, "You were not invited to this event.");
+        transaction.update(ref, { rsvpStatus: response, respondedAt: new Date().toISOString() });
+    });
+    return getMyInvitation(uid);
+};
+
 module.exports = {
+    getMyInvitation,
+    respondToInvitation,
     getRecognition,
     createEvent,
     updateEvent,

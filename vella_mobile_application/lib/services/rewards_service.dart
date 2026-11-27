@@ -83,6 +83,27 @@ class RewardsService {
     return xp;
   }
 
+  /// The donor's invitation to the current Gallooner recognition event, or
+  /// null when there is none: `{event, rsvpStatus, respondedAt, deadlinePassed}`.
+  Future<Map<String, dynamic>?> getMyInvitation() async {
+    final response = await _apiClient.get('/rewards/me/invitation');
+    final data = response['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : null;
+  }
+
+  /// [answer] is `accepted` or `declined`; returns the updated invitation.
+  Future<Map<String, dynamic>?> respondToInvitation(
+    String eventId,
+    String answer,
+  ) async {
+    final response = await _apiClient.put('/rewards/me/invitation', {
+      'eventId': eventId,
+      'response': answer,
+    });
+    final data = response['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : null;
+  }
+
   static DateTime? _date(Object? value) =>
       value is String && value.isNotEmpty ? DateTime.tryParse(value) : null;
 
