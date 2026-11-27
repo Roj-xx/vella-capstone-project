@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import api from "../services/api";
 import vellaWhiteLogo from "../assets/vella-landing/vella-white 1.png";
 import vellaRedLogo from "../assets/vella-landing/vella-red.png";
 import homePhone from "../assets/vella-landing/home-page.png";
@@ -329,12 +330,12 @@ function HeroBackdrop() {
 const DEFAULT_HERO_STATS = {
   registeredUsers: {
     value: null,
-    suffix: "+",
+    suffix: "",
     label: "Registered Users",
   },
   verifiedDonors: {
     value: null,
-    suffix: "+",
+    suffix: "",
     label: "Verified Donors",
   },
 };
@@ -2360,10 +2361,20 @@ export function WebsiteFooter() {
 }
 
 export default function Home() {
+  // Live counts for the hero; "—" stays if the request fails.
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api.get("/public/stats")
+      .then((response) => { if (active) setStats(response.data?.data || null); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   return (
     <main className="vella-landing-page">
       <Navbar />
-      <Hero />
+      <Hero stats={stats} />
       <AboutVella />
       <Challenge />
       <Features />
