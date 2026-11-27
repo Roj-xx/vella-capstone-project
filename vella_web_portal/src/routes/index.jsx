@@ -16,6 +16,7 @@ import RequestRecordDetails from "../pages/RequestRecordDetails";
 import Notifications from "../pages/Notifications";
 import SystemAdmin from "../pages/SystemAdmin";
 import SystemAdminFeedback from "../pages/SystemAdminFeedback";
+import SystemAdminActivity from "../pages/SystemAdminActivity";
 import RewardsLeaderboard from "../pages/RewardsLeaderboard";
 import EducationalContent from "../pages/EducationalContent";
 import ReportsAnalytics from "../pages/ReportsAnalytics";
@@ -126,6 +127,10 @@ export const router = createBrowserRouter([
       {
         path: "feedback",
         element: <SystemAdminFeedback />,
+      },
+      {
+        path: "activity",
+        element: <SystemAdminActivity />,
       },
     ],
   },
