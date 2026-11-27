@@ -280,7 +280,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     }
   }
 
-  void _openRewards(RewardsSnapshotData overview) {
+  // The Rewards screen loads the donor's live rewards itself.
+  void _openRewards() {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => const RewardsScreen(),
@@ -553,10 +554,10 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                       Semantics(
                         label: 'See all rewards',
                         button: true,
-                        onTap: () => _openRewards(rewards),
+                        onTap: () => _openRewards(),
                         child: ExcludeSemantics(
                           child: TextButton(
-                            onPressed: () => _openRewards(rewards),
+                            onPressed: () => _openRewards(),
                             style: TextButton.styleFrom(
                               minimumSize: const Size(44, 44),
                               padding: const EdgeInsets.symmetric(
@@ -592,7 +593,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                   5,
                   RewardsSnapshotCard(
                     overview: rewards,
-                    onOpen: () => _openRewards(rewards),
+                    onOpen: () => _openRewards(),
                     animateHomeEffects: true,
                     showGallooner: false,
                   ),
@@ -938,7 +939,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
         _quickAction(
           icon: Icons.emoji_events_outlined,
           label: 'Rewards',
-          onTap: () => _openRewards(homeRewardsOverview()),
+          onTap: () => _openRewards(),
         ),
         _quickAction(
           icon: _showMoreActions

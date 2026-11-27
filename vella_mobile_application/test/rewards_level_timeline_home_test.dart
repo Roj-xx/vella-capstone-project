@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vella_mobileapp/core/models/rewards_models.dart';
-import 'package:vella_mobileapp/mocks/rewards_overview_mock.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_level_timeline.dart';
+
+import 'support/rewards_fixtures.dart';
 
 void main() {
   testWidgets('Home timeline variant fits small screens and opens Levels', (
