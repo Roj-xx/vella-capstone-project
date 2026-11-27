@@ -14,6 +14,17 @@ import 'package:vella_mobileapp/core/theme/theme.dart';
 ///  - Ma-reuse kung sakaling kailangan sa ibang screen
 ///  - Mas malinis na separation of concerns
 class LiquidGlassNavBar extends StatelessWidget {
+  static const double layoutHeight = 100;
+  static const double designWidth = 375;
+  static const double minScale = 0.85;
+  static const double maxScale = 1.10;
+
+  static double scaleForWidth(double screenWidth) =>
+      (screenWidth / designWidth).clamp(minScale, maxScale);
+
+  static double heightForWidth(double screenWidth) =>
+      layoutHeight * scaleForWidth(screenWidth);
+
   final int selectedIndex;
   final ValueChanged<int> onTap;
 
@@ -36,7 +47,7 @@ class LiquidGlassNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final screenWidth = mq.size.width;
-    final scale = (screenWidth / 375.0).clamp(0.85, 1.10);
+    final scale = scaleForWidth(screenWidth);
 
     final double navBarWidth = screenWidth - 32;
     final double tabSlotWidth = navBarWidth / 5;
@@ -50,7 +61,7 @@ class LiquidGlassNavBar extends StatelessWidget {
       type: MaterialType.transparency,
       elevation: 0,
       child: SizedBox(
-        height: 100 * scale,
+        height: layoutHeight * scale,
         child: Stack(
           alignment: Alignment.bottomCenter,
           clipBehavior: Clip.none, // Pinapayagang lumabas ang center button nang buo

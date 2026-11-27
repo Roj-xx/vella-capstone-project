@@ -36,13 +36,14 @@ import 'package:vella_mobileapp/widgets/navigation/liquid_glass_navbar.dart';
 class DashboardNavBar {
   const DashboardNavBar._();
 
-  static const double pillHeight = 58;
-  static const double bottomOffset = 14;
   static const double extraBreathingRoom = 20;
 
   static double clearance(BuildContext context) {
-    final double safeAreaBottom = MediaQuery.of(context).padding.bottom;
-    return pillHeight + bottomOffset + extraBreathingRoom + safeAreaBottom;
+    final mediaQuery = MediaQuery.of(context);
+    final navHeight = LiquidGlassNavBar.heightForWidth(mediaQuery.size.width);
+    final safeAreaBottom = mediaQuery.viewPadding.bottom;
+    final obstruction = navHeight > safeAreaBottom ? navHeight : safeAreaBottom;
+    return obstruction + extraBreathingRoom;
   }
 }
 

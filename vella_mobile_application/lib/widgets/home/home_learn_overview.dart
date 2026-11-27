@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
-import '../learn/learn_daily_insight.dart';
 import '../learn/learn_featured_topics.dart';
 import '../learn/learn_quick_access.dart';
 
@@ -54,16 +53,6 @@ class HomeLearnOverview extends StatelessWidget {
       const SizedBox(height: 4),
       LearnQuickAccess(compact: true, onSelect: (_) => onOpenLearn()),
       LearnFeaturedTopics(compact: true, itemLimit: 3, onTopicTap: onOpenLearn),
-      const SizedBox(height: 4),
-      Semantics(
-        button: true,
-        label: 'Open Learn: Did You Know?',
-        onTap: onOpenLearn,
-        child: GestureDetector(
-          onTap: onOpenLearn,
-          child: const LearnDailyInsight(compact: true),
-        ),
-      ),
     ],
   );
 }
