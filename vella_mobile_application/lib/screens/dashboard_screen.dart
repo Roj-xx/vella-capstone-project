@@ -524,7 +524,50 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
                       : _buildContributionsRow(),
                 ),
                 const SizedBox(height: 16),
-                _staggerFade(4, Text('My Rewards', style: sectionTitleStyle)),
+                _staggerFade(
+                  4,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('My Rewards', style: sectionTitleStyle),
+                      ),
+                      Semantics(
+                        label: 'See all rewards',
+                        button: true,
+                        onTap: () => _openRewards(rewards),
+                        child: ExcludeSemantics(
+                          child: TextButton(
+                            onPressed: () => _openRewards(rewards),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(44, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              foregroundColor: AppColors.accent_color,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'See all',
+                                  style: AppTextStyles.headingSmall.copyWith(
+                                    fontSize: 12,
+                                    color: AppColors.accent_color,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
                 _staggerFade(
                   5,
