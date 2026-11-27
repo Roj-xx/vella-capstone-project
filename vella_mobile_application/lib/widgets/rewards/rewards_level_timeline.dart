@@ -10,10 +10,14 @@ class RewardsLevelTimeline extends StatelessWidget {
     super.key,
     required this.overview,
     this.onSeeAll,
+    this.showSectionHeader = true,
+    this.onTap,
   });
 
   final RewardsOverview overview;
   final VoidCallback? onSeeAll;
+  final bool showSectionHeader;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +32,94 @@ class RewardsLevelTimeline extends StatelessWidget {
     };
     final formatXp = MaterialLocalizations.of(context).formatDecimal;
 
+    Widget card = Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      decoration: BoxDecoration(
+        color: RewardsTokens.white,
+        border: Border.all(color: RewardsTokens.levelCardBorder),
+        borderRadius: BorderRadius.circular(RewardsTokens.cardRadius),
+        boxShadow: RewardsTokens.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(
+                title,
+                style: RewardsTokens.text(15, weight: FontWeight.w500),
+              ),
+              Text(
+                'XP is never deducted',
+                style: RewardsTokens.text(12, color: RewardsTokens.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Semantics(
+            label: '$title.$completed',
+            excludeSemantics: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slot = constraints.maxWidth / thresholds.length;
+                final badgeSize = (slot - 4).clamp(0.0, 54.0);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: slot / 2,
+                      right: slot / 2,
+                      top: (badgeSize - _LevelConnector.stroke) / 2,
+                      height: _LevelConnector.stroke,
+                      child: ExcludeSemantics(
+                        child: CustomPaint(
+                          painter: _LevelConnector(
+                            fraction: (current - 1) / (thresholds.length - 1),
+                            direction: Directionality.of(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (index, threshold) in thresholds.indexed)
+                          Expanded(
+                            child: _LevelMilestone(
+                              level: index + 1,
+                              currentLevel: current,
+                              label: '${formatXp(threshold)} XP',
+                              badgeSize: badgeSize,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap != null) {
+      card = Semantics(
+        label: '$title, ${formatXp(overview.totalXp)} XP. Opens levels',
+        button: true,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: card,
+        ),
+      );
+    }
+
+    if (!showSectionHeader) return card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -37,81 +129,7 @@ class RewardsLevelTimeline extends StatelessWidget {
           onSeeAll: onSeeAll,
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          decoration: BoxDecoration(
-            color: RewardsTokens.white,
-            border: Border.all(color: RewardsTokens.levelCardBorder),
-            borderRadius: BorderRadius.circular(RewardsTokens.cardRadius),
-            boxShadow: RewardsTokens.cardShadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    title,
-                    style: RewardsTokens.text(15, weight: FontWeight.w500),
-                  ),
-                  Text(
-                    'XP is never deducted',
-                    style: RewardsTokens.text(12, color: RewardsTokens.muted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Semantics(
-                label: '$title.$completed',
-                excludeSemantics: true,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final slot = constraints.maxWidth / thresholds.length;
-                    final badgeSize = (slot - 4).clamp(0.0, 54.0);
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned(
-                          left: slot / 2,
-                          right: slot / 2,
-                          top: (badgeSize - _LevelConnector.stroke) / 2,
-                          height: _LevelConnector.stroke,
-                          child: ExcludeSemantics(
-                            child: CustomPaint(
-                              painter: _LevelConnector(
-                                fraction:
-                                    (current - 1) / (thresholds.length - 1),
-                                direction: Directionality.of(context),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final (index, threshold) in thresholds.indexed)
-                              Expanded(
-                                child: _LevelMilestone(
-                                  level: index + 1,
-                                  currentLevel: current,
-                                  label: '${formatXp(threshold)} XP',
-                                  badgeSize: badgeSize,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+        card,
       ],
     );
   }

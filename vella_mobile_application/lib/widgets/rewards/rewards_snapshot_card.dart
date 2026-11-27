@@ -22,10 +22,14 @@ class RewardsSnapshotCard extends StatefulWidget {
     super.key,
     required this.overview,
     required this.onOpen,
+    this.animateHomeEffects = false,
+    this.showGallooner = true,
   });
 
   final RewardsSnapshotData overview;
   final VoidCallback onOpen;
+  final bool animateHomeEffects;
+  final bool showGallooner;
 
   @override
   State<RewardsSnapshotCard> createState() => _RewardsSnapshotCardState();
@@ -33,6 +37,12 @@ class RewardsSnapshotCard extends StatefulWidget {
 
 class _RewardsSnapshotCardState extends State<RewardsSnapshotCard> {
   bool _pressed = false;
+  bool _isVisible = false;
+
+  void _setVisible(bool visible) {
+    if (_isVisible == visible || !mounted) return;
+    setState(() => _isVisible = visible);
+  }
 
   void _highlight(bool pressed) {
     if (_pressed != pressed) setState(() => _pressed = pressed);
@@ -41,6 +51,8 @@ class _RewardsSnapshotCardState extends State<RewardsSnapshotCard> {
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final animate = widget.animateHomeEffects;
+    final active = animate && _isVisible && !reducedMotion;
     final overview = widget.overview;
     final radius = BorderRadius.circular(RewardsTokens.cardRadius);
     return AnimatedScale(
@@ -61,32 +73,42 @@ class _RewardsSnapshotCardState extends State<RewardsSnapshotCard> {
           clipBehavior: Clip.antiAlias,
           borderRadius: radius,
           child: ViewportEntrance(
-            duration: const Duration(milliseconds: 820),
+            duration: Duration(milliseconds: animate ? 1200 : 820),
             startWhenPartiallyVisible: true,
+            onVisibilityChanged: animate ? _setVisible : null,
             builder: (context, entrance) => Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _XpSnapshot(overview: overview, entrance: entrance),
-                const Divider(
-                  height: 1,
-                  indent: _inset,
-                  endIndent: _inset,
-                  color: RewardsTokens.hairline,
+                _XpSnapshot(
+                  overview: overview,
+                  entrance: entrance,
+                  animate: animate,
+                  active: active,
                 ),
-                Semantics(
-                  label: 'Open Rewards',
-                  child: InkWell(
-                    onTap: widget.onOpen,
-                    onHighlightChanged: _highlight,
-                    child: _MilestoneSnapshot(
-                      overview: overview,
-                      entrance: entrance.drive(
-                        CurveTween(curve: const Interval(.16, 1)),
+                if (widget.showGallooner) ...[
+                  const Divider(
+                    height: 1,
+                    indent: _inset,
+                    endIndent: _inset,
+                    color: RewardsTokens.hairline,
+                  ),
+                  Semantics(
+                    label: 'Open Rewards',
+                    child: InkWell(
+                      onTap: widget.onOpen,
+                      onHighlightChanged: _highlight,
+                      child: _MilestoneSnapshot(
+                        overview: overview,
+                        animate: animate,
+                        active: active,
+                        entrance: entrance.drive(
+                          CurveTween(curve: const Interval(.16, 1)),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -97,12 +119,19 @@ class _RewardsSnapshotCardState extends State<RewardsSnapshotCard> {
 }
 
 class _XpSnapshot extends StatelessWidget {
-  const _XpSnapshot({required this.overview, required this.entrance});
+  const _XpSnapshot({
+    required this.overview,
+    required this.entrance,
+    required this.animate,
+    required this.active,
+  });
 
   static const _progressCurve = Cubic(.2, .8, .2, 1);
 
   final RewardsSnapshotData overview;
   final Animation<double> entrance;
+  final bool animate;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +139,16 @@ class _XpSnapshot extends StatelessWidget {
     final nextLevelXp = overview.nextLevelXp;
     final progress = overview.levelProgress;
     final captionStyle = RewardsTokens.text(12, color: _caption);
+    final xpStyle =
+        RewardsTokens.text(
+          46,
+          color: _wine,
+          weight: FontWeight.w700,
+          height: 1.04,
+          letterSpacing: -1.4,
+        ).copyWith(
+          fontFeatures: animate ? const [FontFeature.tabularFigures()] : null,
+        );
     final sheenAnimation = entrance.drive(
       CurveTween(curve: const Interval(.45, 1, curve: Curves.easeInOut)),
     );
@@ -191,13 +230,7 @@ class _XpSnapshot extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            style: RewardsTokens.text(
-                              46,
-                              color: _wine,
-                              weight: FontWeight.w700,
-                              height: 1.04,
-                              letterSpacing: -1.4,
-                            ),
+                            style: xpStyle,
                           ),
                         ),
                       ),
@@ -217,18 +250,28 @@ class _XpSnapshot extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              _SnapshotMascot(entrance: entrance),
+              _SnapshotMascot(
+                entrance: entrance,
+                animate: animate,
+                active: active,
+              ),
             ],
           ),
           const SizedBox(height: 11),
           Semantics(
             label: 'Progress through current level',
-            value: '${(progress * 100).round()}%',
+            value: animate
+                ? '${format(overview.xp)} of ${format(nextLevelXp ?? overview.xp)} XP'
+                : '${(progress * 100).round()}%',
             excludeSemantics: true,
             child: AnimatedBuilder(
               animation: entrance,
               builder: (context, _) => RewardsProgressBar(
-                progress: progress * _progressCurve.transform(entrance.value),
+                progress:
+                    progress *
+                    (animate
+                        ? Curves.easeOutCubic.transform(entrance.value)
+                        : _progressCurve.transform(entrance.value)),
                 fillGradient: const LinearGradient(
                   begin: AlignmentDirectional.centerStart,
                   end: AlignmentDirectional.centerEnd,
@@ -237,8 +280,14 @@ class _XpSnapshot extends StatelessWidget {
                 knobColor: RewardsTokens.white,
                 knobBorderColor: _red,
                 showHighlight: false,
-                sheenAnimation: sheenAnimation,
+                sheenAnimation: animate ? null : sheenAnimation,
                 glowColor: _red,
+                semanticValue: animate
+                    ? '${format(overview.xp)} of ${format(nextLevelXp ?? overview.xp)} XP'
+                    : null,
+                animateEffects: animate,
+                active: active,
+                fillComplete: entrance.status == AnimationStatus.completed,
               ),
             ),
           ),
@@ -270,20 +319,71 @@ class _XpSnapshot extends StatelessWidget {
   }
 }
 
-class _SnapshotMascot extends StatelessWidget {
-  const _SnapshotMascot({required this.entrance});
+class _SnapshotMascot extends StatefulWidget {
+  const _SnapshotMascot({
+    required this.entrance,
+    required this.animate,
+    required this.active,
+  });
 
   final Animation<double> entrance;
+  final bool animate;
+  final bool active;
+
+  @override
+  State<_SnapshotMascot> createState() => _SnapshotMascotState();
+}
+
+class _SnapshotMascotState extends State<_SnapshotMascot>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _idleController;
+
+  void _syncIdleAnimation() {
+    final shouldRun =
+        widget.animate &&
+        widget.active &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (shouldRun) {
+      _idleController ??= AnimationController(
+        vsync: this,
+        duration: const Duration(seconds: 3),
+      );
+      if (!_idleController!.isAnimating) _idleController!.repeat();
+    } else if (_idleController?.isAnimating ?? false) {
+      _idleController!.stop(canceled: false);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncIdleAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SnapshotMascot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncIdleAnimation();
+  }
+
+  @override
+  void dispose() {
+    _idleController?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    const artwork = SizedBox(
+    final artwork = SizedBox(
       width: 76,
       height: 82,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            colors: [Color(0x45FF6B81), Color(0x00FF6B81)],
+            colors: [
+              RewardsTokens.snapshotMascotGlow,
+              RewardsTokens.snapshotMascotGlow.withValues(alpha: 0),
+            ],
             radius: .55,
           ),
         ),
@@ -293,29 +393,99 @@ class _SnapshotMascot extends StatelessWidget {
         ),
       ),
     );
-    if (MediaQuery.disableAnimationsOf(context)) return artwork;
-    return AnimatedBuilder(
-      animation: entrance,
-      child: artwork,
-      builder: (context, child) {
-        final pop = Curves.easeOut.transform(
-          (entrance.value / .76).clamp(0.0, 1.0),
-        );
-        final lift = math.sin(math.pi * pop);
-        return Transform.translate(
-          offset: Offset(0, -4 * lift),
-          child: Transform.scale(scale: 1 + .09 * lift, child: child),
-        );
-      },
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    if (!widget.animate || reducedMotion) {
+      if (reducedMotion) return ExcludeSemantics(child: artwork);
+      return ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: widget.entrance,
+          child: artwork,
+          builder: (context, child) {
+            final pop = Curves.easeOut.transform(
+              (widget.entrance.value / .76).clamp(0.0, 1.0),
+            );
+            final lift = math.sin(math.pi * pop);
+            return Transform.translate(
+              offset: Offset(0, -4 * lift),
+              child: Transform.scale(scale: 1 + .09 * lift, child: child),
+            );
+          },
+        ),
+      );
+    }
+
+    final idle = _idleController;
+    final listenable = idle == null
+        ? widget.entrance
+        : Listenable.merge([widget.entrance, idle]);
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: listenable,
+          builder: (context, _) {
+            final entry = Curves.easeOutBack.transform(
+              (widget.entrance.value / .68).clamp(0.0, 1.0),
+            );
+            final phase = widget.active ? (idle?.value ?? 0) * math.pi * 2 : 0;
+            final breath = math.sin(phase + math.pi / 2);
+            final glowAlpha = (.20 + .07 * breath).clamp(.12, .28);
+            final bob = widget.active ? math.sin(phase) * 5 : 0.0;
+            return SizedBox(
+              width: 76,
+              height: 82,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [
+                          RewardsTokens.snapshotMascotGlow.withValues(
+                            alpha: glowAlpha,
+                          ),
+                          RewardsTokens.snapshotMascotGlow.withValues(alpha: 0),
+                        ],
+                        radius: .55,
+                      ),
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                  Transform.translate(
+                    offset: Offset(0, bob),
+                    child: Transform.scale(
+                      scale: .85 + .15 * entry,
+                      child: Transform.scale(
+                        scaleX: 1 + .04 * breath,
+                        scaleY: 1 - .02 * breath,
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: RewardsDropArtwork(bright: true),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
 
 class _MilestoneSnapshot extends StatelessWidget {
-  const _MilestoneSnapshot({required this.overview, required this.entrance});
+  const _MilestoneSnapshot({
+    required this.overview,
+    required this.entrance,
+    required this.animate,
+    required this.active,
+  });
 
   final RewardsSnapshotData overview;
   final Animation<double> entrance;
+  final bool animate;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -375,6 +545,8 @@ class _MilestoneSnapshot extends StatelessWidget {
                   verified: verified,
                   required: required,
                   entrance: entrance,
+                  animateEffects: animate,
+                  active: active,
                 ),
               ],
             ),

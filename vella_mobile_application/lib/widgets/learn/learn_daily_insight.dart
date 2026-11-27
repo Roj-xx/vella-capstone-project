@@ -8,7 +8,9 @@ import '../profile/verified_donor_card.dart' show CornerRippleCircles;
 import 'learn_shared.dart';
 
 class LearnDailyInsight extends StatefulWidget {
-  const LearnDailyInsight({super.key});
+  const LearnDailyInsight({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   State<LearnDailyInsight> createState() => _LearnDailyInsightState();
@@ -95,7 +97,10 @@ class _LearnDailyInsightState extends State<LearnDailyInsight> {
     final (title, body) = _insights[index];
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.compact ? 0 : 20,
+        vertical: widget.compact ? 4 : 8,
+      ),
       child: Stack(
         children: [
           Positioned(
@@ -154,7 +159,7 @@ class _LearnDailyInsightState extends State<LearnDailyInsight> {
                             ),
                           ),
                         Padding(
-                          padding: const EdgeInsets.all(14),
+                          padding: EdgeInsets.all(widget.compact ? 12 : 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

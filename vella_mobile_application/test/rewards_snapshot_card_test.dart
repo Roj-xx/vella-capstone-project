@@ -14,6 +14,7 @@ Widget home(
   bool reducedMotion = false,
   double textScale = 1,
   double precedingHeight = 0,
+  bool showGallooner = true,
 }) => MaterialApp(
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(
@@ -41,7 +42,11 @@ Widget home(
           child: Column(
             children: [
               SizedBox(height: precedingHeight),
-              RewardsSnapshotCard(overview: rewards, onOpen: openRewards),
+              RewardsSnapshotCard(
+                overview: rewards,
+                onOpen: openRewards,
+                showGallooner: showGallooner,
+              ),
             ],
           ),
         );
@@ -131,6 +136,29 @@ void main() {
     );
     expect(progress.height, 8);
     expect(progress.spacing, 6);
+  });
+
+  testWidgets('Home can hide the Gallooner row without leaving a divider', (
+    tester,
+  ) async {
+    setViewport(tester, const Size(320, 640));
+    await tester.pumpWidget(
+      home(
+        homeRewardsOverview(),
+        reducedMotion: true,
+        textScale: 1.3,
+        showGallooner: false,
+      ),
+    );
+
+    expect(find.text('Level 3'), findsOneWidget);
+    expect(find.text('420  XP'), findsOneWidget);
+    expect(find.text('250 XP'), findsOneWidget);
+    expect(find.text('500 XP'), findsOneWidget);
+    expect(find.text('Gallooner'), findsNothing);
+    expect(find.byType(GalloonerDonationProgress), findsNothing);
+    expect(find.byType(Divider), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the snapshot animates on first view and responds to a press', (
