@@ -1,11 +1,104 @@
 import { Link } from "react-router-dom";
 import vellaLogo from "../assets/vella-landing/vella-white 1.png";
 import androidLogo from "../assets/vella-landing/android-logo.png";
-import { HeroBackground, WebsiteFooter } from "./Home";
+import { APP_VERSION, DOWNLOAD_URL, HeroBackground, WebsiteFooter } from "./Home";
 import "../styles/landing.css";
 
-const DOWNLOAD_URL =
-  "https://github.com/Roj-xx/vella-android-download/releases/download/v1.2.0/vella-v1.2.0.apk";
+// Full release history, newest first. VELLA is in beta, so versions follow
+// 0.x (Semantic Versioning). Releases published before November 2026 were
+// labelled 1.x; `formerly` keeps those original labels visible.
+const RELEASES = [
+  {
+    version: "v0.9.0",
+    build: 9,
+    date: "Upcoming",
+    summary: "Feature-complete beta: rewards, learning and notifications connected end to end.",
+    notes: [
+      "Rewards Hub with real XP, levels, badges, points history and referral codes.",
+      "Opt-in leaderboard (Monthly and All-time) showing display names only.",
+      "Gallooner recognition confirmed by the MBD Team, with event invitations you can accept or decline.",
+      "Learn section with lessons published by the MBD Team and quizzes that earn XP.",
+      "Notifications for drives, matching blood requests, rewards, new lessons and eligibility reminders.",
+      "New Settings page: notification preferences, leaderboard visibility and account deletion requests.",
+      "Redesigned Home screen with Learn and Rewards previews.",
+    ],
+  },
+  {
+    version: "v0.3.0",
+    formerly: "v1.2.0",
+    build: 8,
+    date: "October 5, 2026",
+    summary: "Account security and a redesigned feedback experience.",
+    notes: [
+      "Privacy & Security screen and in-app password change.",
+      "Redesigned feedback form.",
+      "Improvements to profile setup, donor record matching and donation history.",
+      "Faster startup and a smaller app size.",
+    ],
+  },
+  {
+    version: "v0.2.6",
+    formerly: "v1.1.6",
+    date: "September 14, 2026",
+    summary: "A more consistent and polished experience.",
+    notes: [
+      "One consistent style for alerts and messages.",
+      "Better donor record matching and profile management.",
+      "Organized address lists and donation history improvements.",
+    ],
+  },
+  {
+    version: "v0.2.5",
+    formerly: "v1.1.5",
+    date: "September 8, 2026",
+    summary: "Support tools and offline handling.",
+    notes: [
+      "Support section: Help Center, Send Feedback and About VELLA.",
+      "Clear screen when there is no internet connection.",
+    ],
+  },
+  {
+    version: "v0.2.4",
+    formerly: "v1.1.4",
+    date: "September 8, 2026",
+    summary: "Announcements and Google sign-in.",
+    notes: [
+      "System-wide announcements from the System Admin.",
+      "Sign up and sign in with Google.",
+      "Updated app icon and bug fixes.",
+    ],
+  },
+  {
+    version: "v0.2.2",
+    formerly: "v1.1.2",
+    date: "September 7, 2026",
+    summary: "Minimum viable product update.",
+    notes: ["Fixes and refinements to the first MVP build."],
+  },
+  {
+    version: "v0.2.1",
+    formerly: "v1.1.1",
+    date: "September 6, 2026",
+    summary: "Minimum viable product.",
+    notes: ["First MVP build of the VELLA Android application."],
+  },
+  {
+    version: "v0.1.1",
+    formerly: "v1.0.1",
+    date: "September 6, 2026",
+    summary: "First beta release.",
+    notes: ["Beta build for early testing."],
+  },
+  {
+    version: "v0.1.0",
+    formerly: "v1.0.0",
+    date: "September 5, 2026",
+    summary: "Initial public release.",
+    notes: ["First public build of the VELLA Android application."],
+  },
+];
+
+const PUBLISHED = RELEASES.find((release) => release.version === APP_VERSION) || RELEASES[1];
 
 function ReleasesNav() {
   return (
@@ -30,8 +123,8 @@ function ReleasesHero() {
         <p className="releases-eyebrow">VELLA Android Application</p>
         <h1 className="releases-title">Release Notes</h1>
         <p className="releases-sub">
-          Everything that's new, changed, and improved in the latest version of the
-          VELLA Android app.
+          Every release of the VELLA Android app, from the first build to the
+          latest beta.
         </p>
         <div className="releases-btn-row">
           <a className="download-button" href={DOWNLOAD_URL} download>
@@ -50,93 +143,53 @@ function ReleasesContent() {
       <div className="releases-inner">
         <article className="release-card">
           <header className="release-card-head">
-            <span className="release-badge">Beta Release</span>
-            <h2 className="release-title">VELLA Android Application — v1.2.0</h2>
+            <span className="release-badge">Beta</span>
+            <h2 className="release-title">Release History</h2>
             <p className="release-subtitle">Virtual Enhanced Lifeline for Lifeblood Accessibility</p>
             <p className="release-p">
-              This release introduces account security controls, a redesigned in-app
-              feedback experience, and a range of improvements to profile setup,
-              donor records, and donation history.
+              VELLA is in beta, so its versions start with <strong>0</strong>.
+              Version <strong>1.0.0</strong> is reserved for the first stable release.
             </p>
           </header>
 
-          <h3 className="release-h2">What's New</h3>
-
-          <h4 className="release-h3">Privacy &amp; Security</h4>
-          <ul className="release-list">
-            <li>Added a dedicated <strong>Privacy &amp; Security</strong> screen, now accessible from the side menu.</li>
-            <li>Displays the email address currently signed in to your account.</li>
-            <li>Quick access to the VELLA <strong>Privacy Policy</strong> and <strong>Terms &amp; Conditions</strong>.</li>
-            <li>Terms &amp; Conditions now open in a read-only view, since accepting them is already required when creating an account.</li>
-          </ul>
-
-          <h4 className="release-h3">Change Password</h4>
-          <ul className="release-list">
-            <li>Added the ability to change your account password <strong>directly within the app</strong>.</li>
-            <li>No email link or external redirect required — the update completes immediately.</li>
-            <li>Requires your current password for verification, and enforces the same password strength rules used at registration.</li>
-            <li>Live password strength indicator to help you meet the requirements before submitting.</li>
-            <li>Warns you if the new password matches your current password.</li>
-            <li>Available for accounts signed in with an email and password. Social sign-in accounts do not use a password.</li>
-          </ul>
-
-          <h4 className="release-h3">Redesigned Feedback Experience</h4>
-          <ul className="release-list">
-            <li>Rebuilt the in-app feedback screen for a clearer and simpler way to share your experience.</li>
-            <li>Rate your experience and add comments in a single, streamlined form.</li>
-            <li>Your feedback is recorded against your account, with the date it was received shown accurately.</li>
-            <li>Improved reliability and error handling when submitting feedback.</li>
-          </ul>
-
-          <h4 className="release-h3">Profile Setup Improvements</h4>
-          <ul className="release-list">
-            <li>Improved profile setup flow for a smoother and more reliable first-time experience.</li>
-            <li>Refined validation and handling of donor identification details.</li>
-            <li>Improved editing of existing profile information.</li>
-          </ul>
-
-          <h4 className="release-h3">Donor Record Handling</h4>
-          <ul className="release-list">
-            <li>Improved matching of submitted information against existing donor records.</li>
-            <li>Clearer handling and presentation of duplicate record matches.</li>
-          </ul>
-
-          <h4 className="release-h3">Donation History</h4>
-          <ul className="release-list">
-            <li>Fixed the <strong>Recent Summary</strong> so it shows your <strong>next eligible donation date</strong> instead of your last donation date.</li>
-            <li>Standardized date formatting across the application for a consistent display.</li>
-          </ul>
-
-          <h4 className="release-h3">Performance and Stability</h4>
-          <ul className="release-list">
-            <li>Improved application startup and overall responsiveness.</li>
-            <li>Reduced the installed app size through build optimization.</li>
-            <li>Fixed various minor bugs identified during testing.</li>
-          </ul>
+          {RELEASES.map((release) => (
+            <section key={release.version} aria-labelledby={`release-${release.version}`}>
+              <h3 className="release-h2" id={`release-${release.version}`}>
+                {release.version} · {release.date}
+              </h3>
+              <p className="release-subtitle">
+                {release.summary}
+                {release.formerly && ` (formerly ${release.formerly})`}
+              </p>
+              <ul className="release-list" style={{ marginTop: "1rem" }}>
+                {release.notes.map((note) => <li key={note}>{note}</li>)}
+              </ul>
+            </section>
+          ))}
 
           <h3 className="release-h2">Version Information</h3>
           <div className="release-table-wrap">
             <table className="release-table">
               <tbody>
                 <tr><th>Application</th><td>VELLA — Virtual Enhanced Lifeline for Lifeblood Accessibility</td></tr>
-                <tr><th>Application Version</th><td><code>1.2.0 (Build 8)</code></td></tr>
-                <tr><th>Release Version</th><td><code>v1.2.0</code></td></tr>
+                <tr><th>Latest Published Version</th><td><code>{PUBLISHED.version.slice(1)} (Build {PUBLISHED.build})</code></td></tr>
                 <tr><th>Release Type</th><td>Beta</td></tr>
                 <tr><th>Platform</th><td>Android</td></tr>
-                <tr><th>Build Type</th><td>Release</td></tr>
               </tbody>
             </table>
+          </div>
+          <div className="release-note">
+            <strong>About the version numbers:</strong> releases published before
+            November 2026 were labelled 1.x. They were renumbered to 0.x to show that
+            VELLA is still in beta. Only the labels changed; each release is the same
+            build as before.
           </div>
 
           <h3 className="release-h2">Beta Testing</h3>
           <p className="release-p">
-            This release is intended for <strong>beta testing and system evaluation</strong>.
+            These releases are intended for <strong>beta testing and system evaluation</strong>.
             Testers are encouraged to report bugs, unexpected behavior, performance
-            issues, or other concerns encountered while using the application.
-          </p>
-          <p className="release-p">
-            Feedback gathered during this testing period will be used to further
-            improve the functionality, reliability, and usability of VELLA.
+            issues, or other concerns through <strong>Send Feedback</strong> in the app.
           </p>
           <div className="release-note">
             <strong>Note:</strong> VELLA is an ongoing project. Features and
@@ -156,17 +209,13 @@ function ReleasesContent() {
   );
 }
 
-function ReleasesFooter() {
-  return <WebsiteFooter />;
-}
-
 export default function ReleaseNotes() {
   return (
     <main className="vella-landing-page">
       <ReleasesNav />
       <ReleasesHero />
       <ReleasesContent />
-      <ReleasesFooter />
+      <WebsiteFooter />
     </main>
   );
 }

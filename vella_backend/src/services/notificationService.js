@@ -1,6 +1,7 @@
 const { admin, db, FieldValue } = require("../config/firebase");
 const { DONOR_STATUS } = require("../constants/enums");
 const { buildFullName } = require("../helpers/nameHelpers");
+const { categoryOf, isMuted } = require("../helpers/notificationPrefs");
 
 // ---------------------------------------------------------------------------
 // Notification feature (add-on — self-contained, no behavior change elsewhere).
@@ -54,6 +55,12 @@ const waitForServerTimestamp = (docRef) => docRef.get();
  */
 const notifyUser = async (recipientUid, { type, title, message, refs }) => {
     if (!recipientUid) return;
+
+    // Respect the donor's notification settings for optional categories.
+    if (categoryOf(type)) {
+        const user = await db.collection("users").doc(recipientUid).get();
+        if (isMuted(user.data()?.notificationPrefs, type, refs)) return;
+    }
 
     const notificationRef = db
         .collection("users")

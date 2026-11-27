@@ -16,8 +16,7 @@ class PrivacySecurityScreen extends StatelessWidget {
   static const String _privacyPolicyUrl =
       'https://vella-savinglives.com/privacy-policy';
 
-  String? get _signedInEmail =>
-      FirebaseAuth.instance.currentUser?.email;
+  String? get _signedInEmail => FirebaseAuth.instance.currentUser?.email;
 
   /// False kapag ang account ay hindi naka-link sa email/password
   /// (e.g. Google sign-in only), kaya hindi pwedeng magpalit ng password.
@@ -28,10 +27,7 @@ class PrivacySecurityScreen extends StatelessWidget {
   }
 
   void _openScreen(BuildContext context, Widget screen) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   Future<void> _openPrivacyPolicy(BuildContext context) async {
@@ -47,46 +43,6 @@ class PrivacySecurityScreen extends StatelessWidget {
         message: 'Unable to open the privacy policy. Please try again.',
       );
     }
-  }
-
-  Widget _sectionLabel(String label) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'GoogleSans',
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF98A2B3),
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
-
-  Widget _card(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: Color(0xFFF2F4F7)),
-            children[i],
-          ],
-        ],
-      ),
-    );
   }
 
   Widget _accountEmailCard() {
@@ -189,8 +145,8 @@ class PrivacySecurityScreen extends StatelessWidget {
             children: [
               _accountEmailCard(),
               const SizedBox(height: 24),
-              _sectionLabel('PASSWORD & SECURITY'),
-              _card([
+              SideMenuSectionLabel('PASSWORD & SECURITY'),
+              SideMenuCard([
                 SideMenuItemTile(
                   icon: Icons.lock_outline_rounded,
                   iconBgColor: const Color(0xFFFFF1F1),
@@ -199,12 +155,13 @@ class PrivacySecurityScreen extends StatelessWidget {
                   subtitle: canChangePassword
                       ? 'Update the password for your account'
                       : 'Not available for social sign-in accounts',
-                  onTap: () => _openScreen(context, const ChangePasswordScreen()),
+                  onTap: () =>
+                      _openScreen(context, const ChangePasswordScreen()),
                 ),
               ]),
               const SizedBox(height: 24),
-              _sectionLabel('PRIVACY'),
-              _card([
+              SideMenuSectionLabel('PRIVACY'),
+              SideMenuCard([
                 SideMenuItemTile(
                   icon: Icons.policy_outlined,
                   iconBgColor: const Color(0xFFFFF1F1),
