@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 import 'privacy_security_screen.dart';
+import 'settings_screen.dart';
 import 'side_menu_item_tile.dart';
-import 'side_menu_placeholder_screen.dart';
 
 class SideMenuAccountSection extends StatelessWidget {
   const SideMenuAccountSection({super.key});
 
-  void _navigateTo(BuildContext context, String title) {
+  void _openSettings(BuildContext context) {
     Navigator.pop(context); // Isara muna ang Side Menu Drawer
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => SideMenuPlaceholderScreen(title: title),
-      ),
+      MaterialPageRoute(builder: (context) => const SettingsScreen()),
     );
   }
 
@@ -61,8 +59,8 @@ class SideMenuAccountSection extends StatelessWidget {
                 iconBgColor: const Color(0xFFFFF1F1),
                 iconColor: const Color(0xFFB42318),
                 title: 'Settings',
-                subtitle: 'App preferences and configurations',
-                onTap: () => _navigateTo(context, 'Settings'),
+                subtitle: 'Notifications, leaderboard and account',
+                onTap: () => _openSettings(context),
               ),
               const Divider(height: 1, color: Color(0xFFF2F4F7)),
               SideMenuItemTile(

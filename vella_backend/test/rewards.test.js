@@ -151,3 +151,19 @@ test("eligibility reminders: due on the date and for 7 days after", () => {
     assert.equal(eligibilityReminderDue("2026-08-27", "2026-12-05"), null); // too old
     assert.equal(eligibilityReminderDue(null, "2026-11-27"), null);
 });
+
+test("notification settings mute only optional categories", () => {
+    const { isMuted, withDefaults, categoryOf } = require("../src/helpers/notificationPrefs");
+    const off = { drives: false, requests: false, rewards: false, learn: false, reminders: false };
+    assert.equal(isMuted(off, "drive_created"), true);
+    assert.equal(isMuted(off, "level_up"), true);
+    assert.equal(isMuted(off, "learn_content_published"), true);
+    assert.equal(isMuted(off, "eligibility_reminder"), true);
+    assert.equal(isMuted(off, "request_created", { urgent: false }), true);
+    assert.equal(isMuted(off, "request_created", { urgent: true }), false); // urgent always
+    assert.equal(isMuted(off, "application_approved"), false); // never optional
+    assert.equal(isMuted(off, "recognition_invitation"), false);
+    assert.equal(isMuted(undefined, "drive_created"), false); // default on
+    assert.equal(categoryOf("announcement"), null);
+    assert.deepEqual(withDefaults({ learn: false }), { drives: true, requests: true, rewards: true, learn: false, reminders: true });
+});

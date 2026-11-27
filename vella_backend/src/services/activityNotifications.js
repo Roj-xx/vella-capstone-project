@@ -85,7 +85,7 @@ const notifyRequest = (kind, request) =>
                 type: kind === "created" ? "request_created" : "request_updated",
                 title: `${urgent ? "Urgent: " : ""}${request.bloodTypeNeeded} blood needed`,
                 message: `${request.title} · ${when(request, "requestDate")} at ${place(request)}. You match this request.`,
-                refs: requestRefs(request),
+                refs: { ...requestRefs(request), urgent },
             });
             return;
         }

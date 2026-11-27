@@ -9,7 +9,7 @@ class AboutVellaScreen extends StatelessWidget {
   const AboutVellaScreen({super.key});
 
   /// Ang version at build number ay galing sa `version:` field ng
-  /// pubspec.yaml (e.g. `1.2.0+8`). Awtomatikong ipinapasa ito ng Flutter
+  /// pubspec.yaml (e.g. `0.9.0+9`). Awtomatikong ipinapasa ito ng Flutter
   /// tool bilang `FLUTTER_BUILD_NAME` at `FLUTTER_BUILD_NUMBER` dart-define
   /// sa bawat build, kaya pubspec ang single source of truth at hindi na
   /// nang mag-drift ang in-app label.
@@ -18,11 +18,11 @@ class AboutVellaScreen extends StatelessWidget {
   /// walang define (hal. handcrafted na `flutter run` konfigurasyon).
   static const String _appVersion = String.fromEnvironment(
     'FLUTTER_BUILD_NAME',
-    defaultValue: '1.2.0',
+    defaultValue: '0.9.0',
   );
   static const String _buildNumber = String.fromEnvironment(
     'FLUTTER_BUILD_NUMBER',
-    defaultValue: '8',
+    defaultValue: '9',
   );
   static const String _facebookUrl = 'https://www.facebook.com/vella.savinglives';
 

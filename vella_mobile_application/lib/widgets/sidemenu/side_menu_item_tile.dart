@@ -6,7 +6,10 @@ class SideMenuItemTile extends StatelessWidget {
   final Color iconColor;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  /// Replaces the default chevron (e.g. a Switch).
+  final Widget? trailing;
 
   const SideMenuItemTile({
     super.key,
@@ -16,6 +19,7 @@ class SideMenuItemTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.trailing,
   });
 
   @override
@@ -64,14 +68,71 @@ class SideMenuItemTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFFD0D5DD),
-                size: 20,
-              ),
+              trailing ??
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFFD0D5DD),
+                    size: 20,
+                  ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Grey uppercase label above a group of side-menu tiles.
+class SideMenuSectionLabel extends StatelessWidget {
+  const SideMenuSectionLabel(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'GoogleSans',
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF98A2B3),
+          letterSpacing: 0.8,
+        ),
+      ),
+    );
+  }
+}
+
+/// White rounded card that groups tiles with dividers between them.
+class SideMenuCard extends StatelessWidget {
+  const SideMenuCard(this.children, {super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: Color(0xFFF2F4F7)),
+            children[i],
+          ],
+        ],
       ),
     );
   }
