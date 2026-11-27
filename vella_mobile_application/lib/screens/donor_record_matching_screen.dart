@@ -66,10 +66,9 @@ class _FieldCheckItem {
 class DonorRecordMatchingScreen extends StatefulWidget {
   final DonorMatchInfo info;
 
-  /// Hook para sa backend team — dito ipapasok ang totoong API call papunta
-  /// sa database. Kung wala pang backend, gagamitin ang default mock sa
-  /// ibaba (laging "matched" pagkalipas ng ilang segundo).
-  final Future<bool> Function(DonorMatchInfo info)? onCheckRecord;
+  /// Checks the backend for an existing donor record (required; there is no
+  /// offline fallback).
+  final Future<bool> Function(DonorMatchInfo info) onCheckRecord;
 
   /// Email + password ng registrant — ipapasa sa DonorRecordFoundScreen para
   /// i-link sa natuklasang manual account kapag kinumpirma ang record.
@@ -83,7 +82,7 @@ class DonorRecordMatchingScreen extends StatefulWidget {
   const DonorRecordMatchingScreen({
     super.key,
     required this.info,
-    this.onCheckRecord,
+    required this.onCheckRecord,
     required this.email,
     required this.password,
     this.googleCredential,
@@ -146,7 +145,7 @@ class _DonorRecordMatchingScreenState extends State<DonorRecordMatchingScreen>
   }
 
   Future<void> _runMatchSequence() async {
-    final matcher = widget.onCheckRecord ?? _mockCheckRecord;
+    final matcher = widget.onCheckRecord;
 
     final results = await Future.wait([
       matcher(widget.info),
@@ -233,11 +232,6 @@ class _DonorRecordMatchingScreenState extends State<DonorRecordMatchingScreen>
       if (!mounted) return;
       Navigator.of(context).pop(DonorRecordDecision.noMatch);
     }
-  }
-
-  Future<bool> _mockCheckRecord(DonorMatchInfo info) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    return true; 
   }
 
   @override

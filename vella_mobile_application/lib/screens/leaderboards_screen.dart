@@ -57,6 +57,17 @@ class _LeaderboardsScreenState extends State<LeaderboardsScreen> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                         sliver: SliverList.list(
                           children: [
+                            _PeriodTabs(
+                              selected: LeaderboardService.effectivePeriod(
+                                _category,
+                                widget.service.period,
+                              ),
+                              allTimeOnly:
+                                  _category ==
+                                  LeaderboardCategory.bloodDonations,
+                              onSelected: widget.service.setPeriod,
+                            ),
+                            const SizedBox(height: 12),
                             _VisibilityCard(
                               visible: results.visible,
                               onChanged: widget.service.setVisibility,
@@ -301,6 +312,67 @@ class _CategoryTabs extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+class _PeriodTabs extends StatelessWidget {
+  const _PeriodTabs({
+    required this.selected,
+    required this.allTimeOnly,
+    required this.onSelected,
+  });
+  final LeaderboardPeriod selected;
+  final bool allTimeOnly;
+  final ValueChanged<LeaderboardPeriod> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      for (final period in LeaderboardPeriod.values)
+        Semantics(
+          selected: selected == period,
+          button: true,
+          enabled: !(allTimeOnly && period == LeaderboardPeriod.monthly),
+          child: Material(
+            color: selected == period ? _burgundy : Colors.transparent,
+            shape: StadiumBorder(
+              side: BorderSide(color: selected == period ? _burgundy : _border),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: allTimeOnly && period == LeaderboardPeriod.monthly
+                  ? null
+                  : () => onSelected(period),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                child: Text(
+                  period.label,
+                  style: RewardsTokens.text(
+                    11,
+                    color: selected == period
+                        ? Colors.white
+                        : allTimeOnly && period == LeaderboardPeriod.monthly
+                        ? RewardsTokens.leaderboardMuted.withValues(alpha: .45)
+                        : RewardsTokens.leaderboardMuted,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      if (allTimeOnly)
+        Text(
+          'Donations are ranked all-time only.',
+          style: RewardsTokens.text(10, color: RewardsTokens.leaderboardMuted),
+        ),
+    ],
   );
 }
 

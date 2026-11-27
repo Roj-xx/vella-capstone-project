@@ -1,3 +1,4 @@
+const { findReferrerUid } = require("./rewardsService");
 const { db, FieldValue } = require("../config/firebase");
 const {
     USER_ROLE,
@@ -32,7 +33,11 @@ const createUserProfile = async (uid, email, profile) => {
         throw new Error("User profile already exists.");
     }
 
+    // Invalid or unknown codes are ignored; the app validates them first.
+    const referredBy = await findReferrerUid(profile?.referralCode, uid);
+
     await userRef.set({
+        ...(referredBy ? { referredBy } : {}),
         email,
         role: USER_ROLE.USER,
         accountStatus: ACCOUNT_STATUS.ACTIVE,

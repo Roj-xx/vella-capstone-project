@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/theme.dart';
+import '../../services/learn_content_service.dart';
 import 'learn_quiz_hub.dart';
 import 'learn_shared.dart';
 import 'learn_youtube_video.dart';
@@ -26,9 +27,13 @@ class LearnReadingLibrary extends StatefulWidget {
     required String lessonId,
     required LearnQuizComplete onComplete,
   }) {
-    final lesson = _lessons.firstWhere((item) => item.id == lessonId);
+    final lesson = _activeLessons().firstWhere((item) => item.id == lessonId);
     return _LessonQuiz.open(context, lesson: lesson, onComplete: onComplete);
   }
+
+  @visibleForTesting
+  static List<String> debugLessonTitles() =>
+      [for (final lesson in _activeLessons()) lesson.title];
 
   @override
   State<LearnReadingLibrary> createState() => _LearnReadingLibraryState();
@@ -38,6 +43,16 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   String _filter = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    LearnContentService.current.addListener(_onContentChanged);
+  }
+
+  void _onContentChanged() {
+    if (mounted) setState(() {});
+  }
 
   static const _filters = [
     'All',
@@ -49,6 +64,7 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
 
   @override
   void dispose() {
+    LearnContentService.current.removeListener(_onContentChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -127,7 +143,7 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
   @override
   Widget build(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final lessons = _lessons.where((lesson) {
+    final lessons = _activeLessons().where((lesson) {
       final matchesQuery =
           query.isEmpty ||
           lesson.title.toLowerCase().contains(query) ||
@@ -323,7 +339,9 @@ class _LearnReadingLibraryState extends State<LearnReadingLibrary> {
 
 LearnVideoContent? _debugVideo(String lessonId) {
   const url = String.fromEnvironment('VELLA_LEARN_DEMO_YOUTUBE');
-  if (!kDebugMode || url.isEmpty || lessonId != 'lesson-components') return null;
+  if (!kDebugMode || url.isEmpty || lessonId != 'lesson-components') {
+    return null;
+  }
   return const LearnVideoContent(title: 'YouTube player demo', youtubeUrl: url);
 }
 
@@ -361,6 +379,67 @@ class _LessonQuestion {
   final String prompt, explanation;
   final List<String> options;
   final int answer;
+}
+
+// Bundled lessons with the web editor's published changes applied: edited
+// lessons replace their bundled copy, hidden ones are removed and new
+// published lessons are added. Images must be bundled assets.
+List<_BloodLesson> _activeLessons() {
+  final content = LearnContentService.current.value;
+  if (content.isEmpty) return _lessons;
+
+  final assets = {
+    for (final lesson in _lessons) lesson.image.split('/').last: lesson.image,
+  };
+  _BloodLesson fromRecord(Map<String, dynamic> record, _BloodLesson? base) {
+    final quiz = content.byId('${record['quiz'] ?? ''}');
+    final questions = [
+      for (final q in (quiz?['questions'] as List? ?? const []))
+        if (q is Map &&
+            q['prompt'] is String &&
+            q['options'] is List &&
+            q['answer'] is num)
+          _LessonQuestion(
+            q['prompt'] as String,
+            [for (final option in q['options'] as List) '$option'],
+            (q['answer'] as num).toInt(),
+            '${q['explanation'] ?? ''}',
+          ),
+    ];
+    final sections = [
+      for (final text in (record['sections'] as List? ?? const []))
+        if ('$text'.trim().isNotEmpty) '$text',
+    ];
+    return _BloodLesson(
+      id: '${record['id']}',
+      title: '${record['title'] ?? base?.title ?? ''}',
+      category: '${record['category'] ?? base?.category ?? 'Learn'}',
+      minutes: (record['minutes'] as num?)?.toInt() ?? base?.minutes ?? 3,
+      image:
+          assets['${record['image'] ?? ''}'] ??
+          base?.image ??
+          _lessons.first.image,
+      icon: base?.icon ?? Icons.menu_book_rounded,
+      summary: '${record['summary'] ?? base?.summary ?? ''}',
+      sections: sections.isEmpty ? base?.sections ?? const [] : sections,
+      takeaway: '${record['takeaway'] ?? base?.takeaway ?? ''}',
+      sourceTitle: '${record['source'] ?? base?.sourceTitle ?? ''}',
+      sourceUrl: '${record['url'] ?? base?.sourceUrl ?? ''}',
+      questions: questions.isEmpty ? base?.questions ?? const [] : questions,
+    );
+  }
+
+  final bundledIds = {for (final lesson in _lessons) lesson.id};
+  return [
+    for (final lesson in _lessons)
+      if (content.byId(lesson.id) case final record?)
+        fromRecord(record, lesson)
+      else if (!content.hiddenIds.contains(lesson.id))
+        lesson,
+    for (final record in content.records)
+      if (record['type'] == 'Lesson' && !bundledIds.contains(record['id']))
+        fromRecord(record, null),
+  ];
 }
 
 const _lessons = <_BloodLesson>[

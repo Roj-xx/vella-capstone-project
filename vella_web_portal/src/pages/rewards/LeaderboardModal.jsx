@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiSearch, FiX } from "react-icons/fi";
 import { FaTrophy } from "react-icons/fa";
-import { getRankedLeaderboardRows } from "./rewardsUtils";
+import { formatLeaderboardMetric, getRankedLeaderboardRows, periodFor } from "./rewardsUtils";
 
 const categories = ["Overall XP", "Blood Donations", "Referrals", "Learning"];
 const pageSize = 25;
@@ -11,20 +11,13 @@ function initials(username) {
   return username.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 }
 
-function metricLabel(category, value) {
-  if (category === "Overall XP") return `${value.toLocaleString()} XP`;
-  if (category === "Blood Donations") return `${value.toLocaleString()} ${value === 1 ? "donation" : "donations"}`;
-  if (category === "Referrals") return `${value.toLocaleString()} ${value === 1 ? "referral" : "referrals"}`;
-  return `${value.toLocaleString()} ${value === 1 ? "lesson" : "lessons"}`;
-}
-
 function focusableElements(dialog) {
   return [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
 }
 
 export default function LeaderboardModal({ donors, initialCategory, initialPeriod, returnFocusRef, onClose }) {
   const [category, setCategory] = useState(initialCategory);
-  const [period, setPeriod] = useState(initialPeriod);
+  const [chosenPeriod, setPeriod] = useState(initialPeriod);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loadedView, setLoadedView] = useState("");
@@ -33,6 +26,7 @@ export default function LeaderboardModal({ donors, initialCategory, initialPerio
   const categoryTabsRef = useRef(null);
   const periodTabsRef = useRef(null);
 
+  const period = periodFor(category, chosenPeriod);
   const rankedRows = useMemo(() => getRankedLeaderboardRows(donors, category, period), [donors, category, period]);
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -122,7 +116,7 @@ export default function LeaderboardModal({ donors, initialCategory, initialPerio
           </div>
           <div className="rwl-controls-row">
             <div className="rwl-period-tabs" role="tablist" aria-label="Leaderboard period" ref={periodTabsRef} onKeyDown={(event) => onTabKeyDown(event, periodTabsRef)}>
-              <button id="rwl-period-monthly" type="button" role="tab" aria-selected={period === "monthly"} aria-controls="rwl-list-panel" tabIndex={period === "monthly" ? 0 : -1} className={period === "monthly" ? "is-active" : ""} onClick={() => changePeriod("monthly")}>Monthly</button>
+              <button id="rwl-period-monthly" type="button" role="tab" aria-selected={period === "monthly"} aria-controls="rwl-list-panel" tabIndex={period === "monthly" ? 0 : -1} className={period === "monthly" ? "is-active" : ""} disabled={category === "Blood Donations"} title={category === "Blood Donations" ? "Blood donations are ranked all-time only" : undefined} onClick={() => changePeriod("monthly")}>Monthly</button>
               <button id="rwl-period-allTime" type="button" role="tab" aria-selected={period === "allTime"} aria-controls="rwl-list-panel" tabIndex={period === "allTime" ? 0 : -1} className={period === "allTime" ? "is-active" : ""} onClick={() => changePeriod("allTime")}>All-time</button>
             </div>
             <label className="rwl-search"><FiSearch aria-hidden="true" /><input ref={searchRef} type="search" placeholder="Search username" aria-label="Search leaderboard username" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
@@ -137,7 +131,7 @@ export default function LeaderboardModal({ donors, initialCategory, initialPerio
                   <span className="rwl-rank">#{donor.rank}</span>
                   <span className="rwl-avatar" aria-hidden="true">{initials(donor.username)}</span>
                   <strong className="rwl-username">{donor.username}</strong>
-                  <span className="rwl-metric">{metricLabel(category, donor.metricValue)}</span>
+                  <span className="rwl-metric">{formatLeaderboardMetric(donor.metricValue, category)}</span>
                   <span className="rwl-level" aria-label={`Level ${donor.level}`}>{donor.level}</span>
                 </li>)}</ol>}
         </div>

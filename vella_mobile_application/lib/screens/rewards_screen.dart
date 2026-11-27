@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/models/gallooner_recognition.dart';
@@ -8,6 +7,7 @@ import '../core/models/rewards_models.dart';
 import '../core/theme/app_colors.dart';
 import '../services/leaderboard_service.dart';
 import '../services/rewards_service.dart';
+import '../widgets/rewards/rewards_preview_data.dart';
 import '../widgets/rewards/rewards_widgets.dart';
 import 'gallooner_recognition_screen.dart';
 import 'leaderboards_screen.dart';
@@ -39,15 +39,30 @@ class _RewardsScreenState extends State<RewardsScreen> {
   static const _twoColumnMaxWidth = 1120.0;
   static const _wideInset = 24.0;
   static const _columnGap = 24.0;
-  static final _service = RewardsService();
-  static final _leaderboardService = LeaderboardService();
-  static final _mockOverview = _service.getMockOverview();
-  static final _specialBadges = _service.getMockSpecialBadges();
+  static final _emptyOverview = RewardsOverview.fromXp(
+    totalXp: 0,
+    verifiedCompletedDonations: 0,
+    galloonerRequiredDonations: GalloonerRecognition.requiredDonations,
+    galloonerStatus: 'In Progress',
+    achievements: const [],
+    recognitions: const [],
+    leaderboard: const LeaderboardPreview(
+      category: 'Overall XP',
+      period: 'All time',
+      rank: 0,
+      totalParticipants: 0,
+      xp: 0,
+    ),
+  );
   final _milestoneKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    // Always refresh: the hub must show the donor's latest verified activity.
+    if (widget.overview == null) {
+      _refresh();
+    }
     if (widget.showMilestone) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -57,9 +72,20 @@ class _RewardsScreenState extends State<RewardsScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    try {
+      await RewardsService().load();
+      await (widget.leaderboardService ?? LeaderboardService.shared).load();
+    } catch (error) {
+      debugPrint('Failed to load rewards: $error');
+    }
+  }
+
   GalloonerRecognition _recognition(int verifiedDonations) {
     if (widget.galloonerRecognition case final recognition?) return recognition;
-    if (widget.overview == null) return _service.getMockGalloonerRecognition();
+    if (RewardsService.current.value case final me? when widget.overview == null) {
+      return me.recognition;
+    }
     return GalloonerRecognition(
       donations: [
         for (
@@ -82,9 +108,14 @@ class _RewardsScreenState extends State<RewardsScreen> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<RewardsMe?>(
+    valueListenable: RewardsService.current,
+    builder: (context, me, _) => _build(context, me),
+  );
+
+  Widget _build(BuildContext context, RewardsMe? me) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final overview = widget.overview ?? _mockOverview;
+    final overview = widget.overview ?? me?.overview ?? _emptyOverview;
     final verifiedDonations = overview.verifiedCompletedDonations;
     final topSections = [
       _section(RewardsSummaryCard(overview: overview, expand: true)),
@@ -93,9 +124,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
           overview: overview,
           onSeeAll: () => Navigator.of(context).push<void>(
             MaterialPageRoute(
-              builder: (_) => widget.overview == null
-                  ? const LevelsScreen()
-                  : LevelsScreen(totalXp: overview.totalXp),
+              builder: (_) => LevelsScreen(totalXp: overview.totalXp),
             ),
           ),
         ),
@@ -108,10 +137,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
               ? null
               : () {
                   final recognition = _recognition(verifiedDonations);
-                  final isMockJourney = identical(
-                    recognition,
-                    _service.getMockGalloonerRecognition(),
-                  );
                   Navigator.of(context).push<void>(
                     MaterialPageRoute(
                       settings: const RouteSettings(
@@ -119,12 +144,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       ),
                       builder: (_) => GalloonerRecognitionScreen(
                         recognition: recognition,
-                        showDemo:
-                            isMockJourney &&
-                            const bool.fromEnvironment(
-                              'GALLOONER_DEMO',
-                              defaultValue: kDebugMode,
-                            ),
                       ),
                     ),
                   );
@@ -142,17 +161,18 @@ class _RewardsScreenState extends State<RewardsScreen> {
         : topSections;
     final leaderboard = _section(
       _LeaderboardPreview(
-        service: widget.leaderboardService ?? _leaderboardService,
+        service: widget.leaderboardService ?? LeaderboardService.shared,
       ),
     );
     final badges = _section(
       BadgesPreviewCard(
-        achievements: _mockOverview.achievements,
-        specialBadges: _specialBadges,
-        showUnlockDemo: true,
+        achievements: overview.achievements,
+        specialBadges: me?.specialBadges ?? const [],
       ),
     );
-    const pointsHistory = PointsHistoryPreviewCard();
+    final pointsHistory = PointsHistoryPreviewCard(
+      key: ValueKey(RewardsPreviewData.points),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,

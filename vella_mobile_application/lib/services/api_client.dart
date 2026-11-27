@@ -5,7 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 class ApiClient {
-  static const String host = 'https://vella-capstone-project.onrender.com';
+  // Override for local testing: --dart-define=API_HOST=http://localhost:5000
+  static const String host = String.fromEnvironment(
+    'API_HOST',
+    defaultValue: 'https://vella-capstone-project.onrender.com',
+  );
   static const String baseUrl = '$host/api/v1';
 
   // Generous because the Render free tier can take ~50s to wake up.

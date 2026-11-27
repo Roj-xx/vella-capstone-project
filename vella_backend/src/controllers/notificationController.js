@@ -6,6 +6,8 @@ const {
     setDeviceToken,
     notifyAllMobileUsers,
 } = require("../services/notificationService");
+const { checkStaffAlertsSafe } = require("../services/staffAlerts");
+const { USER_ROLE } = require("../constants/enums");
 
 const {
     successResponse,
@@ -23,6 +25,9 @@ const handleError = (res, error) => {
 const getNotificationsHandler = async (req, res) => {
     try {
         const { uid } = req.user;
+
+        // Staff polling doubles as the trigger for low collection/turnout alerts.
+        if (req.account?.role === USER_ROLE.SYSTEM_USER) checkStaffAlertsSafe();
 
         const limit = Number.parseInt(req.query.limit, 10);
 

@@ -41,7 +41,7 @@ function DonationTimeline({ donations, isLoading }) {
                 <div className="rwm-entry-top"><span className="rwm-entry-type">{record.type === "blood_request" ? "BLOOD REQUEST" : "DONATION DRIVE"}</span><span className="rwm-sequence">Donation {record.sequenceNo}</span></div>
                 <h4>{record.title}</h4>
                 <p className="rwm-location">{record.location} · {record.municipality}</p>
-                <p className="rwm-verified-by"><FiCheck aria-hidden="true" />Verified by {record.verifiedByRole}</p>
+                <p className="rwm-verified-by"><FiCheck aria-hidden="true" />Verified by {record.verifiedBy || "MBD Team"}</p>
                 <span className="rwm-verified-chip">Verified</span>
               </div>
             </article>;

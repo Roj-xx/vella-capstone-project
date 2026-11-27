@@ -75,6 +75,24 @@ const getDonationHistory = async (
     return history;
 };
 
+// Every donation record, for staff dashboards (one read instead of one
+// request per drive and blood request).
+const getAllDonationRecords = async () => {
+    const snapshot = await db.collection("donationRecords").get();
+    return snapshot.docs.map((doc) => {
+        const record = doc.data();
+        return {
+            donationId: doc.id,
+            donorUid: record.donorUid,
+            donationType: record.donationType,
+            referenceId: record.referenceId,
+            donationDate: record.donationDate,
+            bloodStatus: record.bloodStatus ?? null,
+        };
+    });
+};
+
 module.exports = {
     getDonationHistory,
+    getAllDonationRecords,
 };

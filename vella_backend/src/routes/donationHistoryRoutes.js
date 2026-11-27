@@ -8,7 +8,15 @@ const adminAuth = require("../middleware/adminAuth");
 const {
     getDonorDonationHistory,
     getMyDonationHistory,
+    getAllDonationRecordsController,
 } = require("../controllers/donationHistoryController");
+
+router.get(
+    "/donation-records",
+    firebaseAuth,
+    adminAuth,
+    getAllDonationRecordsController
+);
 
 router.get(
     "/donors/:uid/donation-history",

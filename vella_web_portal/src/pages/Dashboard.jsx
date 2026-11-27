@@ -845,25 +845,10 @@ export default function Dashboard() {
         setActiveDrives(activeDriveList.length);
         setOngoingDrives(activeDriveList.filter((d) => d.status === "ongoing").length);
 
-        const recordPromises = [
-          ...requests.map((r) => api.get(`/blood-requests/${r.requestId}/donation-records`)),
-          ...drives.map((d) => api.get(`/donation-drives/${d.driveId}/donation-records`)),
-        ];
-
-        const recordResponses = await Promise.allSettled(recordPromises);
-
-        const verifiedRecords = [];
-        let totalVerified = 0;
-        recordResponses.forEach((res) => {
-          if (res.status !== "fulfilled") return;
-          const records = res.value.data?.data || [];
-          records.forEach((rec) => {
-            if (rec.bloodStatus === "verified") {
-              totalVerified += 1;
-              verifiedRecords.push(rec);
-            }
-          });
-        });
+        // One request for all donation records (was one per drive and request).
+        const recordsRes = await api.get("/donation-records");
+        const verifiedRecords = (recordsRes.data?.data || []).filter((rec) => rec.bloodStatus === "verified");
+        const totalVerified = verifiedRecords.length;
 
         if (!cancelled) {
           setVerifiedDonations(totalVerified);

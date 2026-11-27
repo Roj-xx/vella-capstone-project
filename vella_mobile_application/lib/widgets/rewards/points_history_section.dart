@@ -100,7 +100,7 @@ class PointsHistorySection extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '+$xp XP this month',
+                            '+$xp XP earned',
                             style: RewardsTokens.text(13, color: _caption),
                           ),
                         ],
@@ -252,7 +252,7 @@ class _ActivityRow extends StatelessWidget {
 class _ReferralActions extends StatelessWidget {
   const _ReferralActions();
 
-  static const _code = RewardsPreviewData.referralCode;
+  static String get _code => RewardsPreviewData.referralCode;
   static const _codeInk = Color(0xFF553600);
 
   @override
@@ -347,11 +347,11 @@ class _ReferralActions extends StatelessWidget {
         style: RewardsTokens.text(12, color: _caption, weight: FontWeight.w500),
       ),
       const SizedBox(height: 8),
-      const RewardsProgressBar(
+      RewardsProgressBar(
         progress: RewardsPreviewData.referralProgress,
         height: 8,
         knobSize: 0,
-        trackColor: Color(0xFFE8DDD7),
+        trackColor: const Color(0xFFE8DDD7),
         label: 'Progress to Bronze referral badge',
       ),
       const SizedBox(height: 16),
@@ -360,7 +360,7 @@ class _ReferralActions extends StatelessWidget {
   );
 
   Future<void> _copyCode(BuildContext context) async {
-    await Clipboard.setData(const ClipboardData(text: _code));
+    await Clipboard.setData(ClipboardData(text: _code));
     if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,

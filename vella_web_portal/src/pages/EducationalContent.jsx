@@ -4,7 +4,8 @@ import DonorYouTube from "../components/modals/EducationalContent/DonorYouTube";
 import { youtubeVideoId } from "../components/modals/EducationalContent/youtube";
 import WebsiteImport from "../components/modals/EducationalContent/WebsiteImport";
 import ModuleBuilder from "../components/modals/EducationalContent/ModuleBuilder";
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState, useRef, useLayoutEffect, useEffect } from "react";
+import api from "../services/api";
 import {
   AnimatePresence,
   motion as Motion,
@@ -2981,8 +2982,22 @@ function Preview({ records, start, close, updateRecords, authorReview=false }) {
   );
 }
 
+// Applies saved server records over the built-in catalog (deleted ids drop out).
+function mergeSaved(seed, saved) {
+  const byId = new Map(seed.map((record) => [record.id, record]));
+  for (const record of saved) {
+    if (record.deleted) byId.delete(record.id);
+    else byId.set(record.id, record);
+  }
+  return [...byId.values()];
+}
+
+const snapshotOf = (records) => new Map(records.map((record) => [record.id, JSON.stringify(record)]));
+
 export default function EducationalContent() {
   const [rows, setRows] = useState(seedCatalog),
+    savedRef = useRef(null),
+    [syncError, setSyncError] = useState(""),
     [dialog, show] = useState(null),
     [workspace, setWorkspace] = useState("hub"),
     [notice, notify] = useState(""),
@@ -2992,6 +3007,44 @@ export default function EducationalContent() {
     [type, setType] = useState(""),
     [cat, setCat] = useState(""),
     [status, setStatus] = useState("");
+
+  // Load saved content once; until then nothing is sent to the server.
+  useEffect(() => {
+    let active = true;
+    api.get("/learn/content/all")
+      .then((response) => {
+        if (!active) return;
+        const merged = mergeSaved(seedCatalog(), response.data?.data || []);
+        savedRef.current = snapshotOf(merged);
+        setRows(merged);
+      })
+      .catch(() => {
+        if (!active) return;
+        savedRef.current = snapshotOf(seedCatalog());
+        setSyncError("Couldn't load saved Learn content. Changes will still be saved.");
+      });
+    return () => { active = false; };
+  }, []);
+
+  // Save changed records shortly after edits (inline edits change on every key).
+  useEffect(() => {
+    const saved = savedRef.current;
+    if (!saved) return undefined;
+    const current = snapshotOf(rows);
+    const upserts = rows.filter((record) => saved.get(record.id) !== current.get(record.id));
+    const removals = [...saved.keys()].filter((id) => !current.has(id));
+    if (!upserts.length && !removals.length) return undefined;
+    const timer = window.setTimeout(() => {
+      api.put("/learn/content", { upserts, removals })
+        .then(() => {
+          upserts.forEach((record) => saved.set(record.id, current.get(record.id)));
+          removals.forEach((id) => saved.delete(id));
+          setSyncError("");
+        })
+        .catch((error) => setSyncError(error?.response?.data?.message || "Couldn't save Learn content. Your last change is not live yet."));
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [rows]);
 
   const modules = rows.filter((r) => r.type === "Module");
   const drafts = rows.filter((r) => r.status === "Draft");
@@ -3433,6 +3486,12 @@ export default function EducationalContent() {
             )}
           </section>
         </>
+      )}
+      {syncError && (
+        <div role="alert" className="sticky bottom-3 mb-2 flex justify-between gap-3 rounded-xl bg-red-700 p-4 text-sm text-white">
+          {syncError}
+          <button onClick={() => setSyncError("")}>Dismiss</button>
+        </div>
       )}
       {notice && (
         <div

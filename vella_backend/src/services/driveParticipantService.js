@@ -9,6 +9,7 @@ const {
 } = require("../constants/enums");
 
 const { recomputeDonorLastDonationDate } = require("../helpers/donorHelpers");
+const { refreshDonorRewardsSafe } = require("./rewardsService");
 const { isWithinDonationInterval } = require("../helpers/eligibility");
 
 // Self-heals the stored registeredCount on a donation drive by recounting the
@@ -439,6 +440,7 @@ const updateDonationStatus = async (
     });
 
     await recomputeDonorLastDonationDate(donorUid);
+    await refreshDonorRewardsSafe(donorUid);
 
     const updated = await participantRef.get();
 
@@ -524,6 +526,8 @@ const updateParticipantBloodStatus = async (
             });
         }
     });
+
+    await refreshDonorRewardsSafe(donorUid);
 
     const updated = await participantRef.get();
 
