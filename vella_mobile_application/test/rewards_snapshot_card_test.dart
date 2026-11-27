@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vella_mobileapp/core/models/rewards_models.dart';
-import 'package:vella_mobileapp/mocks/rewards_overview_mock.dart';
+import 'support/rewards_fixtures.dart';
 import 'package:vella_mobileapp/screens/rewards_screen.dart';
 import 'package:vella_mobileapp/widgets/rewards/gallooner_card.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_progress_bar.dart';
@@ -301,14 +301,5 @@ void main() {
     expect(find.text('Awaiting verification'), findsOneWidget);
     expect(find.text('Mogpog Blood Drive'), findsOneWidget);
 
-    final unlock = find.text('Demo: unlock certificate');
-    expect(unlock, findsOneWidget);
-    expect(find.text('DEV ONLY'), findsOneWidget);
-    await tester.ensureVisible(unlock);
-    await tester.pumpAndSettle();
-    await tester.tap(unlock);
-    await tester.pumpAndSettle();
-    expect(find.text('Download certificate'), findsOneWidget);
-    expect(find.text('Reset demo'), findsOneWidget);
   });
 }

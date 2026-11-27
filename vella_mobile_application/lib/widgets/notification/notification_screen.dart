@@ -90,6 +90,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return _NotificationType.applicationRejected;
       case 'announcement':
         return _NotificationType.announcement;
+      case 'drive_created':
+      case 'drive_updated':
+      case 'drive_rescheduled':
+      case 'drive_cancelled':
+        return _NotificationType.donationDrive;
+      case 'request_created':
+      case 'request_updated':
+      case 'request_rescheduled':
+      case 'request_cancelled':
+        return _NotificationType.bloodRequest;
       default:
         return _NotificationType.badge;
     }

@@ -113,7 +113,11 @@ class GalloonerHeroCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     child: Text(
-                      unlocked ? 'Gallooner reached' : '$remaining to go',
+                      unlocked
+                          ? 'Gallooner reached'
+                          : recognition.isAwaitingConfirmation
+                          ? 'Awaiting confirmation'
+                          : '$remaining to go',
                       style: palette.chipLabel(RewardsTokens.chipText),
                     ),
                   ),

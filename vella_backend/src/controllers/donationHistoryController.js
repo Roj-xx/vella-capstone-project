@@ -7,6 +7,17 @@ const {
     errorResponse,
 } = require("../helpers/response");
 
+const { getAllDonationRecords } = require("../services/donationHistoryService");
+
+const getAllDonationRecordsController = async (req, res) => {
+    try {
+        return successResponse(res, 200, "Donation records retrieved successfully.", await getAllDonationRecords());
+    } catch (error) {
+        console.error(error);
+        return errorResponse(res, 500, "Something went wrong.");
+    }
+};
+
 const getDonorDonationHistory = async (
     req,
     res
@@ -68,6 +79,7 @@ const getMyDonationHistory = async (
 };
 
 module.exports = {
+    getAllDonationRecordsController,
     getDonorDonationHistory,
     getMyDonationHistory,
 };

@@ -17,6 +17,7 @@ app.use((req, res, next) => {
 });
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
+app.use(require("./middleware/auditLog"));
 
 // Root Route
 app.get("/", (req, res) => {
@@ -43,6 +44,7 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const systemAdminRoutes = require("./routes/systemAdminRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
+const rewardsRoutes = require("./routes/rewardsRoutes");
 
 const API_VERSION = "/api/v1";
 
@@ -64,6 +66,7 @@ app.use(`${API_VERSION}/migrate`, publicLimiter, migrationRoutes);
 app.use(`${API_VERSION}/notifications`, notificationRoutes);
 app.use(`${API_VERSION}/analytics`, analyticsRoutes);
 app.use(`${API_VERSION}/feedback`, feedbackRoutes);
+app.use(`${API_VERSION}`, rewardsRoutes);
 
 // JSON error handler para sa mga error na hindi nahagis ng controller/junction
 // (hal. Multer file-size / file-type reject, body-parser). Kung wala ito,

@@ -8,6 +8,7 @@ const {
 } = require("../constants/enums");
 
 const { recomputeDonorLastDonationDate } = require("../helpers/donorHelpers");
+const { refreshDonorRewardsSafe } = require("./rewardsService");
 const {
     isWithinDonationInterval,
     bloodTypeMatches,
@@ -403,6 +404,8 @@ const updateAttendance = async (
         }
     });
 
+    await refreshDonorRewardsSafe(donorUid);
+
     const updated =
         await participantRef.get();
 
@@ -539,6 +542,7 @@ const updateDonationStatus = async (
     });
 
     await recomputeDonorLastDonationDate(donorUid);
+    await refreshDonorRewardsSafe(donorUid);
 
     const updated =
         await participantRef.get();
@@ -602,6 +606,8 @@ const updateBloodStatus = async (
         verifiedBy: adminUid,
         verifiedAt: FieldValue.serverTimestamp(),
     });
+
+    await refreshDonorRewardsSafe(donorUid);
 
     return {
         participantId,

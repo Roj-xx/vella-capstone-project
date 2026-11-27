@@ -75,6 +75,9 @@ export default function GalloonerEditEventModal({ event, recipients, returnFocus
 
   const original = useMemo(() => getDraft(event), [event]);
   const errors = useMemo(() => validateDraft(draft), [draft]);
+  const [touched, setTouched] = useState(Boolean(event.id));
+  // A new event starts blank: show field errors only after the first edit.
+  const shownErrors = touched ? errors : {};
   const dateTimeChanged = draft.date !== original.date || draft.time !== original.time;
   const venueChanged = draft.venue.trim() !== original.venue.trim();
   const titleChanged = draft.title.trim() !== original.title.trim();
@@ -152,6 +155,7 @@ export default function GalloonerEditEventModal({ event, recipients, returnFocus
 
   const updateDraft = (field, value) => {
     setDraft((current) => ({ ...current, [field]: value }));
+    setTouched(true);
     setSaveError("");
   };
 
@@ -185,7 +189,7 @@ export default function GalloonerEditEventModal({ event, recipients, returnFocus
     <section className="rwee-dialog" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rwee-title" aria-describedby="rwee-description" aria-busy={isSaving}>
       <header className="rwee-header">
         <span className="rwee-calendar-tile" aria-hidden="true"><FiCalendar /></span>
-        <div><h2 id="rwee-title">Edit event</h2><p id="rwee-description">{event.title}</p></div>
+        <div><h2 id="rwee-title">{event.id ? "Edit event" : "Create event"}</h2><p id="rwee-description">{event.id ? event.title : "Gallooner recognition event"}</p></div>
         <button className="rwee-close" type="button" aria-label="Close edit event dialog" onClick={requestClose} disabled={isSaving}><FiX /></button>
       </header>
 
@@ -193,32 +197,32 @@ export default function GalloonerEditEventModal({ event, recipients, returnFocus
         <div className="rwee-form-grid">
           <label className="rwee-field rwee-field-full" htmlFor="rwee-event-title">
             <span>Event title</span>
-            <input ref={titleInputRef} id="rwee-event-title" type="text" maxLength={80} required value={draft.title} onChange={(changeEvent) => updateDraft("title", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? "rwee-title-error rwee-title-count" : "rwee-title-count"} />
-            <span className="rwee-field-meta"><FieldError id="rwee-title-error">{errors.title}</FieldError><small id="rwee-title-count">{draft.title.length}/80</small></span>
+            <input ref={titleInputRef} id="rwee-event-title" type="text" maxLength={80} required value={draft.title} onChange={(changeEvent) => updateDraft("title", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(shownErrors.title)} aria-describedby={shownErrors.title ? "rwee-title-error rwee-title-count" : "rwee-title-count"} />
+            <span className="rwee-field-meta"><FieldError id="rwee-title-error">{shownErrors.title}</FieldError><small id="rwee-title-count">{draft.title.length}/80</small></span>
           </label>
 
           <label className="rwee-field" htmlFor="rwee-event-date">
             <span>Event date</span>
-            <input id="rwee-event-date" type="date" required value={draft.date} onChange={(changeEvent) => updateDraft("date", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? "rwee-date-error" : undefined} />
-            <FieldError id="rwee-date-error">{errors.date}</FieldError>
+            <input id="rwee-event-date" type="date" required value={draft.date} onChange={(changeEvent) => updateDraft("date", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(shownErrors.date)} aria-describedby={shownErrors.date ? "rwee-date-error" : undefined} />
+            <FieldError id="rwee-date-error">{shownErrors.date}</FieldError>
           </label>
 
           <label className="rwee-field" htmlFor="rwee-event-time">
             <span>Event time</span>
-            <input id="rwee-event-time" type="time" required value={draft.time} onChange={(changeEvent) => updateDraft("time", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(errors.time)} aria-describedby={errors.time ? "rwee-time-error" : undefined} />
-            <FieldError id="rwee-time-error">{errors.time}</FieldError>
+            <input id="rwee-event-time" type="time" required value={draft.time} onChange={(changeEvent) => updateDraft("time", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(shownErrors.time)} aria-describedby={shownErrors.time ? "rwee-time-error" : undefined} />
+            <FieldError id="rwee-time-error">{shownErrors.time}</FieldError>
           </label>
 
           <label className="rwee-field rwee-field-full" htmlFor="rwee-venue">
             <span>Venue</span>
-            <input id="rwee-venue" type="text" maxLength={120} required value={draft.venue} onChange={(changeEvent) => updateDraft("venue", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(errors.venue)} aria-describedby={errors.venue ? "rwee-venue-error rwee-venue-count" : "rwee-venue-count"} />
-            <span className="rwee-field-meta"><FieldError id="rwee-venue-error">{errors.venue}</FieldError><small id="rwee-venue-count">{draft.venue.length}/120</small></span>
+            <input id="rwee-venue" type="text" maxLength={120} required value={draft.venue} onChange={(changeEvent) => updateDraft("venue", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(shownErrors.venue)} aria-describedby={shownErrors.venue ? "rwee-venue-error rwee-venue-count" : "rwee-venue-count"} />
+            <span className="rwee-field-meta"><FieldError id="rwee-venue-error">{shownErrors.venue}</FieldError><small id="rwee-venue-count">{draft.venue.length}/120</small></span>
           </label>
 
           <label className="rwee-field rwee-field-full" htmlFor="rwee-rsvp-deadline">
             <span>RSVP deadline</span>
-            <input id="rwee-rsvp-deadline" type="date" required value={draft.rsvpDeadline} onChange={(changeEvent) => updateDraft("rsvpDeadline", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(errors.rsvpDeadline)} aria-describedby={errors.rsvpDeadline ? "rwee-deadline-error" : undefined} />
-            <FieldError id="rwee-deadline-error">{errors.rsvpDeadline}</FieldError>
+            <input id="rwee-rsvp-deadline" type="date" required value={draft.rsvpDeadline} onChange={(changeEvent) => updateDraft("rsvpDeadline", changeEvent.target.value)} disabled={isSaving} aria-invalid={Boolean(shownErrors.rsvpDeadline)} aria-describedby={shownErrors.rsvpDeadline ? "rwee-deadline-error" : undefined} />
+            <FieldError id="rwee-deadline-error">{shownErrors.rsvpDeadline}</FieldError>
           </label>
         </div>
 
@@ -232,12 +236,10 @@ export default function GalloonerEditEventModal({ event, recipients, returnFocus
           <label className="rwee-field rwee-message-field" htmlFor="rwee-notice-message"><span>Update message</span><textarea id="rwee-notice-message" rows={4} value={message} onChange={(changeEvent) => setMessage(changeEvent.target.value)} disabled={isSaving || !notifyInvited} /></label>
           <div className="rwee-message-actions"><small>Template supports event details and Gallooner name placeholders.</small><button type="button" onClick={() => setMessage(DEFAULT_NOTICE_TEMPLATE)} disabled={isSaving || !notifyInvited}>Reset to default</button></div>
           <fieldset className="rwee-channel-set" disabled={isSaving || !notifyInvited}>
-            <legend>Delivery channels <small>UI preview only</small></legend>
+            <legend>Delivery channel</legend>
             <div>{[
               { id: "in_app", label: "In-app notification" },
-              { id: "email", label: "Email" },
-              { id: "sms", label: "SMS" },
-            ].map((channel) => <label className="rwee-check" key={channel.id}><input type="checkbox" checked={channels.includes(channel.id)} onChange={() => toggleChannel(channel.id)} />{channel.label}{channel.id !== "in_app" && <small>TODO</small>}</label>)}</div>
+            ].map((channel) => <label className="rwee-check" key={channel.id}><input type="checkbox" checked={channels.includes(channel.id)} onChange={() => toggleChannel(channel.id)} />{channel.label}</label>)}</div>
           </fieldset>
           <label className="rwee-check rwee-reconfirm"><input type="checkbox" checked={askToReconfirm} onChange={(changeEvent) => setAskToReconfirm(changeEvent.target.checked)} disabled={isSaving} /><span>Ask accepted Gallooners to re-confirm</span></label>
           <p className="rwee-help">If selected, accepted RSVPs will return to “No response” and their response date will be cleared.</p>
@@ -248,7 +250,7 @@ export default function GalloonerEditEventModal({ event, recipients, returnFocus
 
       <footer className="rwee-footer">
         <button type="button" className="rwee-cancel" onClick={requestClose} disabled={isSaving}>Cancel</button>
-        <button type="button" className="rwee-save" onClick={submit} disabled={!canSave}>{isSaving ? "Saving..." : "Save changes"}</button>
+        <button type="button" className="rwee-save" onClick={submit} disabled={!canSave}>{isSaving ? "Saving..." : event.id ? "Save changes" : "Create event"}</button>
       </footer>
     </section>
   </div>;

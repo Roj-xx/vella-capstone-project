@@ -19,6 +19,7 @@ const {
     successResponse,
     errorResponse,
 } = require("../helpers/response");
+const { notifyDrive } = require("../services/activityNotifications");
 
 const createDrive = async (req, res) => {
     try {
@@ -32,6 +33,7 @@ const createDrive = async (req, res) => {
             req.user.uid,
             req.body
         );
+        notifyDrive("created", drive);
 
         return successResponse(
             res,
@@ -90,6 +92,7 @@ const updateDrive = async (req, res) => {
             req.params.driveId,
             req.body
         );
+        notifyDrive("updated", drive);
 
         return successResponse(
             res,
@@ -142,6 +145,7 @@ const postponeDrive = async (req, res) => {
             req.params.driveId,
             req.body
         );
+        notifyDrive("rescheduled", drive);
 
         return successResponse(
             res,
@@ -159,6 +163,7 @@ const cancelDrive = async (req, res) => {
         const drive = await cancelDonationDrive(
             req.params.driveId
         );
+        notifyDrive("cancelled", drive);
 
         return successResponse(
             res,

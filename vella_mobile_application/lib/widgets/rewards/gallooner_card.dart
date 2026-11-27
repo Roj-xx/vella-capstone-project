@@ -25,7 +25,7 @@ class GalloonerCard extends StatelessWidget {
         ? ''
         : count < required
         ? 'In progress, '
-        : 'Eligible for validation, ';
+        : 'Eligible, awaiting confirmation, ';
     final actionHint = onTap == null ? '' : ' View details';
 
     return Semantics(
