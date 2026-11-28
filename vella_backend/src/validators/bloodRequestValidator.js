@@ -3,6 +3,7 @@ const {
     DRIVE_STATUS,
     URGENCY_LEVEL,
 } = require("../constants/enums");
+const { todayManila } = require("../helpers/eventStatus");
 
 const validateCreateBloodRequest = (data) => {
     const {
@@ -53,6 +54,13 @@ const validateCreateBloodRequest = (data) => {
         return {
             isValid: false,
             message: "Invalid urgency level.",
+        };
+    }
+
+    if (requestDate < todayManila()) {
+        return {
+            isValid: false,
+            message: "The date cannot be in the past.",
         };
     }
 

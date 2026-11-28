@@ -3,6 +3,11 @@ const { db, FieldValue } = require("../config/firebase");
 const {
     DRIVE_STATUS,
 } = require("../constants/enums");
+const {
+    syncEventStatus,
+    assertCanPostpone,
+    assertDateNotPast,
+} = require("./eventStatusSync");
 
 const createBloodRequest = async (
     adminUid,
@@ -83,10 +88,12 @@ const getBloodRequests = async (
 
     const snapshot = await query.get();
 
-    return snapshot.docs.map((doc) => ({
-        requestId: doc.id,
-        ...doc.data(),
-    }));
+    return Promise.all(
+        snapshot.docs.map(async (doc) => ({
+            requestId: doc.id,
+            ...(await syncEventStatus(doc.ref, doc.data(), "requestDate")),
+        }))
+    );
 };
 
 const getBloodRequest = async (
@@ -105,7 +112,7 @@ const getBloodRequest = async (
 
     return {
         requestId: doc.id,
-        ...doc.data(),
+        ...(await syncEventStatus(doc.ref, doc.data(), "requestDate")),
     };
 };
 
@@ -123,6 +130,13 @@ const updateBloodRequest = async (
         throw new Error(
             "Blood request not found."
         );
+    }
+
+    if (
+        data.requestDate !== undefined &&
+        data.requestDate !== doc.data().requestDate
+    ) {
+        assertDateNotPast(data.requestDate);
     }
 
     await ref.update({
@@ -178,6 +192,21 @@ const postponeBloodRequest = async (
     requestId,
     requestData = {}
 ) => {
+    const ref = db.collection("bloodRequests").doc(requestId);
+    const doc = await ref.get();
+
+    if (!doc.exists) {
+        throw new Error("Blood request not found.");
+    }
+
+    assertCanPostpone(
+        (await syncEventStatus(ref, doc.data(), "requestDate")).status
+    );
+
+    if (requestData.requestDate) {
+        assertDateNotPast(requestData.requestDate);
+    }
+
     const updateData = {
         status: DRIVE_STATUS.RESCHEDULED,
     };

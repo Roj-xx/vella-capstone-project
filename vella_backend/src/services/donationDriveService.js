@@ -1,6 +1,11 @@
 const { db, FieldValue } = require("../config/firebase");
 
 const { DRIVE_STATUS } = require("../constants/enums");
+const {
+    syncEventStatus,
+    assertCanPostpone,
+    assertDateNotPast,
+} = require("./eventStatusSync");
 
 const createDonationDrive = async (adminUid, driveData) => {
     const driveRef = db.collection("donationDrives").doc();
@@ -51,10 +56,12 @@ const getDonationDrives = async (status) => {
         .orderBy("driveDate", "asc")
         .get();
 
-    return snapshot.docs.map((doc) => ({
-        driveId: doc.id,
-        ...doc.data(),
-    }));
+    return Promise.all(
+        snapshot.docs.map(async (doc) => ({
+            driveId: doc.id,
+            ...(await syncEventStatus(doc.ref, doc.data(), "driveDate")),
+        }))
+    );
 };
 
 const getDonationDrive = async (driveId) => {
@@ -69,7 +76,7 @@ const getDonationDrive = async (driveId) => {
 
     return {
         driveId: driveDoc.id,
-        ...driveDoc.data(),
+        ...(await syncEventStatus(driveDoc.ref, driveDoc.data(), "driveDate")),
     };
 };
 
@@ -88,6 +95,13 @@ const updateDonationDrive = async (
     }
 
     const currentDrive = driveDoc.data();
+
+    if (
+        driveData.driveDate !== undefined &&
+        driveData.driveDate !== currentDrive.driveDate
+    ) {
+        assertDateNotPast(driveData.driveDate);
+    }
 
     const updatedDrive = {
         ...currentDrive,
@@ -177,6 +191,14 @@ const postponeDonationDrive = async (
 
     if (!driveDoc.exists) {
         throw new Error("Donation drive not found.");
+    }
+
+    assertCanPostpone(
+        (await syncEventStatus(driveRef, driveDoc.data(), "driveDate")).status
+    );
+
+    if (driveData.driveDate !== undefined) {
+        assertDateNotPast(driveData.driveDate);
     }
 
     const updatedDrive = {
