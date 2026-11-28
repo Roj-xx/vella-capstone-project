@@ -359,9 +359,11 @@ class _BloodLesson {
     required this.sourceTitle,
     required this.sourceUrl,
     required this.questions,
+    this.imageBytes,
   });
 
   final String id, title, category, image, summary, takeaway;
+  final Uint8List? imageBytes;
   final int minutes;
   final IconData icon;
   final List<String> sections;
@@ -406,6 +408,14 @@ List<_BloodLesson> _activeLessons() {
             '${q['explanation'] ?? ''}',
           ),
     ];
+    // Web editors may send the cover as a data URL; decode it once.
+    Uint8List? imageBytes;
+    final rawImage = '${record['image'] ?? ''}';
+    if (rawImage.startsWith('data:image/')) {
+      try {
+        imageBytes = UriData.parse(rawImage).contentAsBytes();
+      } catch (_) {}
+    }
     final sections = [
       for (final text in (record['sections'] as List? ?? const []))
         if ('$text'.trim().isNotEmpty) '$text',
@@ -419,6 +429,7 @@ List<_BloodLesson> _activeLessons() {
           assets['${record['image'] ?? ''}'] ??
           base?.image ??
           _lessons.first.image,
+      imageBytes: imageBytes,
       icon: base?.icon ?? Icons.menu_book_rounded,
       summary: '${record['summary'] ?? base?.summary ?? ''}',
       sections: sections.isEmpty ? base?.sections ?? const [] : sections,
@@ -435,7 +446,11 @@ List<_BloodLesson> _activeLessons() {
       if (content.byId(lesson.id) case final record?)
         fromRecord(record, lesson)
       else if (!content.hiddenIds.contains(lesson.id))
-        lesson,
+        if (content.byId('${lesson.id}-quiz') != null)
+          // Quiz-only edit: keep the bundled lesson, swap in the new questions.
+          fromRecord({'id': lesson.id, 'quiz': '${lesson.id}-quiz'}, lesson)
+        else
+          lesson,
     for (final record in content.records)
       if (record['type'] == 'Lesson' && !bundledIds.contains(record['id']))
         fromRecord(record, null),
@@ -708,8 +723,10 @@ class _LessonCard extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  Image.asset(
-                    lesson.image,
+                  Image(
+                    image: lesson.imageBytes != null
+                        ? MemoryImage(lesson.imageBytes!)
+                        : AssetImage(lesson.image) as ImageProvider,
                     height: 112,
                     width: double.infinity,
                     fit: BoxFit.cover,
@@ -914,8 +931,10 @@ class _LessonReaderState extends State<_LessonReader> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    widget.lesson.image,
+                  child: Image(
+                    image: widget.lesson.imageBytes != null
+                        ? MemoryImage(widget.lesson.imageBytes!)
+                        : AssetImage(widget.lesson.image) as ImageProvider,
                     height: 190,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
@@ -1219,9 +1238,9 @@ class _LessonQuizSheet extends StatefulWidget {
 }
 
 class _LessonQuizSheetState extends State<_LessonQuizSheet> {
-  int _index = 0, _score = 0, _awardedXp = 0;
-  int? _selected;
-  bool _answered = false, _finished = false;
+  int _index = 0, _score = 0;
+  int? _selected, _awardedXp = 0;
+  bool _answered = false, _finished = false, _saving = false;
 
   void _answer(int index) {
     if (_answered) return;
@@ -1232,17 +1251,22 @@ class _LessonQuizSheetState extends State<_LessonQuizSheet> {
     });
   }
 
-  void _next() {
+  Future<void> _next() async {
     if (_index == widget.lesson.questions.length - 1) {
       final outcome = LearnQuizOutcome(
         quizId: widget.lesson.id,
         correctAnswers: _score,
         totalQuestions: widget.lesson.questions.length,
       );
-      final awardedXp = widget.onComplete(outcome);
+      setState(() {
+        _finished = true;
+        _saving = true;
+      });
+      final awardedXp = await widget.onComplete(outcome);
+      if (!mounted) return;
       setState(() {
         _awardedXp = awardedXp;
-        _finished = true;
+        _saving = false;
       });
     } else {
       setState(() {
@@ -1260,7 +1284,11 @@ class _LessonQuizSheetState extends State<_LessonQuizSheet> {
     final passed = _score >= passingScore;
     final rewardMessage = !passed
         ? 'No XP earned this time.'
-        : _awardedXp > 0
+        : _saving
+        ? 'Saving your XP…'
+        : _awardedXp == null
+        ? 'Couldn\'t save your XP. Check your connection and retake the quiz.'
+        : _awardedXp! > 0
         ? 'You earned $_awardedXp XP.'
         : 'XP for this quiz was already claimed.';
     return Padding(

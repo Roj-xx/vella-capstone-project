@@ -18,17 +18,7 @@ const {
 const { notifyUser } = require("./notificationService");
 const { isPublishedQuiz } = require("./learnContentService");
 
-// Quizzes bundled in the mobile app. Quizzes published from the web Learn
-// editor are accepted too (see isPublishedQuiz).
-const QUIZ_IDS = new Set([
-    "blood-basics",
-    "lesson-blood-types",
-    "lesson-components",
-    "lesson-donation-journey",
-    "lesson-donation-safety",
-    "lesson-donor-preparation",
-    "lesson-why-donations",
-]);
+const { QUIZ_IDS } = require("../helpers/learnRules");
 
 const CATEGORIES = ["overallXp", "bloodDonations", "referrals", "learning"];
 const PERIODS = ["monthly", "allTime"];

@@ -5,14 +5,13 @@
 
 const { db, FieldValue } = require("../config/firebase");
 const { notifyAllMobileUsers } = require("./notificationService");
+const { shouldAnnounce } = require("../helpers/learnRules");
 
 const collection = () => db.collection("learnContent");
 
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
 const STATUSES = ["Draft", "Published", "Unpublished"];
 const MAX_RECORD_CHARS = 900000; // Firestore documents are capped at 1 MiB.
-// Newly published items of these types are announced to donors.
-const ANNOUNCED_TYPES = ["Lesson", "Module"];
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
@@ -82,14 +81,9 @@ const saveChanges = async (staffUid, { upserts = [], removals = [] } = {}) => {
     );
     await batch.commit();
 
-    const newlyPublished = records.filter((record, index) => {
-        const before = previous[index]?.data()?.record;
-        return (
-            record.status === "Published" &&
-            before?.status !== "Published" &&
-            ANNOUNCED_TYPES.includes(record.type)
-        );
-    });
+    const newlyPublished = records.filter((record, index) =>
+        shouldAnnounce(record, previous[index]?.exists ? previous[index].data().record : undefined)
+    );
     if (newlyPublished.length) {
         void notifyAllMobileUsers({
             type: "learn_content_published",
