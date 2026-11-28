@@ -83,3 +83,14 @@ test("empty email clears the recipient", async () => {
     assert.equal(result.demoRecipientUid, null);
     assert.equal(result.demoRecipientEmail, null);
 });
+
+test("demoMode-only update keeps the existing recipient", async () => {
+    settingsDoc = { demoMode: true, demoRecipientUid: "u1", demoRecipientEmail: "a@b.c" };
+    const result = await updateSystemSettings({ demoMode: false });
+    assert.deepEqual(result, { demoMode: false, demoRecipientUid: "u1", demoRecipientEmail: "a@b.c" });
+});
+
+test("stored doc missing demoMode reads as true", async () => {
+    settingsDoc = { demoRecipientUid: "u1", demoRecipientEmail: "a@b.c" };
+    assert.equal((await getSystemSettings()).demoMode, true);
+});
