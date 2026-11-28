@@ -6,6 +6,10 @@ const {
     assertCanPostpone,
     assertDateNotPast,
 } = require("./eventStatusSync");
+const { announceNewEvent } = require("./eventBroadcastService");
+const { sendSilentRefresh } = require("./notificationService");
+
+const refresh = () => void sendSilentRefresh().catch(() => {});
 
 const createDonationDrive = async (adminUid, driveData) => {
     const driveRef = db.collection("donationDrives").doc();
@@ -38,6 +42,9 @@ const createDonationDrive = async (adminUid, driveData) => {
     });
 
     const createdDrive = await driveRef.get();
+
+    announceNewEvent("drive", createdDrive.id, createdDrive.data()).catch(() => {});
+    refresh();
 
     return {
         driveId: createdDrive.id,
@@ -131,6 +138,7 @@ const updateDonationDrive = async (
     await driveRef.update(updatedDrive);
 
     const updatedDoc = await driveRef.get();
+    refresh();
 
     return {
         driveId: updatedDoc.id,
@@ -158,6 +166,7 @@ const updateDriveStatus = async (
     });
 
     const updatedDoc = await driveRef.get();
+    refresh();
 
     return {
         driveId: updatedDoc.id,
@@ -221,6 +230,7 @@ const postponeDonationDrive = async (
     await driveRef.update(updatedDrive);
 
     const updatedDoc = await driveRef.get();
+    refresh();
 
     return {
         driveId: updatedDoc.id,

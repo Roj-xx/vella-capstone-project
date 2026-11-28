@@ -1,4 +1,8 @@
 const { db, FieldValue } = require("../config/firebase");
+const { announceNewEvent } = require("./eventBroadcastService");
+const { sendSilentRefresh } = require("./notificationService");
+
+const refresh = () => void sendSilentRefresh().catch(() => {});
 
 const {
     DRIVE_STATUS,
@@ -65,6 +69,9 @@ const createBloodRequest = async (
 
     const requestDoc =
         await requestRef.get();
+
+    announceNewEvent("request", requestDoc.id, requestDoc.data()).catch(() => {});
+    refresh();
 
     return {
         requestId: requestDoc.id,
@@ -147,6 +154,7 @@ const updateBloodRequest = async (
 
     const updated =
         await ref.get();
+    refresh();
 
     return {
         requestId: updated.id,

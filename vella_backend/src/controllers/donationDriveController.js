@@ -33,7 +33,6 @@ const createDrive = async (req, res) => {
             req.user.uid,
             req.body
         );
-        notifyDrive("created", drive);
 
         return successResponse(
             res,

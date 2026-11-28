@@ -117,6 +117,18 @@ const notifySystemUsers = async ({ type, title, message, refs }) => {
     await Promise.all(writes);
 };
 
+// Silent data push so open apps refetch events. Not an alert; goes to everyone.
+const sendSilentRefresh = async () => {
+    try {
+        await admin.messaging().send({
+            topic: "events",
+            data: { type: "events_changed" },
+        });
+    } catch (error) {
+        console.error("sendSilentRefresh failed", error);
+    }
+};
+
 /**
  * Fans out an in-app notification to every mobile app user
  * (e.g. a system admin broadcast about a new app version).
@@ -475,4 +487,5 @@ module.exports = {
     deleteNotification,
     setDeviceToken,
     sendPushToUid,
+    sendSilentRefresh,
 };
