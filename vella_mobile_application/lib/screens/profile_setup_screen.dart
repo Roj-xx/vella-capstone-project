@@ -8,7 +8,9 @@ import '../services/registration_service.dart';
 import '../widgets/shared/widgets/widgets.dart';
 import '../widgets/profile/donor_status.dart';
 import '../services/user_session.dart';
-import 'dashboard_screen.dart';
+import 'login_screen.dart';
+import '../services/auth_service.dart';
+import '../services/google_auth_service.dart';
 import 'donor_record_matching_screen.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
@@ -2102,18 +2104,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               begin: 0.38,
               end: 0.82,
               child: _PrimaryButton(
-                text: 'Go to Dashboard',
+                text: 'Go to Login',
                 trailingIcon: Icons.arrow_forward,
                 height: _buttonHeight,
                 fontSize: _buttonFontSize,
                 onTap:
                     widget.onGoToDashboard ??
-                    () {
-                      Navigator.push(
-                        context,
+                    () async {
+                      final email = widget.email?.trim();
+                      final navigator = Navigator.of(context);
+                      await AuthService.signOut(); // Firebase + UserSession.clear()
+                      try {
+                        await GoogleAuthService.signOutGoogle();
+                      } catch (_) {
+                        // Not signed in with Google; nothing to unwind.
+                      }
+                      navigator.pushAndRemoveUntil(
                         MaterialPageRoute(
-                          builder: (context) => const DashboardScreen(),
+                          builder: (_) => LoginScreen(initialEmail: email),
                         ),
+                        (route) => false,
                       );
                     },
               ),
