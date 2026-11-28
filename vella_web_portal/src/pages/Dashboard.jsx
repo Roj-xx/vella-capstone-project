@@ -51,7 +51,7 @@ const BLOOD_TYPES = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
 const BLOOD_STOCK_LIMIT = 15;
 
 // --- ACTIVE DONATION DRIVE STATUSES (matches the "Active Drives" tab on the Donation Drives page) ---
-const ACTIVE_DRIVE_STATUSES = ["upcoming", "full", "ongoing", "rescheduled"];
+const ACTIVE_DRIVE_STATUSES = ["upcoming", "full", "ongoing", "processing", "rescheduled"];
 
 // --- NEEDS YOUR ATTENTION: pending donor application row helpers ---
 const toAttentionItem = (app) => {  const raw = app.donor?.submittedAt;

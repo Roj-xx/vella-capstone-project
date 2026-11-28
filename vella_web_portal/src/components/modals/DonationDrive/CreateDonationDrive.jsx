@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { todayManila } from "../../../lib/formatDate";
 import {
   FiX,
   FiImage,
@@ -387,6 +388,7 @@ export default function CreateDonationDriveModal({ isOpen, onClose, onCreate }) 
                   <Label required>Date</Label>
                   <input
                     type="date"
+                    min={todayManila()}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     className={`${FIELD_CLASS} ${

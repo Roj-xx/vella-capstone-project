@@ -107,11 +107,12 @@ const STATUS_CONFIG = {
   cancelled: { label: "Cancelled", dot: "bg-rose-400" },
   full: { label: "Full Slots", dot: "bg-orange-400" },
   rescheduled: { label: "Rescheduled", dot: "bg-blue-400" },
+  processing: { label: "Processing", dot: "bg-yellow-400" },
 };
 
 // A drive's status determines which tab it lives under: still-actionable statuses
 // show up in "Active Drives", while finished/closed-out ones move to "Drive Records".
-const ACTIVE_STATUSES = ["upcoming", "full", "ongoing", "rescheduled"];
+const ACTIVE_STATUSES = ["upcoming", "full", "ongoing", "processing", "rescheduled"];
 const RECORD_STATUSES = ["completed", "cancelled"];
 
 const DRIVES_PER_PAGE = 3;
@@ -176,7 +177,7 @@ const StatusBadge = ({ status }) => {
 };
 
 // --- MANAGE STATUS DROPDOWN MENU ---
-const ManageStatusMenu = ({ onMarkCompleted, onPostpone, onCancel }) => (
+const ManageStatusMenu = ({ status, onMarkCompleted, onPostpone, onCancel }) => (
   <motion.div
     initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}
@@ -193,13 +194,15 @@ const ManageStatusMenu = ({ onMarkCompleted, onPostpone, onCancel }) => (
       <FiCheckCircle className="w-4 h-4 text-emerald-500" />
       Mark as Completed
     </button>
-    <button
-      onClick={onPostpone}
-      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-    >
-      <FiCalendar className="w-4 h-4 text-slate-400" />
-      Postpone / Reschedule
-    </button>
+    {status !== "processing" && (
+      <button
+        onClick={onPostpone}
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+      >
+        <FiCalendar className="w-4 h-4 text-slate-400" />
+        Postpone / Reschedule
+      </button>
+    )}
     <button
       onClick={onCancel}
       className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-[#C8102E] hover:bg-red-50 transition-colors cursor-pointer"
@@ -286,6 +289,7 @@ const DriveCard = ({ drive, isMenuOpen, onToggleMenu, onManageDrive, onEdit, onM
             <AnimatePresence>
               {isMenuOpen && (
                 <ManageStatusMenu
+                  status={drive.status}
                   onMarkCompleted={onMarkCompleted}
                   onPostpone={onPostpone}
                   onCancel={onCancel}
@@ -723,7 +727,7 @@ export default function DonationDrives() {
   const activeStatusGroup = activeTab === "active" ? ACTIVE_STATUSES : RECORD_STATUSES;
   // "full" is a real drive status (still shown in the Active Drives grid) but isn't offered as
   // a filter option — a full drive isn't something you'd deliberately filter down to.
-  const statusFilterOptions = activeTab === "active" ? ["upcoming", "ongoing", "rescheduled"] : RECORD_STATUSES;
+  const statusFilterOptions = activeTab === "active" ? ["upcoming", "ongoing", "processing", "rescheduled"] : RECORD_STATUSES;
 
   const filteredDrives = drives
     .filter((d) => activeStatusGroup.includes(d.status))
@@ -1392,7 +1396,7 @@ export default function DonationDrives() {
             pushToast({
               variant: "error",
               title: "Reschedule Failed",
-              message: "Unable to reschedule the donation drive.",
+              message: error.response?.data?.message || "Unable to reschedule the donation drive.",
             });
           }
         }}

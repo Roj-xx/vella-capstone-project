@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { todayManila } from "../../../lib/formatDate";
 import { FiX, FiPlus, FiChevronDown, FiCheck } from "react-icons/fi";
 
 const RED_GRADIENT = "linear-gradient(135deg, #FF233D 0%, #CB001D 47%, #750000 100%)";
@@ -230,6 +231,7 @@ export default function CreateBloodRequestModal({ isOpen, onClose, onCreate }) {
                 <Label required>Date</Label>
                 <input
                   type="date"
+                  min={todayManila()}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   className={`${FIELD_CLASS} ${touched && !date ? FIELD_ERROR_CLASS : ""}`}

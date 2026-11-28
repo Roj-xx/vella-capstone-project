@@ -65,10 +65,11 @@ const MUNICIPALITY_OPTIONS = ["Mogpog", "Sta. Cruz", "Boac", "Gasan", "Buenavist
 const STATUS_FILTER_OPTIONS = [
   { id: "upcoming", label: "Upcoming" },
   { id: "ongoing", label: "Ongoing" },
+  { id: "processing", label: "Processing" },
   { id: "rescheduled", label: "Rescheduled" },
 ];
 
-const ACTIVE_STATUSES = ["upcoming", "full", "ongoing", "rescheduled"];
+const ACTIVE_STATUSES = ["upcoming", "full", "ongoing", "processing", "rescheduled"];
 const RECORD_STATUSES = ["completed", "cancelled"];
 
 const PRIORITY_CONFIG = {
@@ -80,6 +81,7 @@ const STATUS_CONFIG = {
   ongoing: { label: "On-Going", classes: "border-emerald-200 text-emerald-600 bg-white", dot: "bg-emerald-400" },
   upcoming: { label: "Upcoming", classes: "border-sky-200 text-sky-600 bg-white", dot: "bg-sky-400" },
   rescheduled: { label: "Rescheduled", classes: "border-amber-200 text-amber-600 bg-white", dot: "bg-amber-400" },
+  processing: { label: "Processing", classes: "border-yellow-200 text-yellow-600 bg-white", dot: "bg-yellow-400" },
   completed: { label: "Fulfilled", classes: "border-violet-200 text-violet-600 bg-white", dot: "bg-violet-400" },
   fulfilled: { label: "Fulfilled", classes: "border-violet-200 text-violet-600 bg-white", dot: "bg-violet-400" },
   cancelled: { label: "Cancelled", classes: "border-slate-200 text-slate-500 bg-white", dot: "bg-slate-400" },
@@ -121,7 +123,7 @@ const StatCard = ({ iconSrc, label, tag, value, description, gradient = RED_GRAD
 );
 
 // --- MANAGE STATUS DROPDOWN MENU (mirrors ManageStatusMenu from Donation Drives) ---
-const ManageRequestStatusMenu = ({ onMarkFulfilled, onPostpone, onCancel }) => (
+const ManageRequestStatusMenu = ({ status, onMarkFulfilled, onPostpone, onCancel }) => (
   <motion.div
     initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}
@@ -138,13 +140,15 @@ const ManageRequestStatusMenu = ({ onMarkFulfilled, onPostpone, onCancel }) => (
       <FiCheckCircle className="w-4 h-4 text-emerald-500" />
       Mark as Fulfilled
     </button>
-    <button
-      onClick={onPostpone}
-      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-    >
-      <FiCalendar className="w-4 h-4 text-slate-400" />
-      Postpone / Reschedule
-    </button>
+    {status !== "processing" && (
+      <button
+        onClick={onPostpone}
+        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+      >
+        <FiCalendar className="w-4 h-4 text-slate-400" />
+        Postpone / Reschedule
+      </button>
+    )}
     <button
       onClick={onCancel}
       className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left text-sm font-bold text-[#C8102E] hover:bg-red-50 transition-colors cursor-pointer"
@@ -250,7 +254,7 @@ const RequestCard = ({ request, isMenuOpen, onToggleMenu, onManageRequest, onEdi
               </button>
               <AnimatePresence>
                 {isMenuOpen && (
-                  <ManageRequestStatusMenu onMarkFulfilled={onMarkFulfilled} onPostpone={onPostpone} onCancel={onCancel} />
+                  <ManageRequestStatusMenu status={request.status} onMarkFulfilled={onMarkFulfilled} onPostpone={onPostpone} onCancel={onCancel} />
                 )}
               </AnimatePresence>
             </div>
@@ -810,6 +814,7 @@ export default function RequestBlood() {
       await fetchBloodRequests();
     } catch (error) {
       console.error("Failed to postpone blood request:", error);
+      pushToast("error", "Reschedule Failed", error.response?.data?.message || "Unable to reschedule the blood request.");
       return;
     }
     setRequests((prev) =>

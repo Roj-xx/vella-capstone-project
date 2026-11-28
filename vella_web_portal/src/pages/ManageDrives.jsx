@@ -59,6 +59,7 @@ const STATUS_CONFIG = {
   ongoing: { label: "On-Going", dot: "bg-emerald-400" },
   upcoming: { label: "Upcoming", dot: "bg-sky-400" },
   rescheduled: { label: "Rescheduled", dot: "bg-amber-400" },
+  processing: { label: "Processing", dot: "bg-yellow-400" },
   cancelled: { label: "Cancelled", dot: "bg-rose-400" },
 };
 
@@ -310,7 +311,7 @@ const DonationStatusCell = ({ donor, onStatusChange, onRequestNotCollected }) =>
 };
 
 // --- ACTIONS CELL ---
-const ActionsCell = ({ donor, activeTab, onActionNeeded, onMarkPresent, onMarkAbsent, onVerifyDonation, onDeferDonation, onEditVerification, onEditAttendance }) => {
+const ActionsCell = ({ donor, activeTab, attendanceLocked, onActionNeeded, onMarkPresent, onMarkAbsent, onVerifyDonation, onDeferDonation, onEditVerification, onEditAttendance }) => {
   // Unverified donors (no verified donor profile yet) cannot be marked
   // present/absent — admins must verify them first in Manage Donors.
   if (!donor.isVerified) {
@@ -417,13 +418,17 @@ const ActionsCell = ({ donor, activeTab, onActionNeeded, onMarkPresent, onMarkAb
       <div className="flex items-center justify-end gap-2">
         <button
           onClick={() => onMarkPresent(donor.id)}
-          className="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          disabled={attendanceLocked}
+          title={attendanceLocked ? "Available once the event is ongoing" : undefined}
+          className="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <FiCheck className="text-sm" /> Mark Present
         </button>
         <button
           onClick={() => onMarkAbsent(donor)}
-          className="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-500 hover:bg-rose-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          disabled={attendanceLocked}
+          title={attendanceLocked ? "Available once the event is ongoing" : undefined}
+          className="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-500 hover:bg-rose-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Mark Absent
         </button>
@@ -438,7 +443,9 @@ const ActionsCell = ({ donor, activeTab, onActionNeeded, onMarkPresent, onMarkAb
         </span>
         <button 
           onClick={() => onEditAttendance(donor)}
-          className="opacity-70 hover:opacity-100 transition-opacity cursor-pointer p-1 flex items-center justify-center bg-transparent border-none outline-none"
+          disabled={attendanceLocked}
+          title={attendanceLocked ? "Available once the event is ongoing" : undefined}
+          className="opacity-70 hover:opacity-100 transition-opacity cursor-pointer p-1 flex items-center justify-center bg-transparent border-none outline-none disabled:opacity-30 disabled:hover:opacity-30 disabled:cursor-not-allowed"
         >
           <img src={EditBlackIconImg} alt="Edit" className="w-3.5 h-3.5 object-contain bg-transparent block shrink-0" />
         </button>
@@ -452,7 +459,9 @@ const ActionsCell = ({ donor, activeTab, onActionNeeded, onMarkPresent, onMarkAb
       </span>
       <button 
         onClick={() => onEditAttendance(donor)}
-        className="opacity-70 hover:opacity-100 transition-opacity cursor-pointer p-1 flex items-center justify-center bg-transparent border-none outline-none"
+        disabled={attendanceLocked}
+        title={attendanceLocked ? "Available once the event is ongoing" : undefined}
+        className="opacity-70 hover:opacity-100 transition-opacity cursor-pointer p-1 flex items-center justify-center bg-transparent border-none outline-none disabled:opacity-30 disabled:hover:opacity-30 disabled:cursor-not-allowed"
       >
         <img src={EditBlackIconImg} alt="Edit" className="w-3.5 h-3.5 object-contain bg-transparent block shrink-0" />
       </button>
@@ -650,6 +659,7 @@ export default function ManageDrives() {
   const [selectedDonorId, setSelectedDonorId] = useState(null);
 
   const [drive, setDrive] = useState(null);
+  const attendanceLocked = !["ongoing", "processing"].includes(drive?.status);
   const [loading, setLoading] = useState(true);
   const [participantsLoading, setParticipantsLoading] = useState(true);
 
@@ -1705,7 +1715,8 @@ export default function ManageDrives() {
                         </td>
                         <td className="py-4 px-5 whitespace-nowrap text-right" onClick={(e) => e.stopPropagation()}>
                           <ActionsCell 
-                            donor={donor} 
+                            donor={donor}
+                            attendanceLocked={attendanceLocked}
                             activeTab={activeTab}
                             onActionNeeded={() =>
                               navigate(
@@ -1781,8 +1792,10 @@ export default function ManageDrives() {
           {activeTab === "attendance" ? (
             <button
               onClick={() => setIsWalkInModalOpen(true)}
+              disabled={attendanceLocked}
+              title={attendanceLocked ? "Available once the event is ongoing" : undefined}
               style={{ background: RED_GRADIENT, borderRadius: "100px" }}
-              className="w-full px-5 py-2.5 h-11 hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer whitespace-nowrap"
+              className="w-full px-5 py-2.5 h-11 hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <FiPlus className="text-base" /> Add Walk-in Donor
             </button>
