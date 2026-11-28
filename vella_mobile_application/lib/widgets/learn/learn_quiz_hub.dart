@@ -17,7 +17,8 @@ class LearnQuizOutcome {
   bool get passed => totalQuestions > 0 && correctAnswers >= passingScore;
 }
 
-typedef LearnQuizComplete = int Function(LearnQuizOutcome outcome);
+// Resolves to the XP awarded, or null when it could not be saved.
+typedef LearnQuizComplete = Future<int?> Function(LearnQuizOutcome outcome);
 
 class LearnQuizHub extends StatelessWidget {
   const LearnQuizHub({
@@ -148,9 +149,9 @@ class _QuizSheet extends StatefulWidget {
 }
 
 class _QuizSheetState extends State<_QuizSheet> {
-  int _index = 0, _correctAnswers = 0, _streak = 0, _awardedXp = 0;
-  int? _choice;
-  bool _submitted = false, _finished = false;
+  int _index = 0, _correctAnswers = 0, _streak = 0;
+  int? _choice, _awardedXp = 0;
+  bool _submitted = false, _finished = false, _saving = false;
   void _submit(int choice) {
     if (_submitted) return;
     setState(() {
@@ -165,17 +166,24 @@ class _QuizSheetState extends State<_QuizSheet> {
     });
   }
 
-  void _next() {
+  Future<void> _next() async {
     if (_index == widget.questions.length - 1) {
       final outcome = LearnQuizOutcome(
         quizId: widget.quizId,
         correctAnswers: _correctAnswers,
         totalQuestions: widget.questions.length,
       );
-      final awardedXp = widget.onComplete?.call(outcome) ?? 0;
+      setState(() {
+        _finished = true;
+        _saving = true;
+      });
+      final awardedXp = widget.onComplete == null
+          ? 0
+          : await widget.onComplete!(outcome);
+      if (!mounted) return;
       setState(() {
         _awardedXp = awardedXp;
-        _finished = true;
+        _saving = false;
       });
     } else {
       setState(() {
@@ -197,7 +205,11 @@ class _QuizSheetState extends State<_QuizSheet> {
         : 'You need $passingScore correct answers to pass.';
     final rewardMessage = !passed
         ? 'No XP earned this time.'
-        : _awardedXp > 0
+        : _saving
+        ? 'Saving your XP…'
+        : _awardedXp == null
+        ? 'Couldn\'t save your XP. Check your connection and retake the quiz.'
+        : _awardedXp! > 0
         ? 'You earned $_awardedXp XP.'
         : widget.onComplete == null
         ? 'XP reward is unavailable here.'

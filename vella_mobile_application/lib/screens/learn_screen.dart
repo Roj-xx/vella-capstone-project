@@ -290,28 +290,29 @@ class _LearnScreenState extends State<LearnScreen> {
     ],
   };
 
-  int _awardQuizOutcome(LearnQuizOutcome outcome) {
+  Future<int?> _awardQuizOutcome(LearnQuizOutcome outcome) async {
     // The eligibility self-check is screening, not a learning quiz: no XP.
     if (!outcome.passed || outcome.quizId == 'eligibility') return 0;
     final passed = _passedQuizzes.putIfAbsent(_xpOwnerKey, () => {});
-    if (!passed.add(outcome.quizId)) return 0;
-    if (mounted) setState(() {});
-    // The server is the record of XP and ignores repeat passes.
-    RewardsService()
-        .recordQuizAttempt(
-          outcome.quizId,
-          outcome.correctAnswers,
-          outcome.totalQuestions,
-        )
-        .catchError((Object error) {
-          debugPrint('Failed to save quiz attempt: $error');
-          return 0;
-        });
-    return _xpPerPassedQuiz;
+    if (passed.contains(outcome.quizId)) return 0;
+    try {
+      // The server is the record of XP and ignores repeat passes.
+      final xp = await RewardsService().recordQuizAttempt(
+        outcome.quizId,
+        outcome.correctAnswers,
+        outcome.totalQuestions,
+      );
+      passed.add(outcome.quizId);
+      if (mounted) setState(() {});
+      return xp;
+    } catch (error) {
+      debugPrint('Failed to save quiz attempt: $error');
+      return null;
+    }
   }
 
-  int _completeHubQuiz(LearnQuizOutcome outcome) {
-    final xp = _awardQuizOutcome(outcome);
+  Future<int?> _completeHubQuiz(LearnQuizOutcome outcome) async {
+    final xp = await _awardQuizOutcome(outcome);
     _recordLessonCompletion('quiz');
     return xp;
   }
