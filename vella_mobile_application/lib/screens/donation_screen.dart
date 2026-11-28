@@ -130,7 +130,7 @@ class _DonationScreenState extends State<DonationScreen>
     _loadStats();
     LiveRefresh.tick.addListener(_onLiveTick);
 
-    _pageEntranceController =AnimationController(
+    _pageEntranceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..forward();

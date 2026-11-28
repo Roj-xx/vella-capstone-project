@@ -40,15 +40,33 @@ Future<void> _initFirebaseMessaging() async {
       sound: true,
     );
 
-    if (settings.authorizationStatus == AuthorizationStatus.denied) {
-      return;
-    }
+    final permitted =
+        settings.authorizationStatus != AuthorizationStatus.denied;
 
+    // Silent data messages (events_changed) work without notification
+    // permission, so topic + data handling stay above the permission check.
     try {
       await messaging.subscribeToTopic('events');
     } catch (_) {
       // Best-effort; sasalo pa rin ang 60s timer.
     }
+
+    FirebaseMessaging.onMessage.listen((message) {
+      _handleEventsChanged(message);
+      if (!permitted) return;
+      // events_changed already refreshed the inbox in _handleEventsChanged.
+      if (message.data['type'] != 'events_changed') {
+        NotificationCenter.instance.refresh();
+      }
+      _showForegroundBanner(message);
+    });
+
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _handleEventsChanged(message);
+      if (permitted) _openFromPush(message);
+    });
+
+    if (!permitted) return;
 
     final token = await messaging.getToken();
     if (token != null) {
@@ -56,17 +74,6 @@ Future<void> _initFirebaseMessaging() async {
     }
 
     messaging.onTokenRefresh.listen(_uploadNotificationToken);
-
-    FirebaseMessaging.onMessage.listen((message) {
-      _handleEventsChanged(message);
-      NotificationCenter.instance.refresh();
-      _showForegroundBanner(message);
-    });
-
-    FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      _handleEventsChanged(message);
-      _openFromPush(message);
-    });
 
     final initial = await messaging.getInitialMessage();
     if (initial != null) {

@@ -3,7 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 
 /// Saved eligibility screening for one event. [answers] is indexed over the
-/// questions actually asked; [result] is null while in progress.
+/// FULL question list (index 0 = Q1, recorded as true when auto-skipped for
+/// age); [result] is null while in progress.
 class ScreeningState {
   final List<bool> answers;
   final String? result; // 'eligible' | 'ineligible' | null

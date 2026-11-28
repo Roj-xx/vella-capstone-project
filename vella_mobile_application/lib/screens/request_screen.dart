@@ -164,7 +164,7 @@ class _RequestScreenState extends State<RequestScreen>
     _loadRequests();
     _loadStats();
     LiveRefresh.tick.addListener(_onLiveTick);
-    _pageController =PageController(initialPage: 0);
+    _pageController = PageController(initialPage: 0);
     _startCarouselTimer();
     _animationController = AnimationController(
       vsync: this,
