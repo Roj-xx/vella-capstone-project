@@ -34,7 +34,13 @@ const computeEffectiveStatus = (event, now = new Date()) => {
     return status;
 };
 
+// True when the event window has already ended (invalid dates are not "past").
+const isWindowPast = (date, startTime, endTime, now = new Date()) => {
+    const { end } = parseEventWindow(date, startTime, endTime);
+    return !isNaN(end) && end <= now;
+};
+
 const todayManila = (now = new Date()) =>
     new Date(now.getTime() + MANILA_OFFSET_MS).toISOString().slice(0, 10);
 
-module.exports = { computeEffectiveStatus, parseEventWindow, todayManila };
+module.exports = { computeEffectiveStatus, parseEventWindow, isWindowPast, todayManila };

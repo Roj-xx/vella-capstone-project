@@ -5,6 +5,8 @@ const {
     syncEventStatus,
     assertCanPostpone,
     assertDateNotPast,
+    assertWindowNotPast,
+    assertCanRestart,
 } = require("./eventStatusSync");
 const { announceNewEvent } = require("./eventBroadcastService");
 const { sendSilentRefresh } = require("./notificationService");
@@ -174,11 +176,24 @@ const updateDriveStatus = async (
     };
 };
 
-const startDonationDrive = async (driveId) =>
-    updateDriveStatus(
-        driveId,
-        DRIVE_STATUS.ONGOING
+// Manual start/schedule: sync first so a processing/completed/cancelled drive is never revived.
+const restartDonationDrive = async (driveId, status) => {
+    const driveRef = db.collection("donationDrives").doc(driveId);
+    const driveDoc = await driveRef.get();
+
+    if (!driveDoc.exists) {
+        throw new Error("Donation drive not found.");
+    }
+
+    assertCanRestart(
+        (await syncEventStatus(driveRef, driveDoc.data(), "driveDate")).status
     );
+
+    return updateDriveStatus(driveId, status);
+};
+
+const startDonationDrive = async (driveId) =>
+    restartDonationDrive(driveId, DRIVE_STATUS.ONGOING);
 
 const completeDonationDrive = async (
     driveId
@@ -208,6 +223,19 @@ const postponeDonationDrive = async (
 
     if (driveData.driveDate !== undefined) {
         assertDateNotPast(driveData.driveDate);
+    }
+
+    if (
+        driveData.driveDate !== undefined ||
+        driveData.startTime !== undefined ||
+        driveData.endTime !== undefined
+    ) {
+        const current = driveDoc.data();
+        assertWindowNotPast(
+            driveData.driveDate ?? current.driveDate,
+            driveData.startTime ?? current.startTime,
+            driveData.endTime ?? current.endTime
+        );
     }
 
     const updatedDrive = {
@@ -247,10 +275,7 @@ const cancelDonationDrive = async (
     );
 
 const scheduleDonationDrive = async (driveId) =>
-    updateDriveStatus(
-        driveId,
-        DRIVE_STATUS.UPCOMING
-    );
+    restartDonationDrive(driveId, DRIVE_STATUS.UPCOMING);
 
 module.exports = {
     createDonationDrive,

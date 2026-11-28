@@ -3,7 +3,7 @@ const {
     DRIVE_STATUS,
     URGENCY_LEVEL,
 } = require("../constants/enums");
-const { todayManila } = require("../helpers/eventStatus");
+const { todayManila, isWindowPast } = require("../helpers/eventStatus");
 
 const validateCreateBloodRequest = (data) => {
     const {
@@ -61,6 +61,13 @@ const validateCreateBloodRequest = (data) => {
         return {
             isValid: false,
             message: "The date cannot be in the past.",
+        };
+    }
+
+    if (isWindowPast(requestDate, startTime, endTime)) {
+        return {
+            isValid: false,
+            message: "The event time window has already passed.",
         };
     }
 

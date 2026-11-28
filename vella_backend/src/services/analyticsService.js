@@ -1,4 +1,5 @@
 const { db } = require("../config/firebase");
+const { effectiveStatusOf } = require("./eventStatusSync");
 
 // Standard blood-type roster in the same display order the Dashboard's Blood
 // Stock Overview uses. (constants/enums exports BLOOD_TYPES as an object enum,
@@ -97,7 +98,7 @@ const toDriveActivity = (drive) => ({
             : drive.startTime || "",
     attended: drive.attendanceCount || 0,
     units: drive.successfulDonationCount || 0,
-    status: drive.status || "",
+    status: effectiveStatusOf(drive, "driveDate") || "",
 });
 
 const toRequestActivity = (request) => ({
@@ -115,7 +116,7 @@ const toRequestActivity = (request) => ({
             : request.startTime || "",
     attended: request.attendanceCount || 0,
     units: request.successfulDonationCount || 0,
-    status: request.status || "",
+    status: effectiveStatusOf(request, "requestDate") || "",
 });
 
 // Sums the attendance (present donors) per month for a set of date-carrying

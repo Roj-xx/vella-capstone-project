@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 let fresh = null;
 const txUpdates = [];
 const fakeTx = {
-    get: async () => ({ data: () => fresh }),
+    get: async () => ({ exists: true, data: () => fresh }),
     update: (_ref, d) => txUpdates.push(d),
 };
 
@@ -79,5 +79,38 @@ test("syncEventStatus never overwrites a concurrently cancelled/completed doc", 
         const out = await syncEventStatus({}, stale, "driveDate", new Date("2026-11-28T02:00:00Z"));
         assert.equal(out.status, status);
         assert.equal(txUpdates.length, 0);
+    }
+});
+
+const { assertWindowNotPast, assertCanRestart } = require("../src/services/eventStatusSync");
+
+test("assertWindowNotPast", () => {
+    const now = new Date("2026-11-28T02:00:00Z"); // 10:00 Manila
+    throws400(() => assertWindowNotPast("2026-11-28", "08:00 AM", "09:00 AM", now));
+    assertWindowNotPast("2026-11-28", "09:00 AM", "05:00 PM", now);
+    assertWindowNotPast("2026-11-29", "08:00 AM", "09:00 AM", now);
+    assertWindowNotPast("2026-11-28", "08:00 AM", undefined, now); // end of day
+});
+
+test("assertCanRestart blocks processing/completed/cancelled", () => {
+    ["upcoming", "ongoing", "rescheduled"].forEach((s) => assertCanRestart(s));
+    ["processing", "completed", "cancelled"].forEach((s) => throws400(() => assertCanRestart(s)));
+});
+
+test("syncEventStatus survives a failed write-back and a deleted doc", async () => {
+    const { db } = require("../src/config/firebase");
+    const data = { status: "upcoming", driveDate: "2026-11-28", startTime: "09:00 AM", endTime: "12:00 PM" };
+    const at = new Date("2026-11-28T02:00:00Z");
+    const orig = db.runTransaction;
+    const log = console.error;
+    console.error = () => {};
+    try {
+        db.runTransaction = async () => { throw new Error("write failed"); };
+        assert.equal((await syncEventStatus({}, data, "driveDate", at)).status, "ongoing");
+        db.runTransaction = (fn) => fn({ get: async () => ({ exists: false, data: () => undefined }), update() { throw new Error("no"); } });
+        assert.deepEqual(await syncEventStatus({}, data, "driveDate", at), data);
+    } finally {
+        db.runTransaction = orig;
+        console.error = log;
     }
 });

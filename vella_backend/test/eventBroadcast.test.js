@@ -18,7 +18,7 @@ fake("../src/config/firebase", {
     db: {
         collection: (name) =>
             name === "users"
-                ? { where: () => ({ where: () => ({ get: async () => ({ docs: candidateDocs.map((c) => ({ id: c.uid, data: () => ({ donorStatus: c.donorStatus, profile: { mobileNumber: c.mobileNumber } }) })) }) }) }) }
+                ? { where: () => ({ get: async () => ({ docs: candidateDocs.map((c) => ({ id: c.uid, data: () => ({ donorStatus: c.donorStatus, profile: { mobileNumber: c.mobileNumber } }) })) }) }) }
                 : name === "driveParticipants"
                 ? { where: () => ({ get: async () => ({ docs: ["a", "b"].map((u) => ({ data: () => ({ donorUid: u, attendanceStatus: "joined" }) })) }) }) }
                 : {},
@@ -139,4 +139,44 @@ test("announceNewEvent sends in-app but no SMS to a donor without a phone", asyn
     await announceNewEvent("drive", "d2", event);
     assert.equal(sms.length, 0);
     assert.deepEqual(notified.map((n) => n[0]), ["a"]);
+});
+
+test("drive: unverified user gets in-app but no SMS; request stays eligible-only", async () => {
+    sms.length = notified.length = 0;
+    candidateDocs = [ok("a"), ok("p", { donorStatus: "pending" }), ok("n", { donorStatus: undefined })];
+    settings = open;
+    await announceNewEvent("drive", "d3", event);
+    assert.deepEqual(notified.map((n) => n[0]), ["a", "p", "n"]);
+    assert.deepEqual(sms.map((s) => s[0]), ["639171234567"]);
+
+    sms.length = notified.length = 0;
+    await announceNewEvent("request", "r3", { ...event, requestDate: "2026-12-05", bloodTypeNeeded: "O+" });
+    assert.deepEqual(notified.map((n) => n[0]), ["a"]);
+    assert.equal(sms.length, 1);
+});
+
+test("drive in demo mode limits both channels to the recipient", async () => {
+    sms.length = notified.length = 0;
+    candidateDocs = [ok("a"), ok("p", { donorStatus: "pending" })];
+    settings = { demoMode: true, demoRecipientUid: "p" };
+    await announceNewEvent("drive", "d4", event);
+    assert.deepEqual(notified.map((n) => n[0]), ["p"]);
+    assert.equal(sms.length, 0); // recipient is unverified, so no SMS
+    sms.length = notified.length = 0;
+    settings = { demoMode: true, demoRecipientUid: "a" };
+    await announceNewEvent("drive", "d4", event);
+    assert.deepEqual(notified.map((n) => n[0]), ["a"]);
+    assert.equal(sms.length, 1);
+    settings = open;
+});
+
+test("SMS text has no undefined or trailing dash when endTime is blank", async () => {
+    sms.length = notified.length = 0;
+    candidateDocs = [ok("a")];
+    settings = open;
+    await announceNewEvent("drive", "d5", { ...event, endTime: " " });
+    assert.equal(sms[0][1], "Vella: New blood drive on 2026-12-05, 09:00 at City Hall, Naga. Open the app to join.");
+    sms.length = 0;
+    await announceNewEvent("drive", "d5", { ...event, startTime: undefined, endTime: undefined });
+    assert.equal(sms[0][1], "Vella: New blood drive on 2026-12-05 at City Hall, Naga. Open the app to join.");
 });

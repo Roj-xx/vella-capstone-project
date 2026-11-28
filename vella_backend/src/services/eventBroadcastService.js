@@ -29,13 +29,11 @@ const selectAudience = ({ kind, neededBloodType, candidates, settings, now = new
     return eligible.filter((c) => allowed.has(c.uid));
 };
 
-const loadCandidates = async () => {
-    const snapshot = await db
-        .collection("users")
-        .where("role", "==", USER_ROLE.USER)
-        .where("donorStatus", "==", DONOR_STATUS.VERIFIED)
-        .get();
-    const donors = await batchFetchDocs("donors", snapshot.docs.map((d) => d.id));
+// All mobile users (any donor status); donor docs are only fetched for verified ones.
+const loadUsers = async () => {
+    const snapshot = await db.collection("users").where("role", "==", USER_ROLE.USER).get();
+    const verified = snapshot.docs.filter((d) => d.data().donorStatus === DONOR_STATUS.VERIFIED);
+    const donors = await batchFetchDocs("donors", verified.map((d) => d.id));
     return snapshot.docs.map((doc) => ({
         uid: doc.id,
         donorStatus: doc.data().donorStatus,
@@ -51,18 +49,27 @@ const announceNewEvent = async (kind, eventId, event) => {
         const isDrive = kind === "drive";
         const date = isDrive ? event.driveDate : event.requestDate;
         const place = [event.venue, event.municipality].filter(Boolean).join(", ");
-        const text = `Vella: New blood ${kind} on ${date}, ${event.startTime}-${event.endTime} at ${place}. Open the app to join.`;
+        const range = [event.startTime, event.endTime].map((t) => String(t ?? "").trim()).filter(Boolean).join("-");
+        const text = `Vella: New blood ${kind} on ${date}${range ? `, ${range}` : ""} at ${place}. Open the app to join.`;
         const urgent = event.urgencyLevel === "high";
 
+        const users = await loadUsers();
+        const settings = await getSystemSettings();
         const audience = selectAudience({
             kind,
             neededBloodType: event.bloodTypeNeeded,
-            candidates: await loadCandidates(),
-            settings: await getSystemSettings(),
+            candidates: users,
+            settings,
             now: new Date(),
         });
+        const phones = new Map(audience.map((a) => [a.uid, a.mobileNumber]));
+        // Anyone can join a drive, so every mobile user gets the in-app alert; SMS stays eligible-only.
+        const inAppUids = isDrive
+            ? applyDemoFilter(users.map((u) => u.uid), settings)
+            : audience.map((a) => a.uid);
 
-        for (const { uid, mobileNumber } of audience) {
+        for (const uid of inAppUids) {
+            const mobileNumber = phones.get(uid);
             const note = {
                 type: isDrive ? "drive_created" : "request_created",
                 title: isDrive ? "New donation drive" : `${urgent ? "Urgent: " : ""}${event.bloodTypeNeeded} blood needed`,
