@@ -5,15 +5,19 @@ import { APP_VERSION, DOWNLOAD_URL, HeroBackground, WebsiteFooter } from "./Home
 import "../styles/landing.css";
 
 // Full release history, newest first. VELLA is in beta, so versions follow
-// 0.x (Semantic Versioning). Releases published before November 2026 were
-// labelled 1.x; `formerly` keeps those original labels visible.
+// 0.x (Semantic Versioning).
 const RELEASES = [
   {
     version: "v0.9.0",
     build: 9,
-    date: "Upcoming",
-    summary: "Feature-complete beta: rewards, learning and notifications connected end to end.",
+    date: "November 28, 2026",
+    summary: "Feature-complete beta: rewards, learning, notifications and live drive updates connected end to end.",
     notes: [
+      "After registering, you now sign in on the login screen with your email already filled in.",
+      "Smarter eligibility checker: the age question is skipped when your profile age qualifies, and your answers are saved so you can pick up where you left off, or retake it after a not-eligible result.",
+      "Drives and blood requests now update in real time and refresh by themselves, with no manual reload.",
+      "New Processing status: once a drive or request ends it is closed to new donors while the MBD Team sorts things out.",
+      "SMS alerts for new drives and matching blood requests sent to eligible donors.",
       "Rewards Hub with real XP, levels, badges, points history and referral codes.",
       "Opt-in leaderboard (Monthly and All-time) showing display names only.",
       "Gallooner recognition confirmed by the MBD Team, with event invitations you can accept or decline.",
@@ -25,7 +29,6 @@ const RELEASES = [
   },
   {
     version: "v0.3.0",
-    formerly: "v1.2.0",
     build: 8,
     date: "October 5, 2026",
     summary: "Account security and a redesigned feedback experience.",
@@ -38,7 +41,6 @@ const RELEASES = [
   },
   {
     version: "v0.2.6",
-    formerly: "v1.1.6",
     date: "September 14, 2026",
     summary: "A more consistent and polished experience.",
     notes: [
@@ -49,7 +51,6 @@ const RELEASES = [
   },
   {
     version: "v0.2.5",
-    formerly: "v1.1.5",
     date: "September 8, 2026",
     summary: "Support tools and offline handling.",
     notes: [
@@ -59,7 +60,6 @@ const RELEASES = [
   },
   {
     version: "v0.2.4",
-    formerly: "v1.1.4",
     date: "September 8, 2026",
     summary: "Announcements and Google sign-in.",
     notes: [
@@ -70,28 +70,24 @@ const RELEASES = [
   },
   {
     version: "v0.2.2",
-    formerly: "v1.1.2",
     date: "September 7, 2026",
     summary: "Minimum viable product update.",
     notes: ["Fixes and refinements to the first MVP build."],
   },
   {
     version: "v0.2.1",
-    formerly: "v1.1.1",
     date: "September 6, 2026",
     summary: "Minimum viable product.",
     notes: ["First MVP build of the VELLA Android application."],
   },
   {
     version: "v0.1.1",
-    formerly: "v1.0.1",
     date: "September 6, 2026",
     summary: "First beta release.",
     notes: ["Beta build for early testing."],
   },
   {
     version: "v0.1.0",
-    formerly: "v1.0.0",
     date: "September 5, 2026",
     summary: "Initial public release.",
     notes: ["First public build of the VELLA Android application."],
@@ -159,7 +155,6 @@ function ReleasesContent() {
               </h3>
               <p className="release-subtitle">
                 {release.summary}
-                {release.formerly && ` (formerly ${release.formerly})`}
               </p>
               <ul className="release-list" style={{ marginTop: "1rem" }}>
                 {release.notes.map((note) => <li key={note}>{note}</li>)}
@@ -177,12 +172,6 @@ function ReleasesContent() {
                 <tr><th>Platform</th><td>Android</td></tr>
               </tbody>
             </table>
-          </div>
-          <div className="release-note">
-            <strong>About the version numbers:</strong> releases published before
-            November 2026 were labelled 1.x. They were renumbered to 0.x to show that
-            VELLA is still in beta. Only the labels changed; each release is the same
-            build as before.
           </div>
 
           <h3 className="release-h2">Beta Testing</h3>

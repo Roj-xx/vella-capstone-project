@@ -27,10 +27,9 @@ import userPic8 from "../assets/vella-landing/user-pictures/8.png";
 import userPic9 from "../assets/vella-landing/user-pictures/9.png";
 import "../styles/landing.css";
 
-// Latest published APK. Its file still carries the pre-renumbering name
-// (v1.2.0 = v0.3.0); change both lines when the v0.9.0 APK is published.
-export const DOWNLOAD_URL = "https://github.com/Roj-xx/vella-android-download/releases/download/v1.2.0/vella-v1.2.0.apk";
-export const APP_VERSION = "v0.3.0";
+// Latest published APK; change both lines when a new APK is published.
+export const DOWNLOAD_URL = "https://github.com/Roj-xx/vella-android-download/releases/download/v0.9.0/vella-v0.9.0.apk";
+export const APP_VERSION = "v0.9.0";
 const VELLA_FACEBOOK_URL = "https://www.facebook.com/vella.savinglives";
 
 const NAV_ITEMS = [
