@@ -8,6 +8,7 @@ import 'core/utils/app_snackbar.dart';
 import 'navigation/push_action.dart';
 import 'screens/splash_screen.dart';
 import 'firebase_options.dart';
+import 'services/live_refresh.dart';
 import 'services/notification_center.dart';
 import 'services/notification_service.dart';
 import 'widgets/notification/notification_screen.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
   );
 
   NotificationCenter.instance.start();
+  LiveRefresh.startTimer();
   _initFirebaseMessaging();
 
   runApp(const VellaMobileApp());
@@ -42,6 +44,12 @@ Future<void> _initFirebaseMessaging() async {
       return;
     }
 
+    try {
+      await messaging.subscribeToTopic('events');
+    } catch (_) {
+      // Best-effort; sasalo pa rin ang 60s timer.
+    }
+
     final token = await messaging.getToken();
     if (token != null) {
       await _uploadNotificationToken(token);
@@ -50,11 +58,15 @@ Future<void> _initFirebaseMessaging() async {
     messaging.onTokenRefresh.listen(_uploadNotificationToken);
 
     FirebaseMessaging.onMessage.listen((message) {
+      _handleEventsChanged(message);
       NotificationCenter.instance.refresh();
       _showForegroundBanner(message);
     });
 
-    FirebaseMessaging.onMessageOpenedApp.listen(_openFromPush);
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _handleEventsChanged(message);
+      _openFromPush(message);
+    });
 
     final initial = await messaging.getInitialMessage();
     if (initial != null) {
@@ -62,6 +74,13 @@ Future<void> _initFirebaseMessaging() async {
     }
   } catch (_) {
     // Walang FCM config (hal. Flutter web) o offline — hindi problema.
+  }
+}
+
+void _handleEventsChanged(RemoteMessage message) {
+  if (message.data['type'] == 'events_changed') {
+    LiveRefresh.bump();
+    NotificationCenter.instance.refresh();
   }
 }
 
