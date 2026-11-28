@@ -63,7 +63,12 @@ class EligibilitySheet extends StatefulWidget {
   }) async {
     final svc = service ?? EligibilityScreeningService();
     final saved = await svc.get(kind, eventId);
-    if (saved.result == 'eligible') {
+    final age = birthdate == null
+        ? null
+        : ageFromBirthdate(birthdate, DateTime.now());
+    // A birthdate edited outside 18-65 overrides an earlier saved eligible.
+    final ageOk = age == null || (age >= 18 && age <= 65);
+    if (saved.result == 'eligible' && ageOk) {
       onSuccess();
       return;
     }
@@ -93,17 +98,12 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
   bool _isIneligible = false;
   bool _ineligibleLastTime = false;
   String _currentFailedReason = '';
-  // Answers to the questions actually asked, indexed over [_asked] (so when
-  // question 1 is skipped for age, answers[0] is question 2's answer).
+  // Answers indexed over the FULL question list (index 0 = Q1 always). When
+  // Q1 is auto-skipped for age, true is recorded at index 0.
   List<bool> _answers = [];
-  // Question 1 is dropped when the birthdate proves age 18-65.
-  bool _skipAgeQuestion = false;
 
   EligibilityScreeningService? _service;
   bool get _persist => widget.kind != null && widget.eventId != null;
-
-  List<ScreeningQuestion> get _asked =>
-      _skipAgeQuestion ? _questions.sublist(1) : _questions;
 
   @override
   void initState() {
@@ -134,27 +134,33 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
       _save('ineligible', _currentFailedReason);
       return;
     }
-    _skipAgeQuestion = age != null;
     _isIneligible = false;
     _answers = List.of(answers);
-    _currentStepIndex = _answers.length.clamp(0, _asked.length - 1);
+    // Age 18-65 proves Q1 is a Yes; keep any earlier saved list as is.
+    if (age != null && _answers.isEmpty) _answers = [true];
+    _currentStepIndex = _answers.length.clamp(0, _questions.length - 1);
   }
+
+  // Saves are chained so a late progress PUT can never overtake the final one.
+  Future<void> _saveChain = Future.value();
 
   void _save(String? result, [String? failedReason]) {
     if (!_persist) return;
-    _service!.save(
-      widget.kind!,
-      widget.eventId!,
-      ScreeningState(
-        answers: List.of(_answers),
-        result: result,
-        failedReason: failedReason,
-      ),
+    final state = ScreeningState(
+      answers: List.of(_answers),
+      result: result,
+      failedReason: failedReason,
     );
+    _saveChain = _saveChain
+        .catchError((_) {})
+        .then((_) => _service!.save(widget.kind!, widget.eventId!, state));
   }
 
   Future<void> _retake() async {
-    if (_persist) await _service!.reset(widget.kind!, widget.eventId!);
+    if (_persist) {
+      await _saveChain.catchError((_) {});
+      await _service!.reset(widget.kind!, widget.eventId!);
+    }
     if (!mounted) return;
     setState(() => _start(const []));
   }
@@ -218,7 +224,8 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
     ),
     ScreeningQuestion(
       stepNumber: 7,
-      title: "Have you engaged in 'at risk' sexual activity in the past 3 months?",
+      title:
+          "Have you engaged in 'at risk' sexual activity in the past 3 months?",
       whyWeAsk: 'To help keep the blood supply safe for all.',
       imagePath: 'assets/images/steps/step7.png',
       expectedAnswer: false,
@@ -227,7 +234,8 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
     ),
     ScreeningQuestion(
       stepNumber: 8,
-      title: 'For female donors: Are you currently pregnant or recently gave birth?',
+      title:
+          'For female donors: Are you currently pregnant or recently gave birth?',
       whyWeAsk: 'Protects donor health and recovery.',
       imagePath: 'assets/images/steps/step8.png',
       expectedAnswer: false,
@@ -237,11 +245,11 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
   ];
 
   void _handleUserAnswer(bool userAnswer) {
-    final currentQuestion = _asked[_currentStepIndex];
+    final currentQuestion = _questions[_currentStepIndex];
     _answers = [..._answers, userAnswer];
 
     if (userAnswer == currentQuestion.expectedAnswer) {
-      if (_currentStepIndex < _asked.length - 1) {
+      if (_currentStepIndex < _questions.length - 1) {
         _save(null);
         setState(() {
           _currentStepIndex++;
@@ -295,7 +303,7 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
   }
 
   Widget _buildQuestionStepView() {
-    final currentQuestion = _asked[_currentStepIndex];
+    final currentQuestion = _questions[_currentStepIndex];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -560,7 +568,9 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
         SizedBox(height: context.rs(20)),
 
         Text(
-          _ineligibleLastTime ? "You weren't eligible last time" : 'Ineligible to Donate',
+          _ineligibleLastTime
+              ? "You weren't eligible last time"
+              : 'Ineligible to Donate',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'GoogleSans',
@@ -599,7 +609,10 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
             child: InkWell(
               onTap: () {
                 Navigator.pop(context);
-                showAppSnackBar(context, message: 'Navigating to Learn Section...');
+                showAppSnackBar(
+                  context,
+                  message: 'Navigating to Learn Section...',
+                );
               },
               borderRadius: BorderRadius.circular(context.rs(14)),
               child: Center(
@@ -617,7 +630,31 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
           ),
         ),
         SizedBox(height: context.rs(10)),
-if (_ineligibleLastTime) ...[          SizedBox(            height: context.rs(44),            child: OutlinedButton(              onPressed: _retake,              style: OutlinedButton.styleFrom(                side: const BorderSide(color: Color(0xFF870013), width: 1.2),                padding: EdgeInsets.zero,                shape: RoundedRectangleBorder(                  borderRadius: BorderRadius.circular(context.rs(14)),                ),              ),              child: Text(                'Take it again',                style: TextStyle(                  fontFamily: 'GoogleSans',                  fontSize: context.rf(14),                  fontWeight: FontWeight.w700,                  color: const Color(0xFF870013),                ),              ),            ),          ),          SizedBox(height: context.rs(10)),        ],
+        if (_ineligibleLastTime) ...[
+          SizedBox(
+            height: context.rs(44),
+            child: OutlinedButton(
+              onPressed: _retake,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF870013), width: 1.2),
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(context.rs(14)),
+                ),
+              ),
+              child: Text(
+                'Take it again',
+                style: TextStyle(
+                  fontFamily: 'GoogleSans',
+                  fontSize: context.rf(14),
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF870013),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: context.rs(10)),
+        ],
         SizedBox(
           height: context.rs(44),
           child: TextButton(

@@ -2111,20 +2111,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 onTap:
                     widget.onGoToDashboard ??
                     () async {
-                      final email = widget.email?.trim();
+                      // Read before sign-out; widget.email is set on both the
+                      // email and Google paths, Firebase user is the fallback.
+                      final email =
+                          (widget.email ??
+                                  FirebaseAuth.instance.currentUser?.email)
+                              ?.trim();
                       final navigator = Navigator.of(context);
-                      await AuthService.signOut(); // Firebase + UserSession.clear()
                       try {
+                        await AuthService.signOut(); // Firebase + UserSession.clear()
                         await GoogleAuthService.signOutGoogle();
-                      } catch (_) {
-                        // Not signed in with Google; nothing to unwind.
+                      } catch (e) {
+                        debugPrint('Sign-out after registration failed: $e');
+                      } finally {
+                        navigator.pushAndRemoveUntil(
+                          MaterialPageRoute(
+                            builder: (_) => LoginScreen(initialEmail: email),
+                          ),
+                          (route) => false,
+                        );
                       }
-                      navigator.pushAndRemoveUntil(
-                        MaterialPageRoute(
-                          builder: (_) => LoginScreen(initialEmail: email),
-                        ),
-                        (route) => false,
-                      );
                     },
               ),
             ),

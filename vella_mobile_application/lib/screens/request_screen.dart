@@ -1526,7 +1526,10 @@ class _RequestScreenState extends State<RequestScreen>
       state: DriveState.open,
     );
     final requestId = request.id;
-    if (requestId == null) return; // joining needs the id anyway
+    if (requestId == null) {
+      debugPrint('Eligibility screening skipped: request has no id');
+      return; // joining needs the id anyway
+    }
     EligibilitySheet.open(
       context: context,
       drive: drive,

@@ -19,8 +19,16 @@ class _FakeService extends EligibilityScreeningService {
 }
 
 final _drive = DonationDriveInfo(
-  id: 'd1', title: '', location: '', municipality: '', date: '', time: '',
-  currentDonors: 0, maxDonors: 0, imageUrl: '', state: DriveState.open,
+  id: 'd1',
+  title: '',
+  location: '',
+  municipality: '',
+  date: '',
+  time: '',
+  currentDonors: 0,
+  maxDonors: 0,
+  imageUrl: '',
+  state: DriveState.open,
 );
 
 String _birth(int yearsAgo) {
@@ -36,20 +44,22 @@ Future<_FakeService> _pump(
   VoidCallback? onSuccess,
 }) async {
   final svc = _FakeService();
-  await t.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: EligibilitySheet(
-        drive: _drive,
-        kind: persist ? 'drive' : null,
-        eventId: persist ? 'd1' : null,
-        birthdate: birthdate,
-        initialState: initial,
-        service: svc,
-        onBack: () {},
-        onSuccess: onSuccess ?? () {},
+  await t.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: EligibilitySheet(
+          drive: _drive,
+          kind: persist ? 'drive' : null,
+          eventId: persist ? 'd1' : null,
+          birthdate: birthdate,
+          initialState: initial,
+          service: svc,
+          onBack: () {},
+          onSuccess: onSuccess ?? () {},
+        ),
       ),
     ),
-  ));
+  );
   await t.pump(const Duration(seconds: 1));
   return svc;
 }
@@ -90,17 +100,85 @@ void main() {
     expect(find.text(q2), findsOneWidget);
   });
 
-  testWidgets('saved answers resume at the first unanswered question',
-      (t) async {
+  testWidgets('saved [true,true] resumes at Q3 with or without age skip', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      birthdate: _birth(30),
+      initial: const ScreeningState(answers: [true, true]),
+    );
+    expect(find.text(q3), findsOneWidget);
+  });
+
+  testWidgets('age skip records true at index 0', (t) async {
+    final svc = await _pump(t, birthdate: _birth(30));
+    await t.tap(find.text('Yes'));
+    await t.pump(const Duration(seconds: 1));
+    expect(svc.saved.last.answers, [true, true]);
+  });
+
+  testWidgets('quick answers: final result save is sent last', (t) async {
+    final svc = await _pump(
+      t,
+      initial: const ScreeningState(
+        answers: [true, true, false, false, false, false, false],
+      ),
+    );
+    await t.tap(find.text('No'));
+    await t.pump(const Duration(seconds: 1));
+    expect(svc.saved.last.result, 'eligible');
+  });
+
+  testWidgets('open(): saved eligible but age now 16 shows the sheet', (
+    t,
+  ) async {
+    final svc = _FakeService()
+      ..toLoad = const ScreeningState(result: 'eligible');
+    var ok = 0;
+    late BuildContext ctx;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    EligibilitySheet.open(
+      context: ctx,
+      drive: _drive,
+      kind: 'drive',
+      eventId: 'd1',
+      birthdate: _birth(16),
+      onSuccess: () => ok++,
+      service: svc,
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(ok, 0);
+    expect(find.text('Ineligible to Donate'), findsOneWidget);
+  });
+
+  testWidgets('saved answers resume at the first unanswered question', (
+    t,
+  ) async {
     await _pump(t, initial: const ScreeningState(answers: [true, true]));
     expect(find.text(q3), findsOneWidget);
   });
 
-  testWidgets('saved ineligible shows last-time view; retake resets',
-      (t) async {
-    final svc = await _pump(t,
-        initial: const ScreeningState(
-            answers: [false], result: 'ineligible', failedReason: 'Too light'));
+  testWidgets('saved ineligible shows last-time view; retake resets', (
+    t,
+  ) async {
+    final svc = await _pump(
+      t,
+      initial: const ScreeningState(
+        answers: [false],
+        result: 'ineligible',
+        failedReason: 'Too light',
+      ),
+    );
     expect(find.text("You weren't eligible last time"), findsOneWidget);
     expect(find.text('Too light'), findsOneWidget);
     await t.tap(find.text('Take it again'));
@@ -109,28 +187,40 @@ void main() {
     expect(find.text(q1), findsOneWidget);
   });
 
-  testWidgets('open(): saved eligible calls onSuccess without a sheet',
-      (t) async {
-    final svc = _FakeService()..toLoad = const ScreeningState(result: 'eligible');
+  testWidgets('open(): saved eligible calls onSuccess without a sheet', (
+    t,
+  ) async {
+    final svc = _FakeService()
+      ..toLoad = const ScreeningState(result: 'eligible');
     var ok = 0;
     late BuildContext ctx;
-    await t.pumpWidget(MaterialApp(
-      home: Builder(builder: (c) {
-        ctx = c;
-        return const SizedBox();
-      }),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            ctx = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     await EligibilitySheet.open(
-      context: ctx, drive: _drive, kind: 'drive', eventId: 'd1',
-      birthdate: null, onSuccess: () => ok++, service: svc,
+      context: ctx,
+      drive: _drive,
+      kind: 'drive',
+      eventId: 'd1',
+      birthdate: null,
+      onSuccess: () => ok++,
+      service: svc,
     );
     await t.pump();
     expect(ok, 1);
     expect(find.byType(EligibilitySheet), findsNothing);
   });
 
-  testWidgets('Learn usage (no new params) still asks Q1 and saves nothing',
-      (t) async {
+  testWidgets('Learn usage (no new params) still asks Q1 and saves nothing', (
+    t,
+  ) async {
     await _pump(t, persist: false);
     expect(find.text(q1), findsOneWidget);
     await t.tap(find.text('Yes'));
