@@ -67,6 +67,7 @@ app.use(`${API_VERSION}/migrate`, publicLimiter, migrationRoutes);
 app.use(`${API_VERSION}/notifications`, notificationRoutes);
 app.use(`${API_VERSION}/analytics`, analyticsRoutes);
 app.use(`${API_VERSION}/feedback`, feedbackRoutes);
+app.use(`${API_VERSION}/system-settings`, require("./routes/systemSettingsRoutes"));
 app.use(`${API_VERSION}`, rewardsRoutes);
 
 // JSON error handler para sa mga error na hindi nahagis ng controller/junction
