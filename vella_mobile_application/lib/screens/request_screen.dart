@@ -1525,14 +1525,15 @@ class _RequestScreenState extends State<RequestScreen>
       imageUrl: '',
       state: DriveState.open,
     );
-    showDialog<void>(
+    final requestId = request.id;
+    if (requestId == null) return; // joining needs the id anyway
+    EligibilitySheet.open(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => EligibilitySheet(
-        drive: drive,
-        onBack: () => Navigator.pop(dialogContext),
-        onSuccess: () => _respondToRequest(request),
-      ),
+      drive: drive,
+      kind: 'request',
+      eventId: requestId,
+      birthdate: UserSession().currentUser?.birthdate,
+      onSuccess: () => _respondToRequest(request),
     );
   }
 

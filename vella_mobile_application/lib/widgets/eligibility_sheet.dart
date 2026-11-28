@@ -3,6 +3,8 @@ import 'dart:ui';
 import '../core/theme/theme.dart';
 import '../core/utils/responsive.dart';
 import '../core/utils/app_snackbar.dart';
+import '../core/age_from_birthdate.dart';
+import '../services/eligibility_screening_service.dart';
 import 'donation/donation_drive_card.dart';
 
 class ScreeningQuestion {
@@ -28,12 +30,59 @@ class EligibilitySheet extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onSuccess;
 
+  /// Persistence is on only when both [kind] (`drive`|`request`) and
+  /// [eventId] are given. Learn's checker passes neither.
+  final String? kind;
+  final String? eventId;
+  final String? birthdate;
+  final ScreeningState? initialState;
+  final EligibilityScreeningService? service;
+
   const EligibilitySheet({
     super.key,
     required this.drive,
     required this.onBack,
     required this.onSuccess,
+    this.kind,
+    this.eventId,
+    this.birthdate,
+    this.initialState,
+    this.service,
   });
+
+  /// Loads the saved screening first: saved `eligible` skips the dialog and
+  /// calls [onSuccess] directly; otherwise opens the sheet (resume / retake).
+  static Future<void> open({
+    required BuildContext context,
+    required DonationDriveInfo drive,
+    required String kind,
+    required String eventId,
+    required String? birthdate,
+    required VoidCallback onSuccess,
+    EligibilityScreeningService? service,
+  }) async {
+    final svc = service ?? EligibilityScreeningService();
+    final saved = await svc.get(kind, eventId);
+    if (saved.result == 'eligible') {
+      onSuccess();
+      return;
+    }
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => EligibilitySheet(
+        drive: drive,
+        kind: kind,
+        eventId: eventId,
+        birthdate: birthdate,
+        initialState: saved,
+        service: svc,
+        onBack: () => Navigator.pop(dialogContext),
+        onSuccess: onSuccess,
+      ),
+    );
+  }
 
   @override
   State<EligibilitySheet> createState() => _EligibilitySheetState();
@@ -42,7 +91,73 @@ class EligibilitySheet extends StatefulWidget {
 class _EligibilitySheetState extends State<EligibilitySheet> {
   int _currentStepIndex = 0;
   bool _isIneligible = false;
+  bool _ineligibleLastTime = false;
   String _currentFailedReason = '';
+  // Answers to the questions actually asked, indexed over [_asked] (so when
+  // question 1 is skipped for age, answers[0] is question 2's answer).
+  List<bool> _answers = [];
+  // Question 1 is dropped when the birthdate proves age 18-65.
+  bool _skipAgeQuestion = false;
+
+  EligibilityScreeningService? _service;
+  bool get _persist => widget.kind != null && widget.eventId != null;
+
+  List<ScreeningQuestion> get _asked =>
+      _skipAgeQuestion ? _questions.sublist(1) : _questions;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_persist) _service = widget.service ?? EligibilityScreeningService();
+    final saved = widget.initialState;
+    if (saved != null && saved.result == 'ineligible') {
+      _isIneligible = true;
+      _ineligibleLastTime = true;
+      _currentFailedReason = saved.failedReason ?? '';
+      return;
+    }
+    _start(saved?.answers ?? const []);
+  }
+
+  /// (Re)starts the checker, resuming at the first unanswered question.
+  void _start(List<bool> answers) {
+    final age = widget.birthdate == null
+        ? null
+        : ageFromBirthdate(widget.birthdate!, DateTime.now());
+    if (age != null && (age < 18 || age > 65)) {
+      _isIneligible = true;
+      _ineligibleLastTime = false;
+      _currentFailedReason = age < 18
+          ? 'Donors must be at least 18 years old. Based on your birthdate, you are not yet old enough to donate blood.'
+          : 'Donors must be 65 years old or younger. Based on your birthdate, you are above the donation age limit.';
+      _answers = [];
+      _save('ineligible', _currentFailedReason);
+      return;
+    }
+    _skipAgeQuestion = age != null;
+    _isIneligible = false;
+    _answers = List.of(answers);
+    _currentStepIndex = _answers.length.clamp(0, _asked.length - 1);
+  }
+
+  void _save(String? result, [String? failedReason]) {
+    if (!_persist) return;
+    _service!.save(
+      widget.kind!,
+      widget.eventId!,
+      ScreeningState(
+        answers: List.of(_answers),
+        result: result,
+        failedReason: failedReason,
+      ),
+    );
+  }
+
+  Future<void> _retake() async {
+    if (_persist) await _service!.reset(widget.kind!, widget.eventId!);
+    if (!mounted) return;
+    setState(() => _start(const []));
+  }
 
   final List<ScreeningQuestion> _questions = const [
     ScreeningQuestion(
@@ -122,18 +237,22 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
   ];
 
   void _handleUserAnswer(bool userAnswer) {
-    final currentQuestion = _questions[_currentStepIndex];
+    final currentQuestion = _asked[_currentStepIndex];
+    _answers = [..._answers, userAnswer];
 
     if (userAnswer == currentQuestion.expectedAnswer) {
-      if (_currentStepIndex < _questions.length - 1) {
+      if (_currentStepIndex < _asked.length - 1) {
+        _save(null);
         setState(() {
           _currentStepIndex++;
         });
       } else {
+        _save('eligible');
         Navigator.pop(context);
         widget.onSuccess();
       }
     } else {
+      _save('ineligible', currentQuestion.ineligibleReason);
       setState(() {
         _isIneligible = true;
         _currentFailedReason = currentQuestion.ineligibleReason;
@@ -176,7 +295,7 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
   }
 
   Widget _buildQuestionStepView() {
-    final currentQuestion = _questions[_currentStepIndex];
+    final currentQuestion = _asked[_currentStepIndex];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -186,7 +305,7 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
           child: Column(
             children: [
               Text(
-                'Step ${_currentStepIndex + 1} of 8',
+                'Step ${currentQuestion.stepNumber} of 8',
                 style: const TextStyle(
                   fontFamily: 'GoogleSans',
                   fontSize: 13,
@@ -208,7 +327,7 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 350),
                     curve: Curves.easeOutCubic,
-                    width: context.rs(180) * ((_currentStepIndex + 1) / 8),
+                    width: context.rs(180) * ((currentQuestion.stepNumber) / 8),
                     height: context.rs(4),
                     decoration: BoxDecoration(
                       color: const Color(0xFF870013),
@@ -440,8 +559,8 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
         ),
         SizedBox(height: context.rs(20)),
 
-        const Text(
-          'Ineligible to Donate',
+        Text(
+          _ineligibleLastTime ? "You weren't eligible last time" : 'Ineligible to Donate',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'GoogleSans',
@@ -498,6 +617,7 @@ class _EligibilitySheetState extends State<EligibilitySheet> {
           ),
         ),
         SizedBox(height: context.rs(10)),
+if (_ineligibleLastTime) ...[          SizedBox(            height: context.rs(44),            child: OutlinedButton(              onPressed: _retake,              style: OutlinedButton.styleFrom(                side: const BorderSide(color: Color(0xFF870013), width: 1.2),                padding: EdgeInsets.zero,                shape: RoundedRectangleBorder(                  borderRadius: BorderRadius.circular(context.rs(14)),                ),              ),              child: Text(                'Take it again',                style: TextStyle(                  fontFamily: 'GoogleSans',                  fontSize: context.rf(14),                  fontWeight: FontWeight.w700,                  color: const Color(0xFF870013),                ),              ),            ),          ),          SizedBox(height: context.rs(10)),        ],
         SizedBox(
           height: context.rs(44),
           child: TextButton(

@@ -480,16 +480,13 @@ class _DonationScreenState extends State<DonationScreen>
   }
 
   void _showChecklistBottomSheet(DonationDriveInfo drive) {
-    showDialog(
+    EligibilitySheet.open(
       context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return EligibilitySheet(
-          drive: drive,
-          onBack: () => Navigator.pop(context),
-          onSuccess: () => _onJoinSuccess(drive),
-        );
-      },
+      drive: drive,
+      kind: 'drive',
+      eventId: drive.id,
+      birthdate: UserSession().currentUser?.birthdate,
+      onSuccess: () => _onJoinSuccess(drive),
     );
   }
 
