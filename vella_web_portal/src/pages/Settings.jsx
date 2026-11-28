@@ -93,7 +93,7 @@ export default function Settings() {
               <div>
                 <p className="text-sm font-bold text-slate-800">Demo mode</p>
                 <p className="text-xs text-slate-400 font-medium mt-0.5">
-                  Demo mode ON: SMS, in-app and push notifications for drives and requests go only to the recipient below.
+                  Demo mode ON: SMS, in-app and push notifications for drives and requests go only to the recipient below. The recipient must also be an eligible, verified donor (and match the blood type for requests), or nothing is sent.
                 </p>
               </div>
               <button
