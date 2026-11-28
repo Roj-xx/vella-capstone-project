@@ -1,4 +1,4 @@
-const { FieldValue } = require("../config/firebase");
+const { db, FieldValue } = require("../config/firebase");
 const { DRIVE_STATUS } = require("../constants/enums");
 const { computeEffectiveStatus, todayManila } = require("../helpers/eventStatus");
 
@@ -17,12 +17,22 @@ const effectiveStatusOf = (data, dateField, now = new Date()) =>
         now
     );
 
+const AUTO = [DRIVE_STATUS.UPCOMING, DRIVE_STATUS.RESCHEDULED, DRIVE_STATUS.ONGOING];
+
 // Lazy sync: persists the effective status only when it differs from stored.
+// The write re-reads in a transaction so a concurrent cancel/complete is never
+// overwritten by a stale auto-computed status.
 const syncEventStatus = async (docRef, data, dateField, now = new Date()) => {
-    const status = effectiveStatusOf(data, dateField, now);
-    if (status === data.status) return data;
-    await docRef.update({ status, updatedAt: FieldValue.serverTimestamp() });
-    return { ...data, status };
+    if (effectiveStatusOf(data, dateField, now) === data.status) return data;
+    return db.runTransaction(async (tx) => {
+        const snap = await tx.get(docRef);
+        const fresh = snap.data();
+        if (!AUTO.includes(fresh.status)) return fresh;
+        const status = effectiveStatusOf(fresh, dateField, now);
+        if (status === fresh.status) return fresh;
+        tx.update(docRef, { status, updatedAt: FieldValue.serverTimestamp() });
+        return { ...fresh, status };
+    });
 };
 
 const assertAttendanceAllowed = (status) => {

@@ -1,9 +1,17 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+// Fake transaction: re-reads the "fresh" doc and records updates.
+let fresh = null;
+const txUpdates = [];
+const fakeTx = {
+    get: async () => ({ data: () => fresh }),
+    update: (_ref, d) => txUpdates.push(d),
+};
+
 require.cache[require.resolve("../src/config/firebase")] = {
     loaded: true,
-    exports: { admin: {}, db: {}, FieldValue: { serverTimestamp: () => "TS" } },
+    exports: { admin: {}, db: { runTransaction: (fn) => fn(fakeTx) }, FieldValue: { serverTimestamp: () => "TS" } },
 };
 
 const {
@@ -38,8 +46,7 @@ test("assertDateNotPast uses Manila today", () => {
 });
 
 test("syncEventStatus writes only when the status changed", async () => {
-    const calls = [];
-    const ref = { update: async (d) => calls.push(d) };
+        const ref = {};
     const data = {
         status: "upcoming",
         driveDate: "2026-11-28",
@@ -49,11 +56,28 @@ test("syncEventStatus writes only when the status changed", async () => {
 
     const same = await syncEventStatus(ref, data, "driveDate", new Date("2026-11-27T00:00:00Z"));
     assert.equal(same.status, "upcoming");
-    assert.equal(calls.length, 0);
+    assert.equal(txUpdates.length, 0);
 
+    fresh = data;
     const changed = await syncEventStatus(ref, data, "driveDate", new Date("2026-11-28T02:00:00Z"));
     assert.equal(changed.status, "ongoing");
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].status, "ongoing");
-    assert.ok("updatedAt" in calls[0]);
+    assert.equal(txUpdates.length, 1);
+    assert.equal(txUpdates[0].status, "ongoing");
+    assert.ok("updatedAt" in txUpdates[0]);
+});
+
+test("syncEventStatus never overwrites a concurrently cancelled/completed doc", async () => {
+    const stale = {
+        status: "upcoming",
+        driveDate: "2026-11-28",
+        startTime: "09:00 AM",
+        endTime: "12:00 PM",
+    };
+    for (const status of ["cancelled", "completed"]) {
+        txUpdates.length = 0;
+        fresh = { ...stale, status };
+        const out = await syncEventStatus({}, stale, "driveDate", new Date("2026-11-28T02:00:00Z"));
+        assert.equal(out.status, status);
+        assert.equal(txUpdates.length, 0);
+    }
 });
