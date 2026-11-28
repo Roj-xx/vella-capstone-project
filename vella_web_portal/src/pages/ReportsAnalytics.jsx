@@ -64,6 +64,7 @@ const ACTIVITY_STATUS = {
   full: { bg: "bg-rose-50", text: "text-rose-600", dot: "bg-rose-500", label: "Full" },
   ongoing: { bg: "bg-amber-50", text: "text-amber-600", dot: "bg-amber-500", label: "Ongoing" },
   rescheduled: { bg: "bg-amber-50", text: "text-amber-600", dot: "bg-amber-500", label: "Rescheduled" },
+  processing: { bg: "bg-yellow-50", text: "text-yellow-600", dot: "bg-yellow-400", label: "Processing" },
   cancelled: { bg: "bg-slate-100", text: "text-slate-500", dot: "bg-slate-400", label: "Cancelled" },
 };
 
