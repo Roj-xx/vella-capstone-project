@@ -51,7 +51,7 @@ const BLOOD_TYPES = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
 const BLOOD_STOCK_LIMIT = 15;
 
 // --- ACTIVE DONATION DRIVE STATUSES (matches the "Active Drives" tab on the Donation Drives page) ---
-const ACTIVE_DRIVE_STATUSES = ["upcoming", "full", "ongoing", "rescheduled"];
+const ACTIVE_DRIVE_STATUSES = ["upcoming", "full", "ongoing", "processing", "rescheduled"];
 
 // --- NEEDS YOUR ATTENTION: pending donor application row helpers ---
 const toAttentionItem = (app) => {  const raw = app.donor?.submittedAt;
@@ -761,6 +761,7 @@ export default function Dashboard() {
   const [urgentRequests, setUrgentRequests] = useState(0);
   const [activeDrives, setActiveDrives] = useState(0);
   const [ongoingDrives, setOngoingDrives] = useState(0);
+  const [processingDrives, setProcessingDrives] = useState(0);
   const [verifiedDonations, setVerifiedDonations] = useState(0);
   const [donorComparison, setDonorComparison] = useState({ direction: "flat", label: "Comparing periods..." });
   const [donationComparison, setDonationComparison] = useState({ direction: "flat", label: "Comparing periods..." });
@@ -837,13 +838,14 @@ export default function Dashboard() {
         setVerifiedDonors(donors.length);
         setDonorComparison(getYearToDateComparison(donors, (donor) => donor.createdAt));
 
-        const activeReq = requests.filter((r) => r.status === "upcoming");
+        const activeReq = requests.filter((r) => ["upcoming", "ongoing", "rescheduled"].includes(r.status));
         setActiveRequests(activeReq.length);
         setUrgentRequests(activeReq.filter((r) => r.urgencyLevel === "high").length);
 
         const activeDriveList = drives.filter((d) => ACTIVE_DRIVE_STATUSES.includes(d.status));
         setActiveDrives(activeDriveList.length);
         setOngoingDrives(activeDriveList.filter((d) => d.status === "ongoing").length);
+        setProcessingDrives(activeDriveList.filter((d) => d.status === "processing").length);
 
         // One request for all donation records (was one per drive and request).
         const recordsRes = await api.get("/donation-records");
@@ -895,7 +897,7 @@ export default function Dashboard() {
   }, []);
 
   const normalRequests = Math.max(0, activeRequests - urgentRequests);
-  const upcomingDrives = Math.max(0, activeDrives - ongoingDrives);
+  const upcomingDrives = Math.max(0, activeDrives - ongoingDrives - processingDrives);
 
   const now = new Date();
   const dateLabel = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });

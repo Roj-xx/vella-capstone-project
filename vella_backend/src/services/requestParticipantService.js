@@ -13,6 +13,10 @@ const {
     isWithinDonationInterval,
     bloodTypeMatches,
 } = require("../helpers/eligibility");
+const {
+    effectiveStatusOf,
+    assertAttendanceAllowed,
+} = require("./eventStatusSync");
 
 // Self-heals the stored registeredCount on a blood request by recounting the
 // actual non-cancelled participant documents, so it never drifts from truth.
@@ -98,13 +102,18 @@ const createRequestParticipant = async (
         const user = userDoc.data();
 
         const donor = donorDoc.data();
+        const requestStatus = effectiveStatusOf(request, "requestDate");
+
+        // Walk-in registration is attendance-time only.
+        if (!selfJoin) assertAttendanceAllowed(requestStatus);
 
         if (
+            selfJoin &&
             ![
                 DRIVE_STATUS.UPCOMING,
                 DRIVE_STATUS.ONGOING,
                 DRIVE_STATUS.RESCHEDULED,
-            ].includes(request.status)
+            ].includes(requestStatus)
         ) {
             throw new Error(
                 "This blood request is no longer accepting participants."
@@ -348,6 +357,10 @@ const updateAttendance = async (
         if (!requestDoc.exists) {
             throw new Error("Blood request not found.");
         }
+
+        assertAttendanceAllowed(
+            effectiveStatusOf(requestDoc.data(), "requestDate")
+        );
 
         const participant = participantDoc.data();
 

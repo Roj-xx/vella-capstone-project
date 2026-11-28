@@ -15,6 +15,7 @@ import 'edit_profile_screen.dart';
 import '../widgets/sidemenu/app_side_menu.dart';
 import '../widgets/notification/notification_screen.dart';
 import '../services/notification_center.dart';
+import '../services/live_refresh.dart';
 import '../widgets/profile/donor_status.dart';
 import '../services/user_session.dart';
 import '../services/api_client.dart';
@@ -80,15 +81,24 @@ class _RequestScreenState extends State<RequestScreen>
     'Torrijos',
   ];
 
+  bool _loadingRequests = false;
+
+  // Silent: walang spinner; nananatili ang kasalukuyang list habang nagre-refetch.
+  void _onLiveTick() {
+    _loadRequests();
+    _loadStats();
+  }
+
   Future<void> _loadRequests() async {
+    if (_loadingRequests) return;
+    _loadingRequests = true;
     try {
       final response = await _apiClient.get('/blood-requests');
 
       final List<dynamic> items = response['data'] as List<dynamic>? ?? [];
 
-      final requests = items
-          .map((item) {
-            final json = item as Map<String, dynamic>;
+      final requests = withoutProcessing(items)
+          .map((json) {
             final documentId = json['requestId'] as String? ?? json['_id'] as String? ?? json['id'] as String? ?? '';
             return BloodRequestModel.fromJson(json, documentId);
           })
@@ -109,7 +119,8 @@ class _RequestScreenState extends State<RequestScreen>
       });
     } catch (e) {
       debugPrint('Failed to load blood requests: $e');
-      if (!mounted) return;
+    } finally {
+      _loadingRequests = false;
     }
   }
 
@@ -152,6 +163,7 @@ class _RequestScreenState extends State<RequestScreen>
     super.initState();
     _loadRequests();
     _loadStats();
+    LiveRefresh.tick.addListener(_onLiveTick);
     _pageController = PageController(initialPage: 0);
     _startCarouselTimer();
     _animationController = AnimationController(
@@ -166,6 +178,7 @@ class _RequestScreenState extends State<RequestScreen>
 
   @override
   void dispose() {
+    LiveRefresh.tick.removeListener(_onLiveTick);
     _closeFilterDropdown();
     _animationController?.dispose();
     _pageEntranceController.dispose();
@@ -1525,14 +1538,18 @@ class _RequestScreenState extends State<RequestScreen>
       imageUrl: '',
       state: DriveState.open,
     );
-    showDialog<void>(
+    final requestId = request.id;
+    if (requestId == null) {
+      debugPrint('Eligibility screening skipped: request has no id');
+      return; // joining needs the id anyway
+    }
+    EligibilitySheet.open(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => EligibilitySheet(
-        drive: drive,
-        onBack: () => Navigator.pop(dialogContext),
-        onSuccess: () => _respondToRequest(request),
-      ),
+      drive: drive,
+      kind: 'request',
+      eventId: requestId,
+      birthdate: UserSession().currentUser?.birthdate,
+      onSuccess: () => _respondToRequest(request),
     );
   }
 

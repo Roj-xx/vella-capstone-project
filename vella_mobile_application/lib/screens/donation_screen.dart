@@ -21,6 +21,7 @@ import '../widgets/eligibility_sheet.dart';
 import '../widgets/sidemenu/app_side_menu.dart';
 import '../widgets/notification/notification_screen.dart';
 import '../services/notification_center.dart';
+import '../services/live_refresh.dart';
 import '../widgets/profile/donor_status.dart';
 import '../services/user_session.dart';
 import '../services/api_client.dart';
@@ -81,18 +82,24 @@ class _DonationScreenState extends State<DonationScreen>
 
   List<DonationDriveInfo> _allDrives = [];
   
+  bool _loadingDrives = false;
+
+  // Silent: walang spinner; nananatili ang kasalukuyang list habang nagre-refetch.
+  void _onLiveTick() {
+    _loadDrives();
+    _loadStats();
+  }
+
   Future<void> _loadDrives() async {
+    if (_loadingDrives) return;
+    _loadingDrives = true;
     try {
       final response = await _apiClient.get('/donation-drives');
 
       final List<dynamic> items = response['data'] as List<dynamic>? ?? [];
 
-      final drives = items
-          .map(
-            (item) => DonationDriveInfo.fromJson(
-              item as Map<String, dynamic>,
-            ),
-          )
+      final drives = withoutProcessing(items)
+          .map(DonationDriveInfo.fromJson)
           .toList();
 
       for (final drive in drives) {
@@ -110,6 +117,8 @@ class _DonationScreenState extends State<DonationScreen>
       });
     } catch (e) {
       debugPrint('Failed to load donation drives: $e');
+    } finally {
+      _loadingDrives = false;
     }
   }
 
@@ -119,6 +128,7 @@ class _DonationScreenState extends State<DonationScreen>
 
     _loadDrives();
     _loadStats();
+    LiveRefresh.tick.addListener(_onLiveTick);
 
     _pageEntranceController = AnimationController(
       vsync: this,
@@ -128,6 +138,7 @@ class _DonationScreenState extends State<DonationScreen>
 
   @override
   void dispose() {
+    LiveRefresh.tick.removeListener(_onLiveTick);
     _pageEntranceController.dispose();
     _searchController.dispose();
     _highlightTimer?.cancel();
@@ -480,16 +491,13 @@ class _DonationScreenState extends State<DonationScreen>
   }
 
   void _showChecklistBottomSheet(DonationDriveInfo drive) {
-    showDialog(
+    EligibilitySheet.open(
       context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return EligibilitySheet(
-          drive: drive,
-          onBack: () => Navigator.pop(context),
-          onSuccess: () => _onJoinSuccess(drive),
-        );
-      },
+      drive: drive,
+      kind: 'drive',
+      eventId: drive.id,
+      birthdate: UserSession().currentUser?.birthdate,
+      onSuccess: () => _onJoinSuccess(drive),
     );
   }
 

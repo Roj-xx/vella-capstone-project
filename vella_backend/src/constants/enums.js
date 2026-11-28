@@ -59,6 +59,7 @@ const DRIVE_STATUS = {
     CANCELLED: "cancelled",
     RESCHEDULED: "rescheduled",
     FULL: "full",
+    PROCESSING: "processing",
 };
 
 // Attendance Status

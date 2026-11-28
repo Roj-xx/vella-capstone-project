@@ -1,6 +1,7 @@
 const {
     DRIVE_STATUS,
 } = require("../constants/enums");
+const { todayManila, isWindowPast } = require("../helpers/eventStatus");
 
 const validateCreateDonationDrive = (data) => {
     const {
@@ -36,6 +37,20 @@ const validateCreateDonationDrive = (data) => {
         return {
             isValid: false,
             message: "Target donors must be greater than zero.",
+        };
+    }
+
+    if (driveDate < todayManila()) {
+        return {
+            isValid: false,
+            message: "The date cannot be in the past.",
+        };
+    }
+
+    if (isWindowPast(driveDate, startTime, endTime)) {
+        return {
+            isValid: false,
+            message: "The event time window has already passed.",
         };
     }
 

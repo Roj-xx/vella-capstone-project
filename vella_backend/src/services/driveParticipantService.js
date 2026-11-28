@@ -11,6 +11,10 @@ const {
 const { recomputeDonorLastDonationDate } = require("../helpers/donorHelpers");
 const { refreshDonorRewardsSafe } = require("./rewardsService");
 const { isWithinDonationInterval } = require("../helpers/eligibility");
+const {
+    effectiveStatusOf,
+    assertAttendanceAllowed,
+} = require("./eventStatusSync");
 
 // Self-heals the stored registeredCount on a donation drive by recounting the
 // actual non-cancelled participant documents, so it never drifts from truth.
@@ -83,13 +87,18 @@ const createParticipant = async (driveId, donorUid, { selfJoin = false } = {}) =
         const drive = driveDoc.data();
         const user = userDoc.data();
         const donor = donorDoc.data();
+        const driveStatus = effectiveStatusOf(drive, "driveDate");
+
+        // Walk-in registration is attendance-time only.
+        if (!selfJoin) assertAttendanceAllowed(driveStatus);
 
         if (
+            selfJoin &&
             ![
                 DRIVE_STATUS.UPCOMING,
                 DRIVE_STATUS.ONGOING,
                 DRIVE_STATUS.RESCHEDULED,
-            ].includes(drive.status)
+            ].includes(driveStatus)
         ) {
             throw new Error(
                 "This donation drive is no longer accepting participants."
@@ -298,6 +307,10 @@ const updateAttendance = async (
         if (!driveDoc.exists) {
             throw new Error("Donation drive not found.");
         }
+
+        assertAttendanceAllowed(
+            effectiveStatusOf(driveDoc.data(), "driveDate")
+        );
 
         const participant = participantDoc.data();
 

@@ -39,7 +39,6 @@ const createRequest = async (req, res) => {
                 req.user.uid,
                 req.body
             );
-        notifyRequest("created", request);
 
         return successResponse(
             res,

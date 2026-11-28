@@ -74,7 +74,7 @@ export default function ProfileMenu({ adminUser, role = "System User", onAccount
               >
                 <FiSettings className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-sm font-bold text-slate-800">Account Settings</p>
+                  <p className="text-sm font-bold text-slate-800">System Settings</p>
                   <p className="text-xs text-slate-400 font-medium mt-0.5">Manage your admin profile</p>
                 </div>
               </button>

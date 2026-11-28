@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { todayManila } from "../../../lib/formatDate";
 import { FiX, FiImage, FiTrash2, FiCheckCircle, FiAlertCircle, FiLayout } from "react-icons/fi";
 import BannerTemplateGalleryModal from "./BannerTemplateGallery";
 
@@ -367,6 +368,7 @@ export default function EditDonationDriveModal({ isOpen, onClose, driveData, onS
             </label>
             <input
               type="date"
+              min={(driveData?.driveDate || "") >= todayManila() ? todayManila() : undefined}
               value={form.date}
               onChange={updateField("date")}
               className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#C8102E]/10 focus:border-[#C8102E] transition-all"

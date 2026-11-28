@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { todayManila } from "../../../lib/formatDate";
 import { FiX, FiInfo, FiCheck } from "react-icons/fi";
 
 // --- BRAND GRADIENT (Matches the precise red-to-dark-red styling) ---
@@ -111,6 +112,7 @@ export default function RescheduleBloodRequest({ isOpen, onClose, onSave, reques
                 </label>
                 <input
                   type="date"
+                  min={todayManila()}
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
                   required

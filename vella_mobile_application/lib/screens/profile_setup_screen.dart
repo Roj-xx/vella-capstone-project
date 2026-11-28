@@ -8,7 +8,9 @@ import '../services/registration_service.dart';
 import '../widgets/shared/widgets/widgets.dart';
 import '../widgets/profile/donor_status.dart';
 import '../services/user_session.dart';
-import 'dashboard_screen.dart';
+import 'login_screen.dart';
+import '../services/auth_service.dart';
+import '../services/google_auth_service.dart';
 import 'donor_record_matching_screen.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
@@ -2102,19 +2104,33 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               begin: 0.38,
               end: 0.82,
               child: _PrimaryButton(
-                text: 'Go to Dashboard',
+                text: 'Go to Login',
                 trailingIcon: Icons.arrow_forward,
                 height: _buttonHeight,
                 fontSize: _buttonFontSize,
                 onTap:
                     widget.onGoToDashboard ??
-                    () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const DashboardScreen(),
-                        ),
-                      );
+                    () async {
+                      // Read before sign-out; widget.email is set on both the
+                      // email and Google paths, Firebase user is the fallback.
+                      final email =
+                          (widget.email ??
+                                  FirebaseAuth.instance.currentUser?.email)
+                              ?.trim();
+                      final navigator = Navigator.of(context);
+                      try {
+                        await AuthService.signOut(); // Firebase + UserSession.clear()
+                        await GoogleAuthService.signOutGoogle();
+                      } catch (e) {
+                        debugPrint('Sign-out after registration failed: $e');
+                      } finally {
+                        navigator.pushAndRemoveUntil(
+                          MaterialPageRoute(
+                            builder: (_) => LoginScreen(initialEmail: email),
+                          ),
+                          (route) => false,
+                        );
+                      }
                     },
               ),
             ),

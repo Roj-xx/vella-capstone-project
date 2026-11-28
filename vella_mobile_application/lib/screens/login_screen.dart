@@ -13,7 +13,10 @@ import '../screens/dashboard_screen.dart';
 import '../widgets/forgot_password/forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Prefills the email field (e.g. right after registration).
+  final String? initialEmail;
+
+  const LoginScreen({super.key, this.initialEmail});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -64,6 +67,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
+    _emailController.text = widget.initialEmail ?? '';
 
     // Controller para sa buong Entrance Animation (Mabagal at Smooth)
     _controller = AnimationController(

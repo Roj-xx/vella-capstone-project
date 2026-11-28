@@ -1,8 +1,19 @@
 const { db, FieldValue } = require("../config/firebase");
+const { announceNewEvent } = require("./eventBroadcastService");
+const { sendSilentRefresh } = require("./notificationService");
+
+const refresh = () => void sendSilentRefresh().catch(() => {});
 
 const {
     DRIVE_STATUS,
 } = require("../constants/enums");
+const {
+    syncEventStatus,
+    assertCanPostpone,
+    assertDateNotPast,
+    assertWindowNotPast,
+    assertCanRestart,
+} = require("./eventStatusSync");
 
 const createBloodRequest = async (
     adminUid,
@@ -61,6 +72,9 @@ const createBloodRequest = async (
     const requestDoc =
         await requestRef.get();
 
+    announceNewEvent("request", requestDoc.id, requestDoc.data()).catch(() => {});
+    refresh();
+
     return {
         requestId: requestDoc.id,
         ...requestDoc.data(),
@@ -83,10 +97,12 @@ const getBloodRequests = async (
 
     const snapshot = await query.get();
 
-    return snapshot.docs.map((doc) => ({
-        requestId: doc.id,
-        ...doc.data(),
-    }));
+    return Promise.all(
+        snapshot.docs.map(async (doc) => ({
+            requestId: doc.id,
+            ...(await syncEventStatus(doc.ref, doc.data(), "requestDate")),
+        }))
+    );
 };
 
 const getBloodRequest = async (
@@ -105,7 +121,7 @@ const getBloodRequest = async (
 
     return {
         requestId: doc.id,
-        ...doc.data(),
+        ...(await syncEventStatus(doc.ref, doc.data(), "requestDate")),
     };
 };
 
@@ -125,6 +141,13 @@ const updateBloodRequest = async (
         );
     }
 
+    if (
+        data.requestDate !== undefined &&
+        data.requestDate !== doc.data().requestDate
+    ) {
+        assertDateNotPast(data.requestDate);
+    }
+
     await ref.update({
         ...data,
         updatedAt:
@@ -133,6 +156,7 @@ const updateBloodRequest = async (
 
     const updated =
         await ref.get();
+    refresh();
 
     return {
         requestId: updated.id,
@@ -150,21 +174,27 @@ const updateRequestStatus = async (
     );
 };
 
-const scheduleBloodRequest = (
-    requestId
-) =>
-    updateRequestStatus(
-        requestId,
-        DRIVE_STATUS.UPCOMING
+// Manual start/schedule: sync first so a processing/completed/cancelled request is never revived.
+const restartBloodRequest = async (requestId, status) => {
+    const ref = db.collection("bloodRequests").doc(requestId);
+    const doc = await ref.get();
+
+    if (!doc.exists) {
+        throw new Error("Blood request not found.");
+    }
+
+    assertCanRestart(
+        (await syncEventStatus(ref, doc.data(), "requestDate")).status
     );
 
-const startBloodRequest = (
-    requestId
-) =>
-    updateRequestStatus(
-        requestId,
-        DRIVE_STATUS.ONGOING
-    );
+    return updateRequestStatus(requestId, status);
+};
+
+const scheduleBloodRequest = (requestId) =>
+    restartBloodRequest(requestId, DRIVE_STATUS.UPCOMING);
+
+const startBloodRequest = (requestId) =>
+    restartBloodRequest(requestId, DRIVE_STATUS.ONGOING);
 
 const completeBloodRequest = (
     requestId
@@ -178,6 +208,30 @@ const postponeBloodRequest = async (
     requestId,
     requestData = {}
 ) => {
+    const ref = db.collection("bloodRequests").doc(requestId);
+    const doc = await ref.get();
+
+    if (!doc.exists) {
+        throw new Error("Blood request not found.");
+    }
+
+    assertCanPostpone(
+        (await syncEventStatus(ref, doc.data(), "requestDate")).status
+    );
+
+    if (requestData.requestDate) {
+        assertDateNotPast(requestData.requestDate);
+    }
+
+    if (requestData.requestDate || requestData.startTime || requestData.endTime) {
+        const current = doc.data();
+        assertWindowNotPast(
+            requestData.requestDate || current.requestDate,
+            requestData.startTime || current.startTime,
+            requestData.endTime || current.endTime
+        );
+    }
+
     const updateData = {
         status: DRIVE_STATUS.RESCHEDULED,
     };

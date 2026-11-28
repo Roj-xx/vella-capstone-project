@@ -8,6 +8,7 @@ import 'core/utils/app_snackbar.dart';
 import 'navigation/push_action.dart';
 import 'screens/splash_screen.dart';
 import 'firebase_options.dart';
+import 'services/live_refresh.dart';
 import 'services/notification_center.dart';
 import 'services/notification_service.dart';
 import 'widgets/notification/notification_screen.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
   );
 
   NotificationCenter.instance.start();
+  LiveRefresh.startTimer();
   _initFirebaseMessaging();
 
   runApp(const VellaMobileApp());
@@ -38,9 +40,33 @@ Future<void> _initFirebaseMessaging() async {
       sound: true,
     );
 
-    if (settings.authorizationStatus == AuthorizationStatus.denied) {
-      return;
+    final permitted =
+        settings.authorizationStatus != AuthorizationStatus.denied;
+
+    // Silent data messages (events_changed) work without notification
+    // permission, so topic + data handling stay above the permission check.
+    try {
+      await messaging.subscribeToTopic('events');
+    } catch (_) {
+      // Best-effort; sasalo pa rin ang 60s timer.
     }
+
+    FirebaseMessaging.onMessage.listen((message) {
+      _handleEventsChanged(message);
+      if (!permitted) return;
+      // events_changed already refreshed the inbox in _handleEventsChanged.
+      if (message.data['type'] != 'events_changed') {
+        NotificationCenter.instance.refresh();
+      }
+      _showForegroundBanner(message);
+    });
+
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _handleEventsChanged(message);
+      if (permitted) _openFromPush(message);
+    });
+
+    if (!permitted) return;
 
     final token = await messaging.getToken();
     if (token != null) {
@@ -49,19 +75,19 @@ Future<void> _initFirebaseMessaging() async {
 
     messaging.onTokenRefresh.listen(_uploadNotificationToken);
 
-    FirebaseMessaging.onMessage.listen((message) {
-      NotificationCenter.instance.refresh();
-      _showForegroundBanner(message);
-    });
-
-    FirebaseMessaging.onMessageOpenedApp.listen(_openFromPush);
-
     final initial = await messaging.getInitialMessage();
     if (initial != null) {
       _openFromPush(initial);
     }
   } catch (_) {
     // Walang FCM config (hal. Flutter web) o offline — hindi problema.
+  }
+}
+
+void _handleEventsChanged(RemoteMessage message) {
+  if (message.data['type'] == 'events_changed') {
+    LiveRefresh.bump();
+    NotificationCenter.instance.refresh();
   }
 }
 
