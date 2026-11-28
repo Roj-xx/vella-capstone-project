@@ -20,6 +20,7 @@ import SystemAdminActivity from "../pages/SystemAdminActivity";
 import RewardsLeaderboard from "../pages/RewardsLeaderboard";
 import EducationalContent from "../pages/EducationalContent";
 import ReportsAnalytics from "../pages/ReportsAnalytics";
+import Settings from "../pages/Settings";
 const ReleaseNotes = lazy(() => import("../pages/ReleaseNotes"));
 const LegalDocs = lazy(() => import("../pages/LegalDocs"));
 
@@ -111,6 +112,10 @@ export const router = createBrowserRouter([
           {
             path: "education",
             element: <EducationalContent />,
+          },
+          {
+            path: "settings",
+            element: <Settings />,
           },
         ],
       },
