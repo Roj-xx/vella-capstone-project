@@ -19,6 +19,8 @@ fake("../src/config/firebase", {
         collection: (name) =>
             name === "users"
                 ? { where: () => ({ where: () => ({ get: async () => ({ docs: candidateDocs.map((c) => ({ id: c.uid, data: () => ({ donorStatus: c.donorStatus, profile: { mobileNumber: c.mobileNumber } }) })) }) }) }) }
+                : name === "driveParticipants"
+                ? { where: () => ({ get: async () => ({ docs: ["a", "b"].map((u) => ({ data: () => ({ donorUid: u, attendanceStatus: "joined" }) })) }) }) }
                 : {},
     },
 });
@@ -40,7 +42,7 @@ fake("../src/services/notificationService", {
     sendPushToUid: async (uid, n) => { pushed.push([uid, n]); },
 });
 
-const { selectAudience, announceNewEvent } = require("../src/services/eventBroadcastService");
+const { selectAudience, announceNewEvent, applyDemoFilter } = require("../src/services/eventBroadcastService");
 
 const now = new Date("2026-11-28T00:00:00Z");
 const ok = (uid, extra = {}) => ({
@@ -50,15 +52,44 @@ const ok = (uid, extra = {}) => ({
 const uids = (r) => r.map((x) => x.uid);
 const open = { demoMode: false, demoRecipientUid: null };
 
-test("non-verified, recent donors, no-phone are excluded", () => {
+test("non-verified and recent donors are excluded", () => {
     const r = selectAudience({ kind: "drive", settings: open, now, candidates: [
         ok("a"), ok("b", { donorStatus: "pending" }),
         ok("c", { lastDonationDate: "2026-10-15" }),
-        ok("d", { mobileNumber: "" }), ok("e", { mobileNumber: "12345" }),
         ok("f", { lastDonationDate: "2026-01-01" }),
     ] });
     assert.deepEqual(uids(r), ["a", "f"]);
     assert.equal(r[0].mobileNumber, "639171234567");
+});
+
+test("donors without a usable phone are kept with mobileNumber null", () => {
+    const r = selectAudience({ kind: "drive", settings: open, now, candidates: [
+        ok("d", { mobileNumber: "" }), ok("e", { mobileNumber: "12345" }), ok("f", { mobileNumber: undefined }),
+    ] });
+    assert.deepEqual(r, [
+        { uid: "d", mobileNumber: null }, { uid: "e", mobileNumber: null }, { uid: "f", mobileNumber: null },
+    ]);
+});
+
+test("applyDemoFilter: demo+uid, demo+null, demo off", () => {
+    assert.deepEqual(applyDemoFilter(["a", "b"], { demoMode: true, demoRecipientUid: "b" }), ["b"]);
+    assert.deepEqual(applyDemoFilter(["a", "b"], { demoMode: true, demoRecipientUid: null }), []);
+    assert.deepEqual(applyDemoFilter(["a", "b"], { demoMode: false, demoRecipientUid: "b" }), ["a", "b"]);
+});
+
+test("event fan-outs in activityNotifications honour demo mode", async () => {
+    notified.length = 0;
+    const { notifyDrive } = require("../src/services/activityNotifications");
+    const flush = () => new Promise((r) => setTimeout(r, 20));
+    settings = { demoMode: true, demoRecipientUid: "a" };
+    notifyDrive("cancelled", { driveId: "d1", title: "T", driveDate: "2026-12-05" });
+    await flush();
+    assert.deepEqual(notified.map((n) => n[0]), ["a"]);
+    notified.length = 0;
+    settings = open;
+    notifyDrive("cancelled", { driveId: "d1", title: "T", driveDate: "2026-12-05" });
+    await flush();
+    assert.deepEqual(notified.map((n) => n[0]).sort(), ["a", "b"]);
 });
 
 test("blood mismatch excludes for requests only", () => {
@@ -99,4 +130,13 @@ test("announceNewEvent never throws and keeps looping when SMS fails", async () 
     smsFails = false;
     assert.deepEqual(notified.map((n) => n[0]), ["a", "b"]);
     assert.equal(notified[0][1].type, "request_created");
+});
+
+test("announceNewEvent sends in-app but no SMS to a donor without a phone", async () => {
+    sms.length = notified.length = 0;
+    candidateDocs = [ok("a", { mobileNumber: "" })];
+    settings = open;
+    await announceNewEvent("drive", "d2", event);
+    assert.equal(sms.length, 0);
+    assert.deepEqual(notified.map((n) => n[0]), ["a"]);
 });

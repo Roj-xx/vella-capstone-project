@@ -6,8 +6,15 @@ const { sendSms, normalizePhNumber } = require("./smsService");
 const { getSystemSettings } = require("./systemSettingsService");
 const { notifyUser } = require("./notificationService");
 
+// Demo mode limits event notifications to the single demo recipient (none if unset).
+const applyDemoFilter = (uids, settings) =>
+    settings?.demoMode
+        ? uids.filter((uid) => settings.demoRecipientUid && uid === settings.demoRecipientUid)
+        : uids;
+
 // Pure. candidates: [{ uid, donorStatus, mobileNumber, bloodType, lastDonationDate }].
-// Eligibility first, then the demo-mode recipient filter. Returns the normalized number.
+// Eligibility first, then the demo-mode recipient filter. mobileNumber is the
+// normalized 639xxxxxxxxx or null (no usable phone: still gets in-app/push, no SMS).
 const selectAudience = ({ kind, neededBloodType, candidates, settings, now = new Date() }) => {
     const eligible = candidates
         .filter(
@@ -16,11 +23,10 @@ const selectAudience = ({ kind, neededBloodType, candidates, settings, now = new
                 !isWithinDonationInterval(c.lastDonationDate, now) &&
                 (kind !== "request" || bloodTypeMatches(c.bloodType, neededBloodType))
         )
-        .map((c) => ({ uid: c.uid, mobileNumber: normalizePhNumber(c.mobileNumber) }))
-        .filter((c) => c.mobileNumber);
+        .map((c) => ({ uid: c.uid, mobileNumber: normalizePhNumber(c.mobileNumber) }));
 
-    if (!settings?.demoMode) return eligible;
-    return eligible.filter((c) => settings.demoRecipientUid && c.uid === settings.demoRecipientUid);
+    const allowed = new Set(applyDemoFilter(eligible.map((c) => c.uid), settings));
+    return eligible.filter((c) => allowed.has(c.uid));
 };
 
 const loadCandidates = async () => {
@@ -64,7 +70,7 @@ const announceNewEvent = async (kind, eventId, event) => {
                 refs: isDrive ? { driveId: eventId } : { requestId: eventId, urgent },
             };
             await Promise.allSettled([
-                sendSms(mobileNumber, text),
+                mobileNumber ? sendSms(mobileNumber, text) : null,
                 // notifyUser already pushes; the explicit push is skipped to avoid a duplicate alert
                 notifyUser(uid, note),
             ]);
@@ -74,4 +80,4 @@ const announceNewEvent = async (kind, eventId, event) => {
     }
 };
 
-module.exports = { selectAudience, announceNewEvent };
+module.exports = { selectAudience, announceNewEvent, applyDemoFilter };

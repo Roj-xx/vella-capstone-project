@@ -5,7 +5,9 @@ const { db } = require("../config/firebase");
 const { batchFetchDocs } = require("../helpers/firestoreBatch");
 const { USER_ROLE, DONOR_STATUS } = require("../constants/enums");
 const { isWithinDonationInterval, bloodTypeMatches } = require("../helpers/eligibility");
-const { notifyUser, notifyAllMobileUsers } = require("./notificationService");
+const { notifyUser } = require("./notificationService");
+const { getSystemSettings } = require("./systemSettingsService");
+const { applyDemoFilter } = require("./eventBroadcastService");
 
 const ACTIVE_ATTENDANCE = ["joined", "present"];
 
@@ -14,8 +16,11 @@ const when = (item, dateField) =>
 
 const place = (item) => [item.venue, item.municipality].filter(Boolean).join(", ");
 
-const notifyEach = (uids, notification) =>
-    Promise.all(uids.map((uid) => notifyUser(uid, notification).catch(() => {})));
+// Every event fan-out goes through here, so demo mode is enforced in one place.
+const notifyEach = async (uids, notification) => {
+    const targets = applyDemoFilter(uids, await getSystemSettings());
+    await Promise.all(targets.map((uid) => notifyUser(uid, notification).catch(() => {})));
+};
 
 const participantUids = async (collection, field, id) => {
     const snapshot = await db.collection(collection).where(field, "==", id).get();
@@ -54,15 +59,6 @@ const requestRefs = (request) => ({ requestId: request.requestId });
 const notifyDrive = (kind, drive) =>
     run(`drive ${kind}`, async () => {
         if (!drive?.driveId) return;
-        if (kind === "created") {
-            await notifyAllMobileUsers({
-                type: "drive_created",
-                title: "New donation drive",
-                message: `${drive.title} · ${when(drive, "driveDate")} at ${place(drive)}.`,
-                refs: driveRefs(drive),
-            });
-            return;
-        }
         const messages = {
             updated: ["drive_updated", "Donation drive updated", `${drive.title} has new details. Check the drive before you go.`],
             rescheduled: ["drive_rescheduled", "Donation drive rescheduled", `${drive.title} is now on ${when(drive, "driveDate")} at ${place(drive)}.`],
