@@ -78,3 +78,30 @@ test("sendSms without API key makes no fetch call", async (t) => {
     assert.deepEqual(res, { ok: false });
     assert.equal(called, false);
 });
+
+test("sendSms passes an abort signal and survives a timeout", async (t) => {
+    withEnv(t, { SEMAPHORE_API_KEY: "secret-key" });
+    const logs = [];
+    t.mock.method(console, "error", (...a) => logs.push(a.join(" ")));
+    let signal;
+    const fetchImpl = async (url, opts) => {
+        signal = opts.signal;
+        const err = new Error("The operation was aborted due to timeout secret-key");
+        err.name = "TimeoutError";
+        throw err;
+    };
+    assert.deepEqual(await sendSms("09171234567", "x", { fetchImpl }), { ok: false });
+    assert.ok(signal instanceof AbortSignal);
+    const all = logs.join("\n");
+    assert.ok(!all.includes("secret-key") && !all.includes("09171234567") && !all.includes("639171234567"));
+});
+
+test("sendSms rejects empty or non-string messages without fetching", async (t) => {
+    withEnv(t, { SEMAPHORE_API_KEY: "k" });
+    let called = false;
+    const fetchImpl = async () => { called = true; return { ok: true }; };
+    for (const m of ["", "   ", null, undefined, 5]) {
+        assert.deepEqual(await sendSms("09171234567", m, { fetchImpl }), { ok: false });
+    }
+    assert.equal(called, false);
+});

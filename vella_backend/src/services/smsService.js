@@ -10,7 +10,9 @@ function normalizePhNumber(raw) {
 const mask = (n) => `***${String(n).slice(-3)}`;
 
 // Never throws; failures return { ok: false } and log only a redacted reason.
+// ok:true means accepted by the API (HTTP 2xx), not delivered.
 async function sendSms(number, message, { fetchImpl = fetch } = {}) {
+    if (typeof message !== "string" || !message.trim()) return { ok: false };
     const apiKey = process.env.SEMAPHORE_API_KEY;
     const to = normalizePhNumber(number);
     if (!apiKey || !to) return { ok: false };
@@ -23,6 +25,7 @@ async function sendSms(number, message, { fetchImpl = fetch } = {}) {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: body.toString(),
+            signal: AbortSignal.timeout(10000),
         });
         if (!res.ok) {
             console.error(`sms send failed to ${mask(to)}: HTTP ${res.status}`);
