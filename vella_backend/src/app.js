@@ -46,6 +46,7 @@ const analyticsRoutes = require("./routes/analyticsRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 const rewardsRoutes = require("./routes/rewardsRoutes");
 const systemSettingsRoutes = require("./routes/systemSettingsRoutes");
+const eligibilityScreeningRoutes = require("./routes/eligibilityScreeningRoutes");
 
 const API_VERSION = "/api/v1";
 
@@ -69,6 +70,7 @@ app.use(`${API_VERSION}/notifications`, notificationRoutes);
 app.use(`${API_VERSION}/analytics`, analyticsRoutes);
 app.use(`${API_VERSION}/feedback`, feedbackRoutes);
 app.use(`${API_VERSION}/system-settings`, systemSettingsRoutes);
+app.use(`${API_VERSION}/eligibility-screenings`, eligibilityScreeningRoutes);
 app.use(`${API_VERSION}`, rewardsRoutes);
 
 // JSON error handler para sa mga error na hindi nahagis ng controller/junction
