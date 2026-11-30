@@ -36,6 +36,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
   const [result, setResult] = useState(null); // { batchId, imported, skipped, failure }
   const [undo, setUndo] = useState({ asking: false, busy: false, outcome: null });
   const [preparing, setPreparing] = useState(false);
+  const [authorized, setAuthorized] = useState(false); // staff confirmed they may import this data
   const [history, setHistory] = useState({ loading: false, error: "", items: [] });
   const [historyUndo, setHistoryUndo] = useState({ batchId: null, asking: false, busy: false, note: "" });
   const changedRef = useRef(false); // an earlier import was undone: the donor list needs a refresh
@@ -74,6 +75,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
       const { rows } = await readImportFile(file);
       setFileName(file.name);
       setChecked(checkRows(rows));
+      setAuthorized(false);
       setStep("preview");
     } catch (readError) {
       setError(readError.message || "That file could not be read.");
@@ -300,6 +302,18 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                   Rows with errors are not imported. Fix them in your file and import them in a second run.
                 </p>
               )}
+              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={authorized}
+                  onChange={(event) => setAuthorized(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#870013] cursor-pointer"
+                />
+                <span>
+                  I confirm I am authorized to import these donors&apos; details. They are personal information
+                  protected by the Data Privacy Act.
+                </span>
+              </label>
               <div className="border border-slate-200 rounded-2xl overflow-hidden">
                 <div className="max-h-80 overflow-y-auto">
                   <table className="w-full text-left text-xs">
@@ -406,7 +420,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
           {step === "preview" && (
             <>
               <button className={secondary} onClick={() => { setStep("choose"); setChecked([]); }}>Back</button>
-              <button className={primary} style={primaryStyle} disabled={!ready.length} onClick={runImport}>
+              <button className={primary} style={primaryStyle} disabled={!ready.length || !authorized} onClick={runImport}>
                 Import {ready.length} donor{ready.length === 1 ? "" : "s"}
               </button>
             </>
