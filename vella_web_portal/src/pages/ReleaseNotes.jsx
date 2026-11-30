@@ -8,6 +8,23 @@ import "../styles/landing.css";
 // 0.x (Semantic Versioning).
 const RELEASES = [
   {
+    version: "v0.10.0",
+    build: 10,
+    date: "November 30, 2026",
+    summary: "Safer donor record linking, saved Learn progress and level-up celebrations.",
+    notes: [
+      "Existing donor records are now linked with a verification code sent by SMS to the mobile number on the record, so only the owner can claim it. If you no longer have that number, you can contact the MBD Team or continue as a new donor.",
+      "Learn: the lessons you have read stay marked as read when you come back.",
+      "A level-up celebration appears once for each new level you reach, even if you reached it while away.",
+      "New Referral shortcut on the Home screen, next to History.",
+      "Forgot your password while logged in? Use the new link on the Change Password screen; you will be asked to log in again afterward.",
+      "A thank-you notification after your donation is recorded.",
+      "Past donations added by the MBD Team now appear in your donation history and count toward your rewards.",
+      "Announcements from the MBD Team now reach you as in-app notifications.",
+      "This version is required to link an existing donor record. Please update from the website.",
+    ],
+  },
+  {
     version: "v0.9.0",
     build: 9,
     date: "November 28, 2026",
