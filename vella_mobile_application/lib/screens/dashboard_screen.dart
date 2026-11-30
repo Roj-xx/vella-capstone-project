@@ -27,6 +27,11 @@ import 'package:vella_mobileapp/screens/edit_profile_screen.dart';
 import 'package:vella_mobileapp/services/api_client.dart';
 import 'package:vella_mobileapp/services/auth_service.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_snapshot_card.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:vella_mobileapp/services/level_seen_store.dart';
+import 'package:vella_mobileapp/widgets/levels/level_up_dialog.dart';
+import 'package:vella_mobileapp/widgets/rewards/points_history_section.dart';
+import 'package:vella_mobileapp/widgets/rewards/rewards_preview_data.dart';
 import 'package:vella_mobileapp/widgets/rewards/rewards_level_timeline.dart';
 import 'package:vella_mobileapp/widgets/home/home_learn_overview.dart';
 
@@ -204,6 +209,8 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
 
     _loadStats();
     _loadRewards();
+    RewardsService.current.addListener(_checkLevelUp);
+    _checkLevelUp(); // Rewards may already be loaded from an earlier screen.
 
     // Safety net: if the stats request stalls (slow/hung network), never
     // strand the user on the loading skeleton forever.
@@ -229,8 +236,35 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
     }
   }
 
+  bool _levelUpBusy = false;
+
+  // Shows the level-up pop-up once per new level, even when the donor leveled
+  // up while away. The first run only records the current level.
+  Future<void> _checkLevelUp() async {
+    final me = RewardsService.current.value;
+    final owner = FirebaseAuth.instance.currentUser?.uid;
+    if (me == null || owner == null || _levelUpBusy) return;
+    _levelUpBusy = true;
+    try {
+      final level = me.overview.currentLevel;
+      final seen = await LevelSeenStore.lastSeen(owner);
+      if (seen != null && level <= seen) return;
+      // Only on top of this screen; otherwise it shows on the next visit.
+      if (seen != null && (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false))) {
+        return;
+      }
+      await LevelSeenStore.markSeen(owner, level);
+      if (seen == null || !mounted) return;
+      final viewLevels = await showLevelUpDialog(context, level: level);
+      if (viewLevels == true && mounted) _openLevels(me.snapshot);
+    } finally {
+      _levelUpBusy = false;
+    }
+  }
+
   @override
   void dispose() {
+    RewardsService.current.removeListener(_checkLevelUp);
     _loadingTimer?.cancel();
     _shimmerController.dispose();
     _circlesController.dispose();
@@ -286,6 +320,24 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
       MaterialPageRoute(
         builder: (_) => const RewardsScreen(),
       ),
+    );
+  }
+
+  // Straight to the Rewards referral page (code, share and progress).
+  Future<void> _openReferral() async {
+    if (RewardsService.current.value == null) {
+      try {
+        await RewardsService().load();
+      } catch (_) {
+        // Falls back to the empty referral page; Rewards reloads it later.
+      }
+    }
+    if (!mounted) return;
+    final entry = RewardsPreviewData.points.firstWhere(
+      (item) => item.art == PreviewArtwork.referral,
+    );
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => PointsHistorySection(entry: entry)),
     );
   }
 
@@ -957,6 +1009,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen>
   Widget _buildExtendedActionsRow() {
     return Row(
       children: [
+        _quickAction(
+          icon: Icons.person_add_alt_1_outlined,
+          label: 'Referral',
+          onTap: _openReferral,
+        ),
+        const SizedBox(width: 24),
         _quickAction(
           icon: Icons.history_outlined,
           label: 'History',

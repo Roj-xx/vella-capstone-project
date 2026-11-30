@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/theme.dart';
 import '../../core/utils/app_snackbar.dart';
+import '../../screens/login_screen.dart';
+import '../../services/auth_service.dart';
 import '../shared/widgets/widgets.dart';
 
 /// Change Password — in-app password update para sa email/password accounts.
@@ -15,13 +17,18 @@ class ChangePasswordScreen extends StatefulWidget {
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
-class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+class _ChangePasswordScreenState extends State<ChangePasswordScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _currentController = TextEditingController();
   final _newController = TextEditingController();
   final _confirmController = TextEditingController();
 
   bool _isLoading = false;
+  bool _isSendingReset = false;
+  // Set once a reset link was emailed; the app then watches for the reset.
+  bool _resetRequested = false;
+  bool _handlingReset = false;
   bool _hasMinLength = false;
   bool _hasUpper = false;
   bool _hasLower = false;
@@ -39,11 +46,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _newController.addListener(_onNewPasswordChanged);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _currentController.dispose();
     _newController.removeListener(_onNewPasswordChanged);
     _newController.dispose();
@@ -149,6 +158,88 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  // For a signed-in donor who forgot the current password: email a reset link.
+  Future<void> _sendResetLink() async {
+    final email = FirebaseAuth.instance.currentUser?.email;
+    if (_isSendingReset || email == null || email.isEmpty) return;
+    setState(() => _isSendingReset = true);
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      if (!mounted) return;
+      _resetRequested = true;
+      _showCustomSnackBar(
+        'Reset link sent to $email. After you reset your password, you will '
+        'be asked to log in again.',
+        icon: Icons.mark_email_read_outlined,
+        iconColor: const Color(0xFF22A354),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (mounted) _showCustomSnackBar(_friendlyAuthMessage(e));
+    } catch (_) {
+      if (mounted) _showCustomSnackBar('Something went wrong. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isSendingReset = false);
+    }
+  }
+
+  // Back from the email app: a password reset revokes this session, so a
+  // failed token refresh means the password was changed.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _resetRequested) {
+      _checkPasswordWasReset();
+    }
+  }
+
+  Future<void> _checkPasswordWasReset() async {
+    if (_handlingReset) return;
+    _handlingReset = true;
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) await user.getIdToken(true);
+      if (user != null) return; // Session still valid: not reset yet.
+    } on FirebaseAuthException catch (e) {
+      const revoked = {
+        'user-token-expired',
+        'invalid-user-token',
+        'invalid-credential',
+      };
+      if (!revoked.contains(e.code)) return;
+    } catch (_) {
+      return;
+    } finally {
+      _handlingReset = false;
+    }
+    await _logOutAfterReset();
+  }
+
+  Future<void> _logOutAfterReset() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Password changed'),
+        content: const Text(
+          'Your password was changed. For your security, please log in again '
+          'with your new password.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Log in'),
+          ),
+        ],
+      ),
+    );
+    await AuthService.signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
   }
 
   String _friendlyAuthMessage(FirebaseAuthException e) {
@@ -284,7 +375,26 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          Center(
+            child: GestureDetector(
+              onTap: _isSendingReset ? null : _sendResetLink,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  _isSendingReset ? 'Sending reset link...' : 'Forgot password?',
+                  style: const TextStyle(
+                    fontFamily: 'GoogleSans',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accent_color,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           const Text(
             'Use your new password the next time you sign in to VELLA.',
             textAlign: TextAlign.center,

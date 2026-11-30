@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/learn_content_service.dart';
+import '../services/learn_progress_store.dart';
 import '../services/notification_center.dart';
 import '../services/rewards_service.dart';
 import '../services/user_session.dart';
@@ -55,6 +57,9 @@ class _LearnScreenState extends State<LearnScreen> {
   late final VellaUser _user;
   late final String _xpOwnerKey;
   final Set<String> _completedLessons = {};
+  // Local progress is kept per Firebase account.
+  String get _progressKey =>
+      FirebaseAuth.instance.currentUser?.uid ?? _xpOwnerKey;
   int get _learnPoints =>
       (_passedQuizzes[_xpOwnerKey]?.length ?? 0) * _xpPerPassedQuiz;
   @override
@@ -64,19 +69,32 @@ class _LearnScreenState extends State<LearnScreen> {
     _xpOwnerKey = _user.mobileNumber.trim().isNotEmpty
         ? _user.mobileNumber.trim()
         : _user.name.trim().toLowerCase();
-    _seedPassedQuizzes();
+    _restoreProgress();
     LearnContentService().load().catchError((Object error) {
       debugPrint('Failed to load Learn content: $error');
     });
   }
 
-  // Quizzes already passed on the server don't show "+10 XP" again.
-  Future<void> _seedPassedQuizzes() async {
+  // Restores "Read" progress: lessons saved on this device, plus any lesson
+  // whose quiz the server says was passed. Passed quizzes also don't show
+  // "+10 XP" again.
+  Future<void> _restoreProgress() async {
+    _completedLessons.addAll(await LearnProgressStore.load(_progressKey));
+    if (mounted) setState(() {});
     try {
       final me = RewardsService.current.value ?? await RewardsService().load();
       _passedQuizzes
           .putIfAbsent(_xpOwnerKey, () => {})
           .addAll(me.passedQuizIds);
+      // The Blood basics hub quiz is reported as "blood-basics"; its lesson id is "quiz".
+      final passedLessons = {
+        for (final id in me.passedQuizIds)
+          if (id == 'blood-basics') 'quiz' else id,
+      }.where(learnLessonIds.contains);
+      if (!_completedLessons.containsAll(passedLessons)) {
+        _completedLessons.addAll(passedLessons);
+        LearnProgressStore.save(_progressKey, _completedLessons);
+      }
       if (mounted) setState(() {});
     } catch (error) {
       debugPrint('Failed to load passed quizzes: $error');
@@ -102,6 +120,7 @@ class _LearnScreenState extends State<LearnScreen> {
         !_completedLessons.add(lessonId)) {
       return false;
     }
+    LearnProgressStore.save(_progressKey, _completedLessons);
     setState(() {});
     return true;
   }
