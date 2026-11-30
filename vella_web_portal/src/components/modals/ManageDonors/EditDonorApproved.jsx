@@ -50,7 +50,8 @@ const STATUS_CONFIG = {
   "No Account": { icon: FiUserX, bgClass: "bg-slate-100 text-slate-500 border-slate-200" },
   "Mobile Registration": { icon: FiLogIn, bgClass: "bg-emerald-50 text-[#22C55E] border-emerald-100" },
   "Manual Entry": { icon: FiEdit3, bgClass: "bg-red-50 text-[#C8102E] border-red-100" },
-  "Migrated": { icon: FiUserCheck, bgClass: "bg-blue-50 text-[#1D6FE0] border-blue-100" },
+  "Linked": { icon: FiUserCheck, bgClass: "bg-blue-50 text-[#1D6FE0] border-blue-100" },
+  "Imported": { icon: FiUserCheck, bgClass: "bg-violet-50 text-violet-600 border-violet-100" },
 };
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-", "not_available"];
@@ -653,8 +654,8 @@ export default function EditDonorModal({ isOpen, onClose, donorData, onSave }) {
       ? "Manual Entry"
       : registrationType === "app"
         ? "Mobile Registration"
-        : registrationType === "migrated"
-          ? "Migrated"
+        : registrationType === "imported" ? "Imported" : registrationType === "linked"
+          ? "Linked"
           : "—";
   const formattedMemberSince = createdAt
   ? formatDate(createdAt)

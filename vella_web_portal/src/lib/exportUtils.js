@@ -15,7 +15,8 @@ const displayValue = (value) =>
 export const registrationLabel = (registrationType) => {
   if (registrationType === "app") return "Mobile Registration";
   if (registrationType === "manual") return "Manual Entry";
-  if (registrationType === "migrated") return "Migrated";
+  if (registrationType === "linked") return "Linked";
+  if (registrationType === "imported") return "Imported";
   return registrationType ? String(registrationType) : "—";
 };
 

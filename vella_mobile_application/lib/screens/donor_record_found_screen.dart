@@ -10,6 +10,7 @@ import '../services/google_auth_service.dart';
 import '../services/registration_service.dart';
 import 'dashboard_screen.dart';
 import 'donor_record_matching_screen.dart';
+import 'donor_record_otp_sheet.dart';
 
 class DonorRecordFoundScreen extends StatefulWidget {
   final DonorMatchInfo info;
@@ -83,11 +84,66 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
     super.dispose();
   }
 
+  // Step 1: text a verification code to the number saved on the record, then
+  // ask for it. Linking only happens once the code is entered (step 2).
+  Future<Map<String, dynamic>> _sendCode() {
+    return RegistrationService.sendLinkOtp(
+      firstName: widget.info.firstName,
+      lastName: widget.info.lastName,
+      middleName: widget.info.middleName,
+      nameSuffix: widget.info.nameSuffix,
+      mobileNumber: widget.info.mobileNumber,
+      dateOfBirth: widget.info.dateOfBirth,
+    );
+  }
+
   Future<void> _handleContinueWithExistingRecord() async {
     if (_isLinking) return;
     setState(() => _isLinking = true);
 
     try {
+      final sent = await _sendCode();
+      if (!mounted) return;
+      setState(() => _isLinking = false);
+
+      final linked = await showDonorRecordOtpSheet(
+        context,
+        sentTo: '${sent['sentTo'] ?? 'your number on file'}',
+        resendAfterSeconds: (sent['resendAfterSeconds'] as num?)?.toInt() ?? 60,
+        onResend: _sendCode,
+        onVerify: _verifyAndLink,
+      );
+      if (linked != true || !mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        (route) => false,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isLinking = false);
+      showAppSnackBar(
+        context,
+        message: error.toString().replaceFirst('Exception: ', ''),
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.error,
+      );
+    }
+  }
+
+  // Step 2: link with the typed code. Returns null on success, or the message
+  // the code sheet shows so the donor can try again.
+  Future<String?> _verifyAndLink(String code) async {
+    try {
+      await _linkRecord(code);
+      return null;
+    } catch (error) {
+      return error.toString().replaceFirst('Exception: ', '');
+    }
+  }
+
+  Future<void> _linkRecord(String otp) async {
+    {
       if (widget.googleCredential != null) {
         // --- GOOGLE ADOPTION PATH --------------------------------
         // I-link ang Google-signed-in registrant sa natuklasang manual
@@ -112,6 +168,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
           nameSuffix: widget.info.nameSuffix,
           mobileNumber: widget.info.mobileNumber,
           dateOfBirth: widget.info.dateOfBirth,
+          otp: otp,
         );
 
         final customToken = linkResult['customToken'] as String?;
@@ -127,7 +184,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
         );
       } else {
         // --- EMAIL + PASSWORD PATH (existing) ---------------------
-        await RegistrationService.linkMigratedAccount(
+        await RegistrationService.linkDonorAccount(
           email: widget.email,
           password: widget.password,
           firstName: widget.info.firstName,
@@ -136,6 +193,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
           nameSuffix: widget.info.nameSuffix,
           mobileNumber: widget.info.mobileNumber,
           dateOfBirth: widget.info.dateOfBirth,
+          otp: otp,
         );
 
         // Mag-log in gamit ang bagong credential para ang session UID ay
@@ -147,21 +205,6 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
       }
 
       await AuthService.restoreSession();
-
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
-        (route) => false,
-      );
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _isLinking = false);
-      showAppSnackBar(
-        context,
-        message: error.toString().replaceFirst('Exception: ', ''),
-        icon: Icons.error_outline_rounded,
-        iconColor: AppColors.error,
-      );
     }
   }
 
@@ -494,7 +537,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
                           ),
                           const SizedBox(width: 10),
                           const Text(
-                            'Linking Your Donor Record',
+                            'Sending Verification Code',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -554,7 +597,7 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
               : Padding(
                   padding: const EdgeInsets.only(top: 10, bottom: 2),
                   child: Text(
-                    'Please wait while we securely link your donor record.',
+                    'Please wait while we text a code to the mobile number on your record.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: AppTextStyles.fontFamily,

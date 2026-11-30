@@ -12,7 +12,9 @@ const USER_ROLE = {
 const REGISTRATION_TYPES = {
     APP: "app",
     MANUAL: "manual",
-    MIGRATED: "migrated",
+    // Added in bulk from a spreadsheet by staff; claimable like a manual record.
+    IMPORTED: "imported",
+    LINKED: "linked",
 };
 
 // Account Status

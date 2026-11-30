@@ -470,16 +470,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
       return;
     }
 
-    // --- ACCOUNT MIGRATION CHECK (pagkatapos ng basic info, bago ang donor
+    // --- ACCOUNT LINK CHECK (pagkatapos ng basic info, bago ang donor
     // info) — kung tumutugma ang firstName + lastName + middleName + mobile + DOB sa umiiral nang
     // MANUAL account, ipapakita ang existing record-matching flow. Kung WALANG
     // tugma, ipapakita pa rin ang matching check para sa "no record" animation
     // bago magpatuloy sa susunod na hakbang. ---
     bool matchedRecord = false;
-    bool migrationCheckOk = true;
+    bool linkCheckOk = true;
     Map<String, dynamic>? candidate;
     try {
-      final matchResult = await RegistrationService.checkDonorMigration(
+      final matchResult = await RegistrationService.checkDonorLink(
         firstName: firstNameController.text.trim(),
         lastName: lastNameController.text.trim(),
         middleName: middleNameController.text.trim(),
@@ -494,15 +494,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         );
       }
     } catch (_) {
-      // Kung hindi ma-access ang migration check, tuloy lang ang regular flow.
-      migrationCheckOk = false;
+      // Kung hindi ma-access ang link check, tuloy lang ang regular flow.
+      linkCheckOk = false;
       matchedRecord = false;
     }
 
     // Ipapakita ang matching screen kapag may tugma (existing flow) at kapag
     // walang tugma (para sa no-match animation). Sa error ng check, direktang
     // itutuloy sa Step 2.
-    if (mounted && (matchedRecord || migrationCheckOk)) {
+    if (mounted && (matchedRecord || linkCheckOk)) {
       final info = matchedRecord
           ? DonorMatchInfo(
               fullName: candidate?['fullName'] as String? ??
@@ -526,7 +526,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               mobileNumber: mobileController.text.trim(),
               isDuplicate:
                   candidate?['registrationType'] == 'app' ||
-                  candidate?['registrationType'] == 'migrated',
+                  candidate?['registrationType'] == 'linked',
             )
           : DonorMatchInfo(
               fullName: RegistrationService.buildFullName(
@@ -556,7 +556,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 onCheckRecord: (matchInfo) async {
                   try {
                     final res =
-                        await RegistrationService.checkDonorMigration(
+                        await RegistrationService.checkDonorLink(
                       firstName: matchInfo.firstName,
                       lastName: matchInfo.lastName,
                       middleName: matchInfo.middleName,

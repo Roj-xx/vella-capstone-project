@@ -288,7 +288,7 @@ class RegistrationService {
     }
   }
 
-  // --- ACCOUNT MIGRATION (manual -> migrated) ---------------------------------
+  // --- ACCOUNT LINKING (manual -> linked) ---------------------------------
   // Ang mga endpoint sa ibaba ay idinisenyong PUBLIC (walang Firebase token)
   // dahil tinatawag ang mga ito bago pa ma-authenticate ang registrant. Kaya
   // direktang gumagamit tayo ng http sa halip na ApiClient (na nangangailangan
@@ -331,7 +331,7 @@ class RegistrationService {
   /// Kinukumpirma kung ang firstName/lastName/middleName + mobile + DOB ay
   /// tumutugma sa isang umiiral nang MANUAL account. Ibinabalik ang
   /// `{ matched, candidate }`.
-  static Future<Map<String, dynamic>> checkDonorMigration({
+  static Future<Map<String, dynamic>> checkDonorLink({
     required String firstName,
     required String lastName,
     String middleName = '',
@@ -340,7 +340,7 @@ class RegistrationService {
     required String dateOfBirth,
   }) async {
     final response = await http.post(
-      Uri.parse('$_publicBaseUrl/api/v1/migrate/check'),
+      Uri.parse('$_publicBaseUrl/api/v1/account-link/check'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'firstName': firstName,
@@ -361,12 +361,10 @@ class RegistrationService {
     return Map<String, dynamic>.from(data['data'] ?? {});
   }
 
-  /// Ikinokonekta ang email + password ng registrant sa natuklasang MANUAL
-  /// account (ginagawang Firebase Auth user na may uid = ML-... at ina-update
-  /// ang registrationType sa 'migrated').
-  static Future<Map<String, dynamic>> linkMigratedAccount({
-    required String email,
-    required String password,
+  /// Texts a verification code to the mobile number saved on the matched
+  /// staff-made record. Returns `{ sentTo, resendAfterSeconds }`; `sentTo` is
+  /// the masked number.
+  static Future<Map<String, dynamic>> sendLinkOtp({
     required String firstName,
     required String lastName,
     String middleName = '',
@@ -375,7 +373,41 @@ class RegistrationService {
     required String dateOfBirth,
   }) async {
     final response = await http.post(
-      Uri.parse('$_publicBaseUrl/api/v1/migrate/link'),
+      Uri.parse('$_publicBaseUrl/api/v1/account-link/send-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'firstName': firstName,
+        'lastName': lastName,
+        'middleName': middleName,
+        'nameSuffix': nameSuffix,
+        'mobileNumber': mobileNumber,
+        'dateOfBirth': dateOfBirth,
+      }),
+    );
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(data['message'] ?? 'Unable to send the code.');
+    }
+    return Map<String, dynamic>.from(data['data'] ?? {});
+  }
+
+  /// Ikinokonekta ang email + password ng registrant sa natuklasang MANUAL
+  /// account (ginagawang Firebase Auth user na may uid = ML-... at ina-update
+  /// ang registrationType sa 'linked'). [otp] is the texted verification code.
+  static Future<Map<String, dynamic>> linkDonorAccount({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+    String middleName = '',
+    String nameSuffix = '',
+    required String mobileNumber,
+    required String dateOfBirth,
+    required String otp,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$_publicBaseUrl/api/v1/account-link/link'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'email': email,
@@ -386,12 +418,13 @@ class RegistrationService {
         'nameSuffix': nameSuffix,
         'mobileNumber': mobileNumber,
         'dateOfBirth': dateOfBirth,
+        'otp': otp,
       }),
     );
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
-      throw Exception(data['message'] ?? 'Unable to migrate account.');
+      throw Exception(data['message'] ?? 'Unable to link account.');
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -409,9 +442,10 @@ class RegistrationService {
     String nameSuffix = '',
     required String mobileNumber,
     required String dateOfBirth,
+    required String otp,
   }) async {
     final response = await http.post(
-      Uri.parse('$_publicBaseUrl/api/v1/migrate/google-link'),
+      Uri.parse('$_publicBaseUrl/api/v1/account-link/google-link'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'firebaseToken': firebaseToken,
@@ -421,6 +455,7 @@ class RegistrationService {
         'nameSuffix': nameSuffix,
         'mobileNumber': mobileNumber,
         'dateOfBirth': dateOfBirth,
+        'otp': otp,
       }),
     );
 
@@ -441,7 +476,7 @@ class RegistrationService {
     required String email,
   }) async {
     final response = await http.post(
-      Uri.parse('$_publicBaseUrl/api/v1/migrate/google-link-login'),
+      Uri.parse('$_publicBaseUrl/api/v1/account-link/google-link-login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'googleIdToken': googleIdToken,

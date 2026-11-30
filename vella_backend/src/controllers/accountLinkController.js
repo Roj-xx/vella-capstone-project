@@ -6,11 +6,12 @@ const {
 const {
     findManualCandidate,
     buildCandidateInfo,
+    sendLinkOtp,
     linkManualAccount,
     linkGoogleAccount,
     linkGoogleLogin,
     getDuplicateEmail,
-} = require("../services/migrationService");
+} = require("../services/accountLinkService");
 
 const { getPasswordError } = require("../helpers/passwordPolicy");
 
@@ -64,6 +65,39 @@ const checkManualMatch = async (req, res) => {
     }
 };
 
+const OTP_MESSAGES = [
+    "Invalid or expired verification code.",
+    "Verification codes are not available right now.",
+];
+
+// Texts a verification code to the matched record's saved mobile number.
+const sendOtpHandler = async (req, res) => {
+    try {
+        const {
+            firstName,
+            lastName,
+            middleName,
+            nameSuffix,
+            mobileNumber,
+            dateOfBirth,
+        } = req.body;
+
+        const result = await sendLinkOtp({
+            firstName,
+            lastName,
+            middleName,
+            nameSuffix,
+            mobileNumber,
+            dateOfBirth,
+        });
+
+        return successResponse(res, 200, "Verification code sent.", result);
+    } catch (error) {
+        const statusCode = error.message.startsWith("Please wait") ? 429 : 400;
+        return errorResponse(res, statusCode, error.message);
+    }
+};
+
 const linkManualAccountHandler = async (req, res) => {
     try {
         const {
@@ -75,6 +109,7 @@ const linkManualAccountHandler = async (req, res) => {
             nameSuffix,
             mobileNumber,
             dateOfBirth,
+            otp,
         } = req.body;
 
         const passwordError = password ? getPasswordError(password) : null;
@@ -92,20 +127,22 @@ const linkManualAccountHandler = async (req, res) => {
             nameSuffix,
             mobileNumber,
             dateOfBirth,
+            otp,
         });
 
         return successResponse(
             res,
             200,
-            "Account migrated successfully.",
+            "Account linked successfully.",
             user
         );
     } catch (error) {
         const knownMessages = [
+            ...OTP_MESSAGES,
             "Email is required.",
             "Password is required.",
             "No matching manual account found.",
-            "This account has already been migrated. Please log in instead.",
+            "This account has already been linked. Please log in instead.",
             "The email address is already in use by another account.",
             "An account already exists for this mobile number. Please log in instead.",
         ];
@@ -181,6 +218,7 @@ const linkGoogleAccountHandler = async (req, res) => {
             nameSuffix,
             mobileNumber,
             dateOfBirth,
+            otp,
         } = req.body;
 
         const result = await linkGoogleAccount({
@@ -191,6 +229,7 @@ const linkGoogleAccountHandler = async (req, res) => {
             nameSuffix,
             mobileNumber,
             dateOfBirth,
+            otp,
         });
 
         return successResponse(
@@ -201,11 +240,12 @@ const linkGoogleAccountHandler = async (req, res) => {
         );
     } catch (error) {
         const knownMessages = [
+            ...OTP_MESSAGES,
             "Authentication token is required.",
             "A verified Google account with an email is required.",
             "Google sign-in is required for this flow.",
             "No matching manual account found.",
-            "This account has already been migrated. Please log in instead.",
+            "This account has already been linked. Please log in instead.",
             "An account already exists for this mobile number. Please log in instead.",
         ];
 
@@ -247,6 +287,7 @@ const linkGoogleLoginHandler = async (req, res) => {
 
 module.exports = {
     checkManualMatch,
+    sendOtpHandler,
     linkManualAccountHandler,
     getDuplicateEmailHandler,
     linkGoogleAccountHandler,

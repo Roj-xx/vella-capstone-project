@@ -12,6 +12,19 @@ const {
 } = require("../constants/enums");
 
 const { buildFullName } = require("../helpers/nameHelpers");
+const { makeOtp, verifyOtp } = require("../helpers/accountLinkOtp");
+const { sendSms } = require("./smsService");
+
+// Staff-created records (added by hand or imported) that a donor can claim.
+const isClaimable = (registrationType) =>
+    registrationType === REGISTRATION_TYPES.MANUAL ||
+    registrationType === REGISTRATION_TYPES.IMPORTED;
+
+const OTP_ERROR = "Invalid or expired verification code.";
+const OTP_RESEND_MS = 60 * 1000;
+// shortcut: resend cooldown lives in this process's memory (resets on restart,
+// not shared across instances); move to a shared store if the backend scales out.
+const lastOtpSent = new Map();
 
 // Security (F5): tatanggapin lang ang Google ID token na inisyu para sa mga
 // OAuth client ng VELLA (mula sa google-services.json).
@@ -140,7 +153,7 @@ const verifyGoogleIdToken = (googleIdToken) => {
 // sa firstName+lastName+middleName+nameSuffix + dateOfBirth. Hindi na
 // kasama ang mobileNumber bilang kailangan para sa tugma, dahil maaaring
 // mapalitan ito sa paglipas ng panahon ng isang mobile user. Hindi rin
-// kasama ang mga na-migrate nang account (MIGRATED) dahil may gumaganang
+// kasama ang mga na-link nang account (LINKED) dahil may gumaganang
 // login na ang mga iyon.
 //
 // Tandaan: hindi lahat ng account (lalo na ang APP) ay nag-iimbak ng
@@ -169,7 +182,7 @@ const findManualCandidate = async ({
         .where("profile.dateOfBirth", "==", dobKey)
         .get();
 
-    // Donor accounts lang (MANUAL, APP, MIGRATED) na tugma ang pangalan.
+    // Donor accounts lang (MANUAL, APP, LINKED) na tugma ang pangalan.
     const matches = snapshot.docs
         .map((doc) => ({ uid: doc.id, ...doc.data() }))
         .filter((user) => {
@@ -187,11 +200,11 @@ const findManualCandidate = async ({
 
     // Security (F1): ang MANUAL record ay maaari lang i-claim kung tugma rin
     // ang mobile number na nakaimbak dito — hindi sapat ang pangalan + DOB.
-    // Ang APP/MIGRATED match ay para lang sa duplicate detection, kaya
+    // Ang APP/LINKED match ay para lang sa duplicate detection, kaya
     // pangalan + DOB pa rin ang basehan doon.
     const manualMatch = matches.find(
         (user) =>
-            user.registrationType === REGISTRATION_TYPES.MANUAL &&
+            isClaimable(user.registrationType) &&
             mobileKey !== "" &&
             normalizeMobileNumber(user.profile?.mobileNumber) === mobileKey
     );
@@ -199,7 +212,7 @@ const findManualCandidate = async ({
     return (
         manualMatch ||
         matches.find(
-            (user) => user.registrationType !== REGISTRATION_TYPES.MANUAL
+            (user) => !isClaimable(user.registrationType)
         ) ||
         null
     );
@@ -245,10 +258,49 @@ const buildCandidateInfo = (user) => {
         // A manual match requires the caller to already know this number, and
         // older APKs send it back when claiming, so it must not be masked.
         mobileNumber:
-            user.registrationType === REGISTRATION_TYPES.MANUAL
+            isClaimable(user.registrationType)
                 ? profile.mobileNumber || ""
                 : maskMobileNumber(profile.mobileNumber),
         address,
+    };
+};
+
+// Texts a one-time code to the number saved on the matched staff-made record.
+// Claiming the record requires that code, so knowing the name, birthdate and
+// number is no longer enough.
+const sendLinkOtp = async (details, { now = Date.now() } = {}) => {
+    const candidate = await findManualCandidate(details);
+
+    if (!candidate) {
+        throw new Error("No matching manual account found.");
+    }
+
+    if (!isClaimable(candidate.registrationType)) {
+        throw new Error(
+            "An account already exists for this mobile number. Please log in instead."
+        );
+    }
+
+    const wait = (lastOtpSent.get(candidate.uid) || 0) + OTP_RESEND_MS - now;
+    if (wait > 0) {
+        throw new Error(`Please wait ${Math.ceil(wait / 1000)} seconds before requesting a new code.`);
+    }
+
+    const number = candidate.profile?.mobileNumber;
+    const code = makeOtp(candidate.uid, now);
+    const sent = await sendSms(
+        number,
+        `VELLA: Your code to link your donor record is ${code}. It expires in 10 minutes. Never share this code.`
+    );
+
+    if (!sent.ok) {
+        throw new Error("We couldn't send the verification code. Please try again.");
+    }
+
+    lastOtpSent.set(candidate.uid, now);
+    return {
+        sentTo: maskMobileNumber(number),
+        resendAfterSeconds: OTP_RESEND_MS / 1000,
     };
 };
 
@@ -265,6 +317,7 @@ const linkManualAccount = async ({
     nameSuffix,
     mobileNumber,
     dateOfBirth,
+    otp,
 }) => {
     const normalizedEmail = String(email || "").trim().toLowerCase();
 
@@ -294,13 +347,13 @@ const linkManualAccount = async ({
     // Tanging ang MANUAL (walang credential) na account ang pwede i-link at
     // patunayan ng Firebase Auth user. Ang APP account ay may umiiral nang
     // login — ituring na duplicate at mag-log in sa halip.
-    if (candidate.registrationType !== REGISTRATION_TYPES.MANUAL) {
+    if (!isClaimable(candidate.registrationType)) {
         throw new Error(
             "An account already exists for this mobile number. Please log in instead."
         );
     }
 
-    // Kung may Auth user na sa UID na ito, na-migrate na ito dati.
+    // Kung may Auth user na sa UID na ito, na-link na ito dati.
     let authUser = null;
     try {
         authUser = await admin.auth().getUser(uid);
@@ -311,8 +364,12 @@ const linkManualAccount = async ({
     if (authUser) {
         // Nag-log in na lang ang donor gamit ang dating credential.
         throw new Error(
-            "This account has already been migrated. Please log in instead."
+            "This account has already been linked. Please log in instead."
         );
+    }
+
+    if (!verifyOtp(uid, otp)) {
+        throw new Error(OTP_ERROR);
     }
 
     await admin.auth().createUser({
@@ -327,19 +384,19 @@ const linkManualAccount = async ({
         .doc(uid)
         .update({
             email: normalizedEmail,
-            registrationType: REGISTRATION_TYPES.MIGRATED,
+            registrationType: REGISTRATION_TYPES.LINKED,
             lastLogin: FieldValue.serverTimestamp(),
-            migratedAt: FieldValue.serverTimestamp(),
+            linkedAt: FieldValue.serverTimestamp(),
         });
 
-    const migratedUserDoc = await db
+    const linkedUserDoc = await db
         .collection("users")
         .doc(uid)
         .get();
 
     return {
         uid,
-        ...migratedUserDoc.data(),
+        ...linkedUserDoc.data(),
     };
 };
 
@@ -359,6 +416,7 @@ const linkGoogleAccount = async ({
     nameSuffix,
     mobileNumber,
     dateOfBirth,
+    otp,
 }) => {
     if (!firebaseToken) {
         throw new Error("Authentication token is required.");
@@ -395,7 +453,7 @@ const linkGoogleAccount = async ({
         throw new Error("No matching manual account found.");
     }
 
-    if (candidate.registrationType !== REGISTRATION_TYPES.MANUAL) {
+    if (!isClaimable(candidate.registrationType)) {
         throw new Error(
             "An account already exists for this mobile number. Please log in instead."
         );
@@ -412,8 +470,12 @@ const linkGoogleAccount = async ({
 
     if (existingAuthUser) {
         throw new Error(
-            "This account has already been migrated. Please log in instead."
+            "This account has already been linked. Please log in instead."
         );
+    }
+
+    if (!verifyOtp(uid, otp)) {
+        throw new Error(OTP_ERROR);
     }
 
     // Alisin ang pansamantalang Google user para magamit ang email sa bagong
@@ -435,9 +497,9 @@ const linkGoogleAccount = async ({
         .doc(uid)
         .update({
             email,
-            registrationType: REGISTRATION_TYPES.MIGRATED,
+            registrationType: REGISTRATION_TYPES.LINKED,
             lastLogin: FieldValue.serverTimestamp(),
-            migratedAt: FieldValue.serverTimestamp(),
+            linkedAt: FieldValue.serverTimestamp(),
         });
 
     const customToken = await admin.auth().createCustomToken(uid);
@@ -449,7 +511,7 @@ const linkGoogleAccount = async ({
 };
 
 // Para sa LOGIN: kapag ang Google email ay kabilang na sa isang umiiral nang
-// email+password account (MIGRATED o APP), i-konekta ito nang seamless. Server-side
+// email+password account (LINKED o APP), i-konekta ito nang seamless. Server-side
 // munang nai-verify ang pagmamay-ari ng Google account (tokeninfo) bago mag-mint
 // ng custom token para sa target account. Pagkatapos ay ine-link na ng client
 // ang Google provider dito.
@@ -535,6 +597,7 @@ const getDuplicateEmail = async ({
 module.exports = {
     findManualCandidate,
     buildCandidateInfo,
+    sendLinkOtp,
     linkManualAccount,
     linkGoogleAccount,
     linkGoogleLogin,

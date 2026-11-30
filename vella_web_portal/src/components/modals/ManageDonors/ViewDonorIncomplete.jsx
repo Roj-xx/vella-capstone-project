@@ -126,8 +126,8 @@ export default function ViewIncompleteDonorModal({ isOpen, onClose, donorData, o
       ? "Mobile Registration"
       : registrationType === "manual"
       ? "Manual Entry"
-      : registrationType === "migrated"
-      ? "Migrated"
+      : registrationType === "imported" ? "Imported" : registrationType === "linked"
+      ? "Linked"
       : registrationType || "—";
 
   const displayRegistrationSource =

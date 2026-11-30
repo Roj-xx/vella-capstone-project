@@ -20,7 +20,7 @@ const normalizeNameParts = (data = {}) => {
 
 const buildFullName = ({ firstName, lastName, middleName, nameSuffix } = {}) => {
     // Person name parts are normalized to uppercase here too so that any
-    // name comparison (duplicate checks, migration matching, display) is
+    // name comparison (duplicate checks, account linking, display) is
     // case-insensitive against both historical and newly stored profiles.
     const first = normalizeNamePart(firstName).toUpperCase();
     const last = normalizeNamePart(lastName).toUpperCase();
