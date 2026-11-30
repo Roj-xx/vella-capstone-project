@@ -745,8 +745,8 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
                       ? "Mobile Registration"
                       : donorData?.registrationType === "manual"
                         ? "Manual Entry"
-                        : donorData?.registrationType === "migrated"
-                          ? "Migrated"
+                        : donorData?.registrationType === "imported" ? "Imported" : donorData?.registrationType === "linked"
+                          ? "Linked"
                           : "—"
                   }
                   iconSrc={MobileRegistrationIcon}

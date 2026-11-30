@@ -54,7 +54,13 @@ const recomputeDonorLastDonationDate = async (donorUid) => {
     return { lastDonationDate, nextEligibleDonationDate };
 };
 
+// A staff-imported donor who hasn't claimed their record in the app yet. They
+// can't read in-app alerts, so they get no new-event SMS.
+const isUnlinkedImport = (user = {}) =>
+    user.registrationType === "imported";
+
 module.exports = {
+    isUnlinkedImport,
     generateDonorId,
     generateManualUserId,
     calculateNextEligibleDate,

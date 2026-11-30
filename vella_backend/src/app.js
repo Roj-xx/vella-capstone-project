@@ -39,7 +39,7 @@ const requestParticipantRoutes = require("./routes/requestParticipantRoutes");
 const imageRoutes = require("./routes/imageRoutes");
 const donationHistoryRoutes = require("./routes/donationHistoryRoutes");
 const statsRoutes = require("./routes/statsRoutes");
-const migrationRoutes = require("./routes/migrationRoutes");
+const accountLinkRoutes = require("./routes/accountLinkRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const systemAdminRoutes = require("./routes/systemAdminRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
@@ -65,7 +65,21 @@ app.use(`${API_VERSION}/blood-requests`, requestParticipantRoutes);
 app.use(`${API_VERSION}`, imageRoutes);
 app.use(`${API_VERSION}`, donationHistoryRoutes);
 app.use(`${API_VERSION}`, statsRoutes);
-app.use(`${API_VERSION}/migrate`, publicLimiter, migrationRoutes);
+app.use(`${API_VERSION}/account-link`, publicLimiter, accountLinkRoutes);
+
+// Temporary: app versions released before the rename still call /migrate.
+// Their record check, duplicate-email and Google login keep working; they can't
+// send the new verification code, so linking asks them to update the app.
+// Remove once donors have updated.
+const legacyMigrateRoutes = express.Router();
+legacyMigrateRoutes.post(["/link", "/google-link"], (req, res) =>
+    res.status(400).json({
+        success: false,
+        message: "Please update the VELLA app to link your donor record.",
+    })
+);
+legacyMigrateRoutes.use(accountLinkRoutes);
+app.use(`${API_VERSION}/migrate`, publicLimiter, legacyMigrateRoutes);
 app.use(`${API_VERSION}/notifications`, notificationRoutes);
 app.use(`${API_VERSION}/analytics`, analyticsRoutes);
 app.use(`${API_VERSION}/feedback`, feedbackRoutes);

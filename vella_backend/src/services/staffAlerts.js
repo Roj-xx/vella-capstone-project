@@ -11,6 +11,7 @@ const {
     lowBloodTypes,
     isLowTurnout,
     eligibilityReminderDue,
+    donationThanksDue,
 } = require("../helpers/alertRules");
 const { notifySystemUsers, notifyUser } = require("./notificationService");
 const { USER_ROLE, DONOR_STATUS, ACCOUNT_STATUS } = require("../constants/enums");
@@ -107,6 +108,28 @@ const checkEligibilityReminders = async (today) => {
     }
 };
 
+// Feel-good thank-you the day after a donation is collected (deferred included:
+// the wording is "may have", and the blood result may not be known yet).
+const checkDonationThanks = async (today) => {
+    const snapshot = await db.collection("donationRecords").get();
+    const due = snapshot.docs
+        .map((doc) => ({ id: doc.id, uid: doc.data().donorUid, date: doc.data().donationDate }))
+        .filter((record) => record.uid && donationThanksDue(record.date, today));
+    if (!due.length) return;
+    const users = await batchFetchDocs("users", [...new Set(due.map((record) => record.uid))]);
+    for (const { id, uid } of due) {
+        const user = users[uid];
+        if (user?.role !== USER_ROLE.USER || (user.accountStatus && user.accountStatus !== ACCOUNT_STATUS.ACTIVE)) continue;
+        if (!(await createOnce(`thanks-${id}`))) continue;
+        await notifyUser(uid, {
+            type: "donation_thank_you",
+            title: "Lifesaver alert!",
+            message: "Your recent donation may have saved a life. Thank you for being a VELLA donor, and we hope to see you again when you're eligible.",
+            refs: {},
+        }).catch(() => {});
+    }
+};
+
 const checkStaffAlerts = async (now = Date.now()) => {
     if (now - lastCheck < CHECK_EVERY_MS) return;
     lastCheck = now;
@@ -115,6 +138,7 @@ const checkStaffAlerts = async (now = Date.now()) => {
         checkLowCollection(today),
         checkLowTurnout(today),
         checkEligibilityReminders(today),
+        checkDonationThanks(today),
     ]);
 };
 

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// UI-ready Learn content. TODO(backend): replace these local records with
-/// GET /api/learn/ repository results when that service becomes available.
+/// Learn content bundled in the app on purpose: topic cards, stories, donation
+/// types, myths/facts and FAQs. Only reading-library lessons and quizzes come
+/// from the server (see learn_content_service.dart), with bundled fallbacks.
 class LearnTopic {
   const LearnTopic({
     required this.title,

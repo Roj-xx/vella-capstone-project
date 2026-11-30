@@ -50,7 +50,7 @@ class _DonorRecordDuplicateScreenState extends State<DonorRecordDuplicateScreen>
   Future<void> _loadDuplicateEmail() async {
     try {
       final response = await http.post(
-        Uri.parse('${ApiClient.baseUrl}/migrate/duplicate-email'),
+        Uri.parse('${ApiClient.baseUrl}/account-link/duplicate-email'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'mobileNumber': widget.info.mobileNumber,

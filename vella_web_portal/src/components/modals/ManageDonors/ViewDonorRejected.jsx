@@ -143,8 +143,8 @@ export default function ViewRejectedDonorModal({ isOpen, onClose, donorData, onE
     ? "Mobile Registration"
     : registrationType === "manual"
       ? "Manual Entry"
-      : registrationType === "migrated"
-        ? "Migrated"
+      : registrationType === "imported" ? "Imported" : registrationType === "linked"
+        ? "Linked"
         : "—";
 
   const displayAccountStatus = titleCase(accountStatus);

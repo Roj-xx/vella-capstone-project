@@ -100,9 +100,20 @@ const setTokenHandler = async (req, res) => {
     }
 };
 
+const BROADCAST_TITLE_MAX = 100;
+const BROADCAST_MESSAGE_MAX = 500;
+
 const broadcastHandler = async (req, res) => {
     try {
         const { title, message, url } = req.body;
+
+        if (typeof title === "string" && title.trim().length > BROADCAST_TITLE_MAX) {
+            return errorResponse(res, 400, `Title must be at most ${BROADCAST_TITLE_MAX} characters.`);
+        }
+
+        if (typeof message === "string" && message.trim().length > BROADCAST_MESSAGE_MAX) {
+            return errorResponse(res, 400, `Message must be at most ${BROADCAST_MESSAGE_MAX} characters.`);
+        }
 
         if (!title || !title.trim()) {
             return errorResponse(

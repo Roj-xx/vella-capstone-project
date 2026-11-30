@@ -7,11 +7,14 @@ import {
   FiAlertTriangle,
   FiCalendar,
   FiUserCheck,
+  FiSend,
+  FiCheckCircle,
 } from "react-icons/fi";
 
 import CheckIconImg from "../assets/images/Icons/Check-Icon.png";
 
 import { notificationStore } from "../services/notificationStore";
+import SendNotificationModal from "../components/modals/Notifications/SendNotification";
 
 // --- NOTIFICATION TYPE → ICON + COLOR MAP ---
 // Para sa mga normalized type keys galing sa NotificationStore.
@@ -33,6 +36,8 @@ export default function Notifications() {
   const [activeFilter, setActiveFilter] = useState("all"); // "all" | "unread"
   const [sortOrder, setSortOrder] = useState("newest");
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [isSendOpen, setIsSendOpen] = useState(false);
+  const [sentNotice, setSentNotice] = useState(false);
 
   useEffect(() => {
     const unsubscribe = notificationStore.subscribe((snapshot) => {
@@ -76,6 +81,15 @@ export default function Notifications() {
           </p>
         </div>
 
+        <div className="flex items-center gap-3 flex-wrap">
+        <button
+          onClick={() => setIsSendOpen(true)}
+          style={{ background: "linear-gradient(to right, #C80017 0%, #870013 51%, #6B0101 100%)" }}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold text-white shadow-sm hover:opacity-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <FiSend className="w-4 h-4" /> Send notification
+        </button>
+
         <button
           onClick={markAllAsRead}
           disabled={unreadCount === 0}
@@ -87,7 +101,25 @@ export default function Notifications() {
         >
           <img src={CheckIconImg} alt="" className="w-4 h-4 object-contain" /> Mark all as read
         </button>
+        </div>
       </div>
+
+      {sentNotice && (
+        <div className="flex items-start gap-2 px-4 py-3 bg-emerald-50 border border-emerald-100 rounded-xl text-sm text-emerald-700 font-semibold">
+          <FiCheckCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>Notification sent to all mobile users.</span>
+        </div>
+      )}
+
+      {isSendOpen && (
+        <SendNotificationModal
+          onClose={() => setIsSendOpen(false)}
+          onSent={() => {
+            setSentNotice(true);
+            window.setTimeout(() => setSentNotice(false), 6000);
+          }}
+        />
+      )}
 
       {/* FILTER TABS + SORT */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

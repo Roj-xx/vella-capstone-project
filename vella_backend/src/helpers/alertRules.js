@@ -35,7 +35,17 @@ const eligibilityReminderDue = (lastDonationDate, today) => {
     return daysSince >= 0 && daysSince <= REMINDER_WINDOW_DAYS ? next : null;
 };
 
+// A thank-you is due 1 to 3 days after the donation date. The window covers
+// days when nobody opened the portal; older donations are skipped.
+const donationThanksDue = (donationDate, today) => {
+    const day = toDay(donationDate);
+    if (!day) return false;
+    const days = (new Date(`${today}T00:00:00Z`) - new Date(`${day}T00:00:00Z`)) / 86400000;
+    return days >= 1 && days <= 3;
+};
+
 module.exports = {
+    donationThanksDue,
     LOW_UNITS,
     LOW_COLLECTION_FROM_DAY,
     lowBloodTypes,

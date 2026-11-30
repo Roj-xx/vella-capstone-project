@@ -35,7 +35,7 @@ class DonorMatchInfo {
 
   /// True kapag ang natuklasang tugma ay isang umiiral nang APP account
   /// (duplicate). Kapag totoo, magpapakita ng "log in" state sa halip na
-  /// i-link bilang bagong manual migration.
+  /// i-link bilang bagong manual link.
   final bool isDuplicate;
 
   const DonorMatchInfo({

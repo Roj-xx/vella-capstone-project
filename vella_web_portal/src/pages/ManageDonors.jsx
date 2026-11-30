@@ -2,12 +2,13 @@ import { useState, useRef, useEffect } from "react";
 import { useOutletContext, useLocation } from "react-router-dom"; //updated dahil sa dashboard viewall
 import api from "../services/api";
   import { motion, AnimatePresence } from "framer-motion";
-  import { FiSearch, FiEye, FiCheck, FiChevronDown, FiChevronRight, FiChevronLeft, FiDownload, FiX } from "react-icons/fi";
+  import { FiSearch, FiEye, FiCheck, FiChevronDown, FiChevronRight, FiChevronLeft, FiDownload, FiUpload, FiX } from "react-icons/fi";
   import { HiAdjustmentsHorizontal as HiAdjustments } from "react-icons/hi2";
   import { BiSortAlt2 } from "react-icons/bi";
 
   // --- IMPORT THE NEW MODALS FROM THE UPDATED FEATURES FOLDER ---
   import AddDonorModal from "../components/modals/ManageDonors/AddDonor";
+  import ImportDonorsModal from "../components/modals/ManageDonors/ImportDonors";
   import ViewDonorModal from "../components/modals/ManageDonors/ViewDonorApproved";
   import EditDonorModal from "../components/modals/ManageDonors/EditDonorApproved";
   import ViewPendingDonorModal from "../components/modals/ManageDonors/ViewDonorPending";
@@ -63,6 +64,7 @@ import api from "../services/api";
 
     // --- MODAL STATE ---
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [selectedDonor, setSelectedDonor] = useState(null);
@@ -670,6 +672,11 @@ import api from "../services/api";
     const toastDonorAdded = (name) =>
       pushToast("success", "Donor added successfully", (
         <><span className="font-bold text-slate-700">{name}</span> has been added to the donor records and verified automatically.</>
+      ));
+
+    const toastDonorsImported = (count) =>
+      pushToast("success", "Donors imported", (
+        <><span className="font-bold text-slate-700">{count}</span> donor{count === 1 ? "" : "s"} added to the donor records and verified automatically.</>
       ));
 
     const toastDonorUpdated = (name) =>
@@ -1411,6 +1418,17 @@ import api from "../services/api";
                 </button>
               )}
 
+              {/* --- IMPORT DONORS BUTTON --- */}
+              {activeTab === "approved" && (
+                <button
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="h-11 px-5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <FiUpload className="text-base" />
+                  Import donors
+                </button>
+              )}
+
               {/* --- ADD DONOR BUTTON --- */}
               {activeTab === "approved" && (
                 <button 
@@ -1847,6 +1865,19 @@ import api from "../services/api";
             </div>
           </div>
         </div>
+
+        {/* Mounted only while open, so every import starts from a clean screen. */}
+        {isImportModalOpen && (
+          <ImportDonorsModal
+            isOpen
+            onClose={() => setIsImportModalOpen(false)}
+            onImported={async (count) => {
+              toastDonorsImported(count);
+              await fetchDonorApplications();
+            }}
+            onDonorsChanged={fetchDonorApplications}
+          />
+        )}
 
   {/* --- ADD DONOR MODAL CONTAINER --- */}
         <AnimatePresence>
