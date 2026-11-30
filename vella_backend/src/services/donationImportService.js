@@ -52,7 +52,7 @@ const findDonorUid = async ({ donorId, mobileNumber, dateOfBirth }) => {
 
 const sameDay = (value) => String(value ?? "").slice(0, 10);
 
-const importDonations = async (adminUid, { batchId, rows, fileName } = {}) => {
+const importDonations = async (adminUid, { batchId, rows, fileName, groupId } = {}) => {
     if (!BATCH_ID.test(String(batchId ?? ""))) throw httpError(400, "Invalid import id.");
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_ROWS) {
         throw httpError(400, `Send between 1 and ${MAX_ROWS} rows at a time.`);
@@ -61,6 +61,28 @@ const importDonations = async (adminUid, { batchId, rows, fileName } = {}) => {
     const skipped = [];
     const accepted = [];
     const seen = new Set();
+
+    // Many rows are about the same donor: look each donor up once, in parallel.
+    const lookups = new Map();
+    const keyOf = (row) =>
+        DONOR_ID.test(text(row?.donorId, 40))
+            ? text(row.donorId, 40).toUpperCase()
+            : `${normalizeMobileNumber(row?.mobileNumber)}|${row?.dateOfBirth}`;
+    for (const row of rows) {
+        const key = keyOf(row);
+        if (!lookups.has(key)) {
+            const donorId = text(row?.donorId, 40);
+            lookups.set(
+                key,
+                findDonorUid({
+                    donorId: DONOR_ID.test(donorId) ? donorId : "",
+                    mobileNumber: row?.mobileNumber,
+                    dateOfBirth: row?.dateOfBirth,
+                })
+            );
+        }
+    }
+    await Promise.all(lookups.values());
 
     for (const [index, row] of rows.entries()) {
         const rowNumber = Number.isInteger(row?.rowNumber) ? row.rowNumber : index + 1;
@@ -75,11 +97,7 @@ const importDonations = async (adminUid, { batchId, rows, fileName } = {}) => {
             continue;
         }
 
-        const found = await findDonorUid({
-            donorId,
-            mobileNumber: row.mobileNumber,
-            dateOfBirth: row.dateOfBirth,
-        });
+        const found = await lookups.get(keyOf(row));
         if (found.error) {
             skipped.push({ rowNumber, reason: found.error });
             continue;
@@ -101,12 +119,14 @@ const importDonations = async (adminUid, { batchId, rows, fileName } = {}) => {
     }
 
     // A donor can only have one donation on a day: skip what already exists.
-    const existing = await Promise.all(
-        accepted.map((item) => db.collection("donationRecords").where("donorUid", "==", item.uid).get())
+    const donorUids = [...new Set(accepted.map((item) => item.uid))];
+    const recordSets = await Promise.all(
+        donorUids.map((uid) => db.collection("donationRecords").where("donorUid", "==", uid).get())
     );
+    const existing = new Map(donorUids.map((uid, i) => [uid, recordSets[i]]));
     const fresh = [];
-    accepted.forEach((item, i) => {
-        const already = existing[i].docs.some((doc) => sameDay(doc.data().donationDate) === item.donationDate);
+    accepted.forEach((item) => {
+        const already = existing.get(item.uid).docs.some((doc) => sameDay(doc.data().donationDate) === item.donationDate);
         if (already) skipped.push({ rowNumber: item.rowNumber, reason: "This donor already has a donation on that date." });
         else fresh.push(item);
     });
@@ -148,7 +168,11 @@ const importDonations = async (adminUid, { batchId, rows, fileName } = {}) => {
                 importedCount: FieldValue.increment(fresh.length),
                 ...(batchSnap.exists
                     ? {}
-                    : { createdAt: FieldValue.serverTimestamp(), fileName: text(fileName, 200) }),
+                    : {
+                          ...(BATCH_ID.test(String(groupId ?? "")) ? { groupId } : {}),
+                          createdAt: FieldValue.serverTimestamp(),
+                          fileName: text(fileName, 200),
+                      }),
             },
             { merge: true }
         );

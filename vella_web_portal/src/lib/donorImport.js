@@ -5,7 +5,7 @@ import phAddresses from "../assets/data/ph_addresses.json";
 // server re-checks every row, so this only gives staff an early, clear preview.
 
 export const IMPORT_CHUNK = 100; // rows per request; the server accepts up to 100
-export const MAX_IMPORT_ROWS = 1000;
+export const MAX_IMPORT_ROWS = 3000;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 const FIELDS = [
@@ -25,7 +25,15 @@ const FIELDS = [
   { key: "lastDonationDate", label: "Last donation date", aliases: ["lastdonationdate", "lastdonation", "lastdonated"] },
 ];
 
-// Columns of the optional "Donations" sheet (past blood donations).
+// Past-donation columns on the Donors sheet, after the donor columns. A row with
+// only these filled belongs to the donor row above it.
+const DONATION_COLUMNS = [
+  { key: "donationDate", label: "Donation date", aliases: ["donationdate", "dateofdonation"] },
+  { key: "place", label: "Place", aliases: ["place", "donationplace", "venue", "location"] },
+  { key: "note", label: "Note", aliases: ["note", "notes", "remarks"] },
+];
+
+// Columns of the old, optional "Donations" sheet (still read if a file has it).
 const DONATION_FIELDS = [
   { key: "donorId", label: "Donor ID", aliases: ["donorid", "id", "donoruid"] },
   { key: "mobileNumber", label: "Mobile number", aliases: ["mobilenumber", "mobile", "contactnumber", "phone", "phonenumber"] },
@@ -91,9 +99,11 @@ const tooMany = (count) => {
   }
 };
 
-// Returns { rows, donations }: donor rows and past-donation rows, each
-// [{ rowNumber, ...fields }]. Throws an Error with a plain-language message
-// when the file can't be used.
+// Returns { rows, donations }. rows: donor rows [{ rowNumber, ...fields }].
+// donations: [{ rowNumber, donorRowNumber, donationDate, place, note }] from the
+// Donors sheet (donorRowNumber = the donor row they belong to, null when no
+// donor is above), plus rows of an old "Donations" sheet if present. Throws an
+// Error with a plain-language message when the file can't be used.
 export const readImportFile = async (file) => {
   if (file.size > MAX_FILE_BYTES) throw new Error("That file is over 5 MB.");
   const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", raw: true });
@@ -102,8 +112,27 @@ export const readImportFile = async (file) => {
   const donorSheet = workbook.Sheets.Donors || (firstName && firstName !== "Donations" ? workbook.Sheets[firstName] : null);
   if (!donorSheet && !donationSheet) throw new Error("The file has no sheets.");
 
-  const donors = readSheet(donorSheet, FIELDS);
-  const donations = readSheet(donationSheet, DONATION_FIELDS).rows;
+  const donorsRead = readSheet(donorSheet, [...FIELDS, ...DONATION_COLUMNS]);
+  const donors = { ...donorsRead, rows: [] };
+  const donations = [];
+  let current = null;
+  donorsRead.rows.forEach((raw) => {
+    const hasDonation = DONATION_COLUMNS.some(({ key }) => raw[key] !== "");
+    if (FIELDS.some(({ key }) => raw[key] !== "")) {
+      const row = { ...raw };
+      DONATION_COLUMNS.forEach(({ key }) => delete row[key]);
+      donors.rows.push(row);
+      current = raw.rowNumber;
+    } else if (!hasDonation) return;
+    if (hasDonation) {
+      donations.push({
+        rowNumber: raw.rowNumber, donorRowNumber: current,
+        donationDate: raw.donationDate, place: raw.place, note: raw.note,
+      });
+    }
+  });
+  const legacy = readSheet(donationSheet, DONATION_FIELDS).rows;
+  donations.push(...legacy);
 
   if (donorSheet) {
     const onlySheet = !donationSheet;
@@ -114,8 +143,8 @@ export const readImportFile = async (file) => {
     }
   }
   if (!donors.rows.length && !donations.length) throw new Error("No donor rows found under the column names.");
-  tooMany(donors.rows.length);
-  tooMany(donations.length);
+  tooMany(donorsRead.rows.length);
+  tooMany(legacy.length);
   return { rows: donors.rows, donations };
 };
 
@@ -242,14 +271,20 @@ export const checkRows = (rows) => {
   });
 };
 
-// Checks past-donation rows. The donor is named by Donor ID, or by mobile number
-// plus birthdate (the server finds them, also among donors imported in the same
-// file). Returns [{ rowNumber, label, date, errors, row }].
-export const checkDonations = (rawRows) => {
+// Checks past-donation rows. A donation from the Donors sheet (donorRowNumber)
+// belongs to the donor row above it and uses that donor's mobile number and
+// birthdate. A legacy "Donations" sheet row names the donor by Donor ID, or by
+// mobile number plus birthdate. The server finds the donor, also among donors
+// imported in the same file. checkedDonors is the result of checkRows.
+// Returns [{ rowNumber, label, date, errors, row }].
+export const checkDonations = (rawRows, checkedDonors = []) => {
   const seen = new Map();
+  const donorByRow = new Map(checkedDonors.map((donor) => [donor.rowNumber, donor]));
   return rawRows.map((raw) => {
     const errors = [];
     const row = { rowNumber: raw.rowNumber };
+    const linked = raw.donorRowNumber !== undefined;
+    const donor = linked ? donorByRow.get(raw.donorRowNumber) : null;
 
     const date = raw.donationDate ? toIsoDate(raw.donationDate) : null;
     if (!raw.donationDate) errors.push("Donation date is required.");
@@ -257,7 +292,14 @@ export const checkDonations = (rawRows) => {
     else row.donationDate = date;
 
     const donorId = clean(raw.donorId).toUpperCase();
-    if (donorId) {
+    if (linked) {
+      if (!donor) errors.push("No donor above this donation.");
+      else if (donor.errors.length) errors.push(`The donor in row ${donor.rowNumber} has errors, so this donation is not imported.`);
+      else {
+        row.mobileNumber = donor.row.mobileNumber;
+        row.dateOfBirth = donor.row.dateOfBirth;
+      }
+    } else if (donorId) {
       if (/^VL-\d{4}-\d+$/.test(donorId)) row.donorId = donorId;
       else errors.push("Donor ID must look like VL-2026-0011.");
     } else {
@@ -284,6 +326,6 @@ export const checkDonations = (rawRows) => {
       if (seen.has(key)) errors.push(`Same donation as row ${seen.get(key)}.`);
       else seen.set(key, raw.rowNumber);
     }
-    return { rowNumber: raw.rowNumber, label: row.donorId || row.mobileNumber || donorId || clean(raw.mobileNumber) || "—", date: row.donationDate || "—", errors, row };
+    return { rowNumber: raw.rowNumber, donorRowNumber: raw.donorRowNumber, label: donor?.name || row.donorId || row.mobileNumber || donorId || clean(raw.mobileNumber) || "—", date: row.donationDate || "—", errors, row };
   });
 };

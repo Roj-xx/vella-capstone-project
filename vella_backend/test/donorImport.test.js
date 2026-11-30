@@ -233,6 +233,15 @@ test("unlinked imported donors are the ones kept out of SMS", () => {
     assert.equal(isUnlinkedImport({ registrationType: "app" }), false);
 });
 
+test("a group id is stored on the first chunk and listed", async () => {
+    reset();
+    table("users").set("staff-1", { profile: { firstName: "Ana", lastName: "Reyes" } });
+    await importDonors("staff-1", { batchId: "batch-0001", groupId: "group-file-0001", fileName: "f.xlsx", rows: [row()] });
+    await importDonors("staff-1", { batchId: "batch-0001", groupId: "other-group-01", fileName: "f.xlsx", rows: [row({ firstName: "Ana", mobileNumber: "09181234567" })] });
+    const [entry] = await listDonorImports();
+    assert.equal(entry.groupId, "group-file-0001"); // set once, by the first chunk
+});
+
 test("history: the first chunk stamps the import, later chunks keep it; list shows what is left", async () => {
     reset();
     table("users").set("staff-1", { profile: { firstName: "Ana", lastName: "Reyes" } });

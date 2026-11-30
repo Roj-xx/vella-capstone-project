@@ -19,6 +19,49 @@ const primary = `${button} text-white shadow-md hover:opacity-95`;
 const primaryStyle = { background: "linear-gradient(to right, #C80017 0%, #870013 51%, #6B0101 100%)" };
 const secondary = `${button} bg-slate-100 text-slate-700 hover:bg-slate-200`;
 
+// Past donations attached to each donor row: { ready, total }.
+const donationCounts = (donations) => {
+  const counts = new Map();
+  donations.forEach((item) => {
+    const count = counts.get(item.donorRowNumber) || { ready: 0, total: 0 };
+    count.total += 1;
+    if (!item.errors.length) count.ready += 1;
+    counts.set(item.donorRowNumber, count);
+  });
+  return counts;
+};
+
+// One card per import run: items sharing a groupId (donors + past donations)
+// become one entry; older imports without a groupId stay one entry each.
+const groupHistory = (items) => {
+  const entries = [];
+  const byGroup = new Map();
+  items.forEach((item) => {
+    let entry = item.groupId ? byGroup.get(item.groupId) : null;
+    if (!entry) {
+      entry = { key: item.groupId || item.batchId, grouped: Boolean(item.groupId), items: [] };
+      entries.push(entry);
+      if (item.groupId) byGroup.set(item.groupId, entry);
+    }
+    entry.items.push(item);
+  });
+  return entries.map((entry) => {
+    const sum = (donations, field) =>
+      entry.items.filter((i) => (i.kind === "donations") === donations).reduce((n, i) => n + (i[field] || 0), 0);
+    const first = entry.items[0];
+    return {
+      ...entry,
+      fileName: first.fileName, createdAt: first.createdAt, createdByName: first.createdByName,
+      donors: sum(false, "importedCount"), donations: sum(true, "importedCount"),
+      donorsLeft: sum(false, "remaining"), donationsLeft: sum(true, "remaining"),
+      remaining: entry.items.reduce((n, i) => n + (i.remaining || 0), 0),
+      undone: entry.items.every((i) => i.undoneAt),
+      // Past donations are undone first, then the donors.
+      batchIds: [...entry.items].sort((a, b) => (b.kind === "donations") - (a.kind === "donations")).map((i) => i.batchId),
+    };
+  });
+};
+
 const messageOf = (error, fallback) => error?.response?.data?.message || error?.message || fallback;
 
 // Staff import of donors from an Excel/CSV file: template, preview, import, undo.
@@ -56,6 +99,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
   ].filter(Boolean).join(" and ");
 
   const totalReady = ready.length + readyDonations.length;
+  const counts = donationCounts(donationsChecked);
 
   const close = () => {
     if (step === "importing" || undo.busy) return;
@@ -85,8 +129,9 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
     try {
       const { rows, donations } = await readImportFile(file);
       setFileName(file.name);
-      setChecked(checkRows(rows));
-      setDonationsChecked(checkDonations(donations));
+      const checkedDonors = checkRows(rows);
+      setChecked(checkedDonors);
+      setDonationsChecked(checkDonations(donations, checkedDonors));
       setAuthorized(false);
       setStep("preview");
     } catch (readError) {
@@ -97,6 +142,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
   const runImport = async () => {
     const batchId = crypto.randomUUID();
     const donationBatchId = crypto.randomUUID();
+    const groupId = crypto.randomUUID(); // ties the donors batch and the donations batch together
     const outcome = {
       batchId, imported: 0, skipped: [],
       donationBatchId, donationsImported: 0, donationSkipped: [],
@@ -109,7 +155,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
     const send = async (path, id, items, imported, skipped) => {
       for (let start = 0; start < items.length; start += IMPORT_CHUNK) {
         const chunk = items.slice(start, start + IMPORT_CHUNK);
-        const response = await api.post(path, { batchId: id, fileName, rows: chunk.map((item) => item.row) });
+        const response = await api.post(path, { batchId: id, groupId, fileName, rows: chunk.map((item) => item.row) });
         const data = response.data?.data || {};
         imported(data.imported?.length || 0);
         skipped.push(...(data.skipped || []));
@@ -176,18 +222,24 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
     }
   };
 
-  const undoFromHistory = async (batchId) => {
+  const undoFromHistory = async (entry) => {
+    const batchId = entry.key;
     setHistoryUndo({ batchId, asking: false, busy: true, note: "" });
     try {
-      const response = await api.post("/donor-applications/import/undo", { batchId });
-      const data = response.data?.data || {};
+      let removed = 0;
+      let kept = 0;
+      for (const id of entry.batchIds) {
+        const response = await api.post("/donor-applications/import/undo", { batchId: id });
+        const data = response.data?.data || {};
+        removed += data.deleted || 0;
+        kept += data.kept?.length || 0;
+      }
       changedRef.current = true;
-      const kept = data.kept?.length || 0;
       setHistoryUndo({
         batchId,
         asking: false,
         busy: false,
-        note: `${data.deleted || 0} removed${kept ? `, ${kept} kept because they linked an app account or have activity` : ""}.`,
+        note: `${removed} removed${kept ? `, ${kept} kept because they linked an app account or have activity` : ""}.`,
       });
       const refreshed = await api.get("/donor-applications/imports");
       setHistory({ loading: false, error: "", items: refreshed.data?.data || [] });
@@ -213,7 +265,10 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
       sheet: "Donors",
       rowNumber: item.rowNumber,
       name: checked.find((row) => row.rowNumber === item.rowNumber)?.name || "—",
-      reason: item.reason,
+      reason:
+        item.reason === "Donor already exists." && donationCounts(donationsChecked).get(item.rowNumber)?.ready
+          ? "Already in the system. Their past donations were still added."
+          : item.reason,
     })),
     ...donationProblems.map((item) => ({ sheet: "Donations", rowNumber: item.rowNumber, name: item.label, reason: item.errors.join(" ") })),
     ...(result?.donationSkipped || []).map((item) => ({
@@ -247,8 +302,8 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
             <div className="space-y-4">
               <ol className="list-decimal pl-5 space-y-1.5">
                 <li>Download the template and fill in one donor per row. Most columns are dropdowns, so you pick values instead of typing them.</li>
-                <li>Optional: put each donor&apos;s past donations on the Donations sheet of the same file.</li>
-                <li>Upload the file (.xlsx, .xls or .csv, up to {MAX_IMPORT_ROWS} rows per sheet and 5 MB).</li>
+                <li>Optional: add a donor&apos;s past donations in the Donation date, Place and Note columns. Put extra donations on the rows right below the donor, leaving the donor columns blank.</li>
+                <li>Upload the file (.xlsx, .xls or .csv, up to {MAX_IMPORT_ROWS} rows and 5 MB).</li>
                 <li>Review the preview. Nothing is saved until you click Import.</li>
               </ol>
               <p className="text-xs text-slate-500">
@@ -290,34 +345,36 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
               {!history.loading && !history.error && history.items.length === 0 && (
                 <p className="py-6 text-center text-slate-500">No imports yet.</p>
               )}
-              {history.items.map((item) => {
-                const mine = historyUndo.batchId === item.batchId;
+              {groupHistory(history.items).map((item) => {
+                const mine = historyUndo.batchId === item.key;
                 return (
-                  <div key={item.batchId} className="border border-slate-200 rounded-2xl p-4 space-y-2">
+                  <div key={item.key} className="border border-slate-200 rounded-2xl p-4 space-y-2">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-bold text-slate-800 break-all">
                           {item.fileName || "Untitled import"}
                           <span className="ml-2 align-middle rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                            {item.kind === "donations" ? "Past donations" : "Donors"}
+                            {item.grouped ? "Donors and past donations" : item.items[0].kind === "donations" ? "Past donations" : "Donors"}
                           </span>
                         </p>
                         <p className="text-xs text-slate-500">
                           {whenText(item.createdAt)} · by {item.createdByName}
                         </p>
                         <p className="text-xs text-slate-600 mt-1">
-                          {item.importedCount} imported ·{" "}
+                          {item.grouped
+                            ? `${item.donors} donor${item.donors === 1 ? "" : "s"}, ${item.donations} past donation${item.donations === 1 ? "" : "s"} imported`
+                            : `${item.donors + item.donations} imported`} ·{" "}
                           <span className={item.remaining ? "font-semibold" : "text-slate-400"}>
                             {item.remaining} still in the system
                           </span>
-                          {item.undoneAt && <span className="text-amber-600 font-semibold"> · undone</span>}
+                          {item.undone && <span className="text-amber-600 font-semibold"> · undone</span>}
                         </p>
                       </div>
                       {item.remaining > 0 && !(mine && (historyUndo.asking || historyUndo.busy)) && (
                         <button
                           className={secondary}
                           disabled={historyUndo.busy}
-                          onClick={() => setHistoryUndo({ batchId: item.batchId, asking: true, busy: false, note: "" })}
+                          onClick={() => setHistoryUndo({ batchId: item.key, asking: true, busy: false, note: "" })}
                         >
                           Undo
                         </button>
@@ -326,8 +383,9 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                     {mine && historyUndo.asking && (
                       <div className="flex flex-wrap items-center justify-end gap-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                         <span className="text-xs text-amber-800 mr-auto">
-                          Remove up to {item.remaining} {item.kind === "donations" ? "past donation" : "donor"}
-                          {item.remaining === 1 ? "" : "s"} from this import?
+                          {item.grouped
+                            ? `Remove up to ${item.donorsLeft} donor${item.donorsLeft === 1 ? "" : "s"} and ${item.donationsLeft} past donation${item.donationsLeft === 1 ? "" : "s"} from this import?`
+                            : `Remove up to ${item.remaining} ${item.items[0].kind === "donations" ? "past donation" : "donor"}${item.remaining === 1 ? "" : "s"} from this import?`}
                         </span>
                         <button
                           className={secondary}
@@ -335,7 +393,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                         >
                           Keep them
                         </button>
-                        <button className={primary} style={primaryStyle} onClick={() => undoFromHistory(item.batchId)}>
+                        <button className={primary} style={primaryStyle} onClick={() => undoFromHistory(item)}>
                           Yes, undo import
                         </button>
                       </div>
@@ -399,6 +457,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                         <th className="px-3 py-2">Name</th>
                         <th className="px-3 py-2">Birthdate</th>
                         <th className="px-3 py-2">Mobile</th>
+                        <th className="px-3 py-2">Donations</th>
                         <th className="px-3 py-2">Status</th>
                       </tr>
                     </thead>
@@ -409,6 +468,9 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                           <td className="px-3 py-2 font-medium text-slate-700">{item.name}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{item.row.dateOfBirth || "—"}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{item.row.mobileNumber || "—"}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            {counts.get(item.rowNumber) ? `${counts.get(item.rowNumber).ready}/${counts.get(item.rowNumber).total}` : "0"}
+                          </td>
                           <td className="px-3 py-2">
                             {item.errors.length ? (
                               <span className="text-red-600">{item.errors.join(" ")}</span>

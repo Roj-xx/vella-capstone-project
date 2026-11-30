@@ -171,6 +171,24 @@ test("undo removes the batch and puts dates, rewards and reports back", async ()
     assert.equal(table("donorImports").get("batch-hist-1").undoneCount, 2);
 });
 
+test("many rows about one donor work, and a group id ties the file's batches together", async () => {
+    reset();
+    const dates = ["2026-01-05", "2026-02-05", "2026-03-05", "2026-04-05", "2026-05-05", "2026-06-05", "2026-07-05", "2026-08-05", "2026-09-05", "2026-10-05"];
+    const result = await importDonations("staff-1", {
+        batchId: "batch-hist-9",
+        groupId: "group-file-0001",
+        fileName: "history.xlsx",
+        rows: dates.map((donationDate, i) => ({ rowNumber: i + 2, mobileNumber: "09171234567", dateOfBirth: "1990-03-05", donationDate })),
+    });
+    assert.equal(result.imported.length, 10);
+    assert.equal(table("donors").get("ML-1").lastDonationDate, "2026-10-05");
+    const [entry] = await listDonorImports();
+    assert.equal(entry.groupId, "group-file-0001");
+    assert.equal(entry.importedCount, 10);
+    await importDonations("staff-1", { batchId: "batch-hist-8", groupId: "bad id!", rows: [{ rowNumber: 2, donorId: "VL-2026-0012", donationDate: "2026-06-01" }] });
+    assert.equal(table("donorImports").get("batch-hist-8").groupId, undefined); // invalid ids are ignored
+});
+
 test("history lists past-donation batches with their kind and what is left", async () => {
     reset();
     await run([{ rowNumber: 2, donorId: "VL-2026-0011", donationDate: "2026-10-05" }]);
