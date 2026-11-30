@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { todayManila } from "../../../lib/formatDate";
 import { FiX, FiChevronDown, FiCheck } from "react-icons/fi";
@@ -15,42 +15,6 @@ const FIELD_CLASS =
   "w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/10 focus:border-[#870013] transition-all font-medium text-slate-800";
 
 const FIELD_ERROR_CLASS = "border-red-400 ring-1 ring-red-200";
-
-const MONTH_MAP = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
-
-// The request objects this modal is fed (see INITIAL_REQUESTS in RequestBlood.jsx) store
-// location/date/time as combined display strings, not the separate fields this form edits —
-// these parsers translate one into the other so the fields actually pre-fill on open.
-const parseDisplayDate = (str) => {
-  const match = String(str || "").match(/^([A-Za-z]{3})\w*\s+(\d{1,2}),\s+(\d{4})$/);
-  if (!match) return "";
-  const [, mon, day, year] = match;
-  const monthNum = MONTH_MAP[mon];
-  return monthNum ? `${year}-${monthNum}-${day.padStart(2, "0")}` : "";
-};
-
-const parseLocation = (loc) => {
-  const parts = String(loc || "").split(" - ");
-  return parts.length >= 2
-    ? { municipality: parts[0].trim(), venue: parts.slice(1).join(" - ").trim() }
-    : { municipality: "", venue: (loc || "").trim() };
-};
-
-const parseTimeRange = (timeStr) => {
-  const splitTime = (part) => {
-    const match = String(part || "").trim().match(/^(\d{1,2}:\d{2})\s*(AM|PM)$/i);
-    return match ? { time: match[1], meridiem: match[2].toUpperCase() } : { time: "", meridiem: null };
-  };
-  const [startPart, endPart] = String(timeStr || "").split(" - ");
-  const start = splitTime(startPart);
-  const end = splitTime(endPart);
-  return {
-    startTime: start.time,
-    startMeridiem: start.meridiem || "AM",
-    endTime: end.time,
-    endMeridiem: end.meridiem || "PM",
-  };
-};
 
 // Masks free-typed digits into "HH:MM" as the person types (e.g. "800" -> "8:00"), so
 // start/end time can be entered exactly by keyboard with no native time-picker popup.

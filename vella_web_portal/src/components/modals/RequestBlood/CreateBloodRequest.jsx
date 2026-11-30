@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { todayManila } from "../../../lib/formatDate";
 import { FiX, FiPlus, FiChevronDown, FiCheck } from "react-icons/fi";

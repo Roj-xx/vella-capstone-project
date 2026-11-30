@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef, useEffect } from "react";
+import { motion } from "framer-motion";
 import { todayManila } from "../../../lib/formatDate";
 import { FiX, FiImage, FiTrash2, FiCheckCircle, FiAlertCircle, FiLayout } from "react-icons/fi";
 import BannerTemplateGalleryModal from "./BannerTemplateGallery";
@@ -12,42 +12,6 @@ const formatTimeInput = (raw) => {
   const digits = raw.replace(/\D/g, "").slice(0, 4);
   if (digits.length <= 2) return digits;
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-};
-
-const MONTH_MAP = { Jan: "01", Feb: "02", Mar: "03", Apr: "04", May: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Oct: "10", Nov: "11", Dec: "12" };
-
-// The drive objects this modal is fed (see ACTIVE_DRIVES in DonationDrives.jsx) store
-// location/date/time as combined display strings, not the separate fields this form
-// edits — these parsers translate one into the other so the fields actually pre-fill.
-const parseDisplayDate = (str) => {
-  const match = String(str || "").match(/^([A-Za-z]{3})\w*\s+(\d{1,2}),\s+(\d{4})$/);
-  if (!match) return "";
-  const [, mon, day, year] = match;
-  const monthNum = MONTH_MAP[mon];
-  return monthNum ? `${year}-${monthNum}-${day.padStart(2, "0")}` : "";
-};
-
-const parseLocation = (loc) => {
-  const parts = String(loc || "").split(" - ");
-  return parts.length >= 2
-    ? { municipality: parts[0].trim(), venue: parts.slice(1).join(" - ").trim() }
-    : { municipality: "", venue: (loc || "").trim() };
-};
-
-const parseTimeRange = (timeStr) => {
-  const splitTime = (part) => {
-    const match = String(part || "").trim().match(/^(\d{1,2}:\d{2})\s*(AM|PM)$/i);
-    return match ? { time: match[1], meridiem: match[2].toUpperCase() } : { time: "", meridiem: null };
-  };
-  const [startPart, endPart] = String(timeStr || "").split(" - ");
-  const start = splitTime(startPart);
-  const end = splitTime(endPart);
-  return {
-    startTime: start.time,
-    startMeridiem: start.meridiem || "AM",
-    endTime: end.time,
-    endMeridiem: end.meridiem || "PM",
-  };
 };
 
 // Builds the form's field shape from a raw drive record — used both for the initial

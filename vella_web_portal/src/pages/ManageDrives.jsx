@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiPlus,
@@ -9,7 +9,6 @@ import {
   FiMapPin,
   FiCalendar,
   FiCheckCircle,
-  FiXCircle,
   FiImage,
   FiCheck,
   FiDownload,
@@ -39,16 +38,11 @@ import DonationsIconImg from "../assets/images/Icons/UnitsCollected-Icon.png";
 import DeferredIconImg from "../assets/images/Icons/Abscence-Icon.png";
 import VerifyActionIconImg from "../assets/images/Icons/VerifyAction-Icon.png";
 import DeferIconImg from "../assets/images/Icons/Defer-Icon.png";
-import DonationDeferredIconImg from "../assets/images/Icons/DonationDeferred-Icon.png";
 import CheckIconImg from "../assets/images/Icons/Check-Icon.png";
 import CrossIconImg from "../assets/images/Icons/Cross-Icon.png";
 import EditBlackIconImg from "../assets/images/Icons/EditBlack-Icon.png";
 
 // --- SAMPLE DONOR PROFILE PHOTOS ---
-import SampleProfile1 from "../assets/images/SampleProfile1.png";
-import SampleProfile2 from "../assets/images/SampleProfile2.webp";
-import SampleProfile3 from "../assets/images/SampleProfile3.webp";
-import SampleDriveImage from "../assets/images/SamplePicture1.png";
 import PdfIconImg from "../assets/images/Icons/PDF-Icon.png";
 import ExcelIconImg from "../assets/images/Icons/Excel-Icon.png";
 
@@ -660,8 +654,6 @@ export default function ManageDrives() {
 
   const [drive, setDrive] = useState(null);
   const attendanceLocked = !["ongoing", "processing"].includes(drive?.status);
-  const [loading, setLoading] = useState(true);
-  const [participantsLoading, setParticipantsLoading] = useState(true);
 
   const DRIVE_DATA = drive
   ? {
@@ -692,8 +684,6 @@ export default function ManageDrives() {
         }
       } catch (error) {
         console.error("Failed to fetch donation drive:", error);
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -705,8 +695,6 @@ export default function ManageDrives() {
   useEffect(() => {
     const fetchParticipants = async () => {
       try {
-        setParticipantsLoading(true);
-
         const [participantsRes, donorsRes] = await Promise.all([
           api.get(`/donation-drives/${driveId}/participants`),
           // Fetch ALL donor applications (not just verified) — unverified
@@ -728,8 +716,6 @@ export default function ManageDrives() {
           "Failed to fetch drive participants:",
           error
         );
-      } finally {
-        setParticipantsLoading(false);
       }
     };
 

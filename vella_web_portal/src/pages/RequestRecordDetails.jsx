@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiDownload, FiSearch, FiMapPin, FiCalendar, FiClock, FiAlertTriangle, FiX, FiChevronDown, FiChevronLeft, FiChevronRight, FiCheck, FiDroplet, FiUser, FiCheckCircle } from "react-icons/fi";
@@ -18,8 +18,6 @@ import AttendedBlueIcon from "../assets/images/Icons/AttendedBlue-Icon.png";
 import UnitsCollectedIcon from "../assets/images/Icons/UnitsCollected-Icon.png";
 import CheckIconImg from "../assets/images/Icons/Check-Icon.png";
 import CrossIconImg from "../assets/images/Icons/Cross-Icon.png";
-import PdfIconImg from "../assets/images/Icons/PDF-Icon.png";
-import ExcelIconImg from "../assets/images/Icons/Excel-Icon.png";
 
 const RED_GRADIENT = "linear-gradient(135deg, #FF233D 0%, #CB001D 47%, #750000 100%)";
 
@@ -29,32 +27,6 @@ const DONOR_TYPE_STYLES = {
   "First Time": "bg-blue-50 text-blue-600 border border-blue-100/70",
 };
 
-// --- SAMPLE DATA — this page will later receive the real record/participants via route state,
-// the same way DriveRecordDetails.jsx receives its drive record (see `record` derivation below) ---
-const SAMPLE_RECORD = {
-  bloodType: "O+",
-  location: "Mogpog - Mogpog Covered Court",
-  date: "Apr 15, 2026",
-  time: "8:00 AM - 4:00 PM",
-  status: "fulfilled", // "fulfilled" | "cancelled"
-  registered: 40,
-  attended: 40,
-  unitsCollected: 40,
-  deferred: 0,
-};
-
-const SAMPLE_PARTICIPANTS = [
-  { id: "p1", name: "Myren Joy N. Lawig", avatar: null, initial: "ML", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Regular", totalDonations: 4, donationOutcome: "collected", verificationOutcome: "verified", remark: null },
-  { id: "p2", name: "Genroj Louise J. Laguna", avatar: null, initial: "GL", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "O+", donorType: "Occasional", totalDonations: 5, donationOutcome: "collected", verificationOutcome: "verified", remark: null },
-  { id: "p3", name: "John Ryan P. Rodelas", avatar: null, initial: "JR", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "O+", donorType: "First Time", totalDonations: 7, donationOutcome: "collected", verificationOutcome: "deferred", remark: null },
-  { id: "p4", name: "Jim Rodge M. Opis", avatar: null, initial: "JO", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Regular", totalDonations: 10, donationOutcome: "collected", verificationOutcome: "verified", remark: null },
-  { id: "p5", name: "Ma. Josephine Morera", avatar: null, initial: "MJ", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "O+", donorType: "Regular", totalDonations: 12, donationOutcome: "not_collected", verificationOutcome: null, remark: "Low Hemoglobin" },
-  { id: "p6", name: "Grace M. Monsanto", avatar: null, initial: "GM", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Occasional", totalDonations: 13, donationOutcome: "collected", verificationOutcome: "verified", remark: null },
-  { id: "p7", name: "Ma. Erica Lawig", avatar: null, initial: "ME", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Occasional", totalDonations: 15, donationOutcome: "collected", verificationOutcome: "verified", remark: null },
-  { id: "p8", name: "Grace M. Monsanto", avatar: null, initial: "GM", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Occasional", totalDonations: 13, donationOutcome: "not_collected", verificationOutcome: null, remark: "Low Hemoglobin" },
-  { id: "p9", name: "Grace M. Monsanto", avatar: null, initial: "GM", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Occasional", totalDonations: 13, donationOutcome: "collected", verificationOutcome: "verified", remark: null },
-  { id: "p10", name: "Grace M. Monsanto", avatar: null, initial: "GM", contact: "+63 970 478 7594", municipality: "Mogpog", barangay: "Laon", bloodType: "B+", donorType: "Occasional", totalDonations: 13, donationOutcome: "not_collected", verificationOutcome: null, remark: "Low Hemoglobin" },
-];
 
 // --- LARGE STAT BLOCK USED IN THE DRIVE INFO BANNER (Registered / Attended / Units Collected / Deferred) ---
 const BannerStat = ({ icon: Icon, iconSrc, value, label, tone }) => {
@@ -75,7 +47,7 @@ const BannerStat = ({ icon: Icon, iconSrc, value, label, tone }) => {
   );
 };
 
-export default function RequestRecordDetails({record: recordProp, participants: participantsProp, onBack, onExportReport}) {
+export default function RequestRecordDetails({record: recordProp, onBack}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [participants, setParticipants] = useState([]);
@@ -192,10 +164,7 @@ export default function RequestRecordDetails({record: recordProp, participants: 
   const filterRef = useRef(null);
   const sortRef = useRef(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [exportToast, setExportToast] = useState(null); // { format, fileName, progress, runId } — local "Exporting..." progress card
   const [toasts, setToasts] = useState([]); // fed into the shared ToastContainer for the final success/error toast
-  const exportRunIdRef = useRef(0);
-  const exportIntervalRef = useRef(null); // holds the ONE active progress interval, if any
 
   // A record passed via navigate(path, { state: { record } }) — e.g. from the Request Records
   // tab's "View Details" button — takes priority over a prop or the built-in sample data.
@@ -289,43 +258,6 @@ export default function RequestRecordDetails({record: recordProp, participants: 
     setToasts((prev) => [...prev, { ...toast, id }]);
     setTimeout(() => dismissToast(id), 4000);
   };
-
-  // Starts the progress toast for a given export, then hands off to the shared ToastContainer
-  // once "done". Progress is tracked via a plain local variable (not by reading `prev` inside a
-  // functional setState updater) so there are no side effects living inside a state updater —
-  // React Strict Mode double-invokes updater functions in dev specifically to catch that pattern,
-  // which is what was causing the "Export Complete" toast to fire twice for one export.
-  const startExportToast = (format, fileNameWithoutExt) => {
-    if (exportIntervalRef.current) {
-      clearInterval(exportIntervalRef.current);
-      exportIntervalRef.current = null;
-    }
-    const ext = format === "pdf" ? "pdf" : "xlsx";
-    exportRunIdRef.current += 1;
-    const runId = exportRunIdRef.current;
-    const fileName = `${fileNameWithoutExt}.${ext}`;
-    let progress = 0;
-    setExportToast({ format, fileName, progress, runId });
-
-    exportIntervalRef.current = setInterval(() => {
-      progress += Math.random() * 18 + 8;
-      if (progress >= 100) {
-        clearInterval(exportIntervalRef.current);
-        exportIntervalRef.current = null;
-        setExportToast(null);
-        pushToast({ type: "success", title: "Export Complete", message: `${fileName} has been downloaded.` });
-      } else {
-        setExportToast({ format, fileName, progress, runId });
-      }
-    }, 350);
-  };
-
-  // Clear any in-flight export interval if the page unmounts mid-export
-  useEffect(() => {
-    return () => {
-      if (exportIntervalRef.current) clearInterval(exportIntervalRef.current);
-    };
-  }, []);
 
   const handleConfirmExport = (payload) => {
     setIsExportModalOpen(false);
@@ -1005,42 +937,8 @@ export default function RequestRecordDetails({record: recordProp, participants: 
         onExport={handleConfirmExport}
       />
 
-      {/* SHARED TOAST SYSTEM — export progress card + "Export Complete" confirmations, one shared stack */}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast}>
-        {exportToast && (
-          <div className="pointer-events-auto w-full sm:w-[380px] bg-red-50/90 backdrop-blur-sm border border-red-100 rounded-2xl shadow-xl p-4 flex flex-col gap-2.5">
-            <div className="flex items-start gap-3">
-              <img
-                src={exportToast.format === "pdf" ? PdfIconImg : ExcelIconImg}
-                alt=""
-                className="w-9 h-9 object-contain shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-800 truncate">{exportToast.fileName}</p>
-                <p className="text-xs text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
-                  <svg className="w-3 h-3 animate-spin text-[#CB001D]" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
-                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                  </svg>
-                  Exporting...
-                </p>
-              </div>
-              <button
-                onClick={() => setExportToast(null)}
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer shrink-0"
-              >
-                <FiX className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-red-100/70 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${exportToast.progress}%`, background: RED_GRADIENT }}
-              />
-            </div>
-          </div>
-        )}
-      </ToastContainer>
+      {/* SHARED TOAST SYSTEM */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

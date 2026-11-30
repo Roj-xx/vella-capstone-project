@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { FiX, FiCheck, FiUser, FiCalendar, FiPhone, FiEdit2 } from "react-icons/fi";
 import { buildFullName, getInitials, NAME_SUFFIXES } from "../../../lib/nameUtil";

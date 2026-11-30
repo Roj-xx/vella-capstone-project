@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiX, FiDownload, FiCalendar } from "react-icons/fi";
 import PdfIconImg from "../../../assets/images/Icons/PDF-Icon.png";

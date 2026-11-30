@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiX, FiPlus, FiUser, FiCalendar, FiPhone, FiCheck, FiAlertTriangle, FiInfo, FiSearch, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
 import api from "../../../services/api";
@@ -205,7 +205,7 @@ export default function AddWalkInDonorModal({ isOpen, onClose, onRegisterNewDono
     setSearchQuery("");
   };
 
-  const isSearchingWithNoResults = searchQuery.trim() !== "" && filteredDonors.length === 0 && !selectedDonor;
+  const isSearchingWithNoResults = searchQuery.trim() !== "" && filteredDonors.length === 0 && !selectedDonor && !donorsLoading;
   // Only donors whose blood type is actually KNOWN (i.e. not a genuinely-incomplete profile,
   // where blood type hasn't been screened yet) get checked against the request's required type.
   const isBloodTypeMismatch =
@@ -287,6 +287,8 @@ export default function AddWalkInDonorModal({ isOpen, onClose, onRegisterNewDono
                     className="w-full pl-11 pr-5 py-3.5 bg-slate-50/50 border border-slate-200 rounded-full text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#870013]/5 focus:border-[#870013] transition-all"
                   />
                 </div>
+
+                {donorsLoading && <p className="text-xs text-slate-400 font-medium px-1">Loading donors...</p>}
 
                 {/* Search Results Dropdown Popover */}
                 {showDropdown && filteredDonors.length > 0 && (

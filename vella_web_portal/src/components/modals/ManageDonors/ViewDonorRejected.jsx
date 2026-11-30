@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { FiX, FiUser, FiCalendar, FiPhone, FiXCircle, FiInfo } from "react-icons/fi";
-import api from "../../../services/api";
 import { titleCase } from "../../../lib/exportUtils";
 import { getInitials } from "../../../lib/nameUtil";
 

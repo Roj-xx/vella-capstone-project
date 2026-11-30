@@ -23,7 +23,7 @@ const STAR_LABELS = {
   5: "Excellent",
 };
 
-function StarRow({ rating, size = 16 }) {
+function StarRow({ rating }) {
   return (
     <div className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map((i) => (

@@ -1,4 +1,3 @@
-import React from "react";
 import { motion } from "framer-motion";
 import { FiX, FiUser, FiCalendar, FiPhone, FiInfo } from "react-icons/fi";
 import { titleCase } from "../../../lib/exportUtils";
@@ -86,9 +85,6 @@ export default function ViewIncompleteDonorModal({ isOpen, onClose, donorData, o
     accountStatus = "—",
     registrationSource = "—",
     registrationType = "—",
-    dateAdded = null,
-    donorStatus = "incomplete",
-
     missingFields = [
       { label: "Blood Type" },
       { label: "Donor Type" },

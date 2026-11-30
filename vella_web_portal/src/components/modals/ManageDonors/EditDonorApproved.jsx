@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiX,
@@ -13,7 +13,7 @@ import {
   FiCheckCircle,
   FiLogIn,
   FiEdit3,
-  FiSearch,
+  
   FiChevronDown,
   FiInfo,
 } from "react-icons/fi";

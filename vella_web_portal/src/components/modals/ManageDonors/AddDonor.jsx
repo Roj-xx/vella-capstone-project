@@ -218,11 +218,6 @@ export default function AddDonorModal({ isOpen, onClose, onDonorAdded }) {
     setTouchedStep1(false); setTouchedStep2(false);
   };
 
-  const handleCloseAndReset = () => {
-    resetFields();
-    onClose();
-  };
-
   // Advance from Step 1 -> 2, or Step 2 -> 3 — blocked until that step's required
   // fields are filled in.
   const handleNextStep = () => {

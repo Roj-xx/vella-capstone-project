@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import api from "../../../services/api";
 import {
@@ -522,12 +522,10 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
   const [activeTab, setActiveTab] = useState("overview");
   const [donationHistory, setDonationHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !donorData) {
       setDonationHistory([]);
-      setHistoryLoaded(true);
       return;
     }
 
@@ -535,7 +533,6 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
 
     if (!donorUid) {
       setDonationHistory([]);
-      setHistoryLoaded(true);
       return;
     }
 
@@ -544,7 +541,6 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
     const fetchDonationHistory = async () => {
       try {
         setHistoryLoading(true);
-        setHistoryLoaded(false);
 
         const response = await api.get(`/donors/${donorUid}/donation-history`);
 
@@ -561,7 +557,6 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
       } finally {
         if (isMounted) {
           setHistoryLoading(false);
-          setHistoryLoaded(true);
         }
       }
     };
@@ -584,7 +579,6 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
     type: donorType = "—",
     eligibility = "—",
 
-    total = 0,
 
     dob = "—",
     gender = "—",

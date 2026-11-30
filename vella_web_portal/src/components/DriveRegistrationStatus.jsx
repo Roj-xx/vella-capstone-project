@@ -1,5 +1,5 @@
 import React from "react";
-import { FiCheckCircle, FiAlertCircle, FiInfo, FiXCircle } from "react-icons/fi";
+import { FiCheckCircle, FiAlertCircle, FiInfo } from "react-icons/fi";
 
 // --- BRAND GRADIENT (same as the admin Donation Drives page) ---
 const RED_GRADIENT = "linear-gradient(135deg, #FF233D 0%, #CB001D 47%, #750000 100%)";
