@@ -14,11 +14,41 @@ const {
     rejectApplication,
 } = require("../controllers/donorApplicationController");
 
+const {
+    importDonorsController,
+    undoDonorImportController,
+    listDonorImportsController,
+} = require("../controllers/donorImportController");
+
 router.post(
     "/manual",
     firebaseAuth,
     adminAuth,
     createManualApplication
+);
+
+// Spreadsheet import of staff-added donors (up to 100 rows per request), and
+// undo of one whole import.
+router.post(
+    "/import",
+    firebaseAuth,
+    adminAuth,
+    importDonorsController
+);
+
+router.post(
+    "/import/undo",
+    firebaseAuth,
+    adminAuth,
+    undoDonorImportController
+);
+
+// Past imports, newest first (before "/:uid" so "imports" is not read as a uid).
+router.get(
+    "/imports",
+    firebaseAuth,
+    adminAuth,
+    listDonorImportsController
 );
 
 router.get(

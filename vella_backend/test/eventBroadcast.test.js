@@ -18,7 +18,7 @@ fake("../src/config/firebase", {
     db: {
         collection: (name) =>
             name === "users"
-                ? { where: () => ({ get: async () => ({ docs: candidateDocs.map((c) => ({ id: c.uid, data: () => ({ donorStatus: c.donorStatus, profile: { mobileNumber: c.mobileNumber } }) })) }) }) }
+                ? { where: () => ({ get: async () => ({ docs: candidateDocs.map((c) => ({ id: c.uid, data: () => ({ donorStatus: c.donorStatus, registrationType: c.registrationType, importBatchId: c.importBatchId, profile: { mobileNumber: c.mobileNumber } }) })) }) }) }
                 : name === "driveParticipants"
                 ? { where: () => ({ get: async () => ({ docs: ["a", "b"].map((u) => ({ data: () => ({ donorUid: u, attendanceStatus: "joined" }) })) }) }) }
                 : {},
@@ -115,7 +115,7 @@ test("announceNewEvent in demo mode reaches only the recipient", async () => {
     settings = { demoMode: true, demoRecipientUid: "b" };
     await announceNewEvent("drive", "d1", event);
     assert.equal(sms.length, 1);
-    assert.equal(sms[0][1], "Vella: New blood drive on 2026-12-05, 09:00-12:00 at City Hall, Naga. Open the app to join.");
+    assert.equal(sms[0][1], "VELLA: New blood drive on 2026-12-05, 09:00-12:00 at City Hall, Naga. Open the app to join.");
     assert.deepEqual(notified.map((n) => n[0]), ["b"]);
     assert.equal(notified[0][1].type, "drive_created");
     assert.deepEqual(notified[0][1].refs, { driveId: "d1" });
@@ -175,8 +175,24 @@ test("SMS text has no undefined or trailing dash when endTime is blank", async (
     candidateDocs = [ok("a")];
     settings = open;
     await announceNewEvent("drive", "d5", { ...event, endTime: " " });
-    assert.equal(sms[0][1], "Vella: New blood drive on 2026-12-05, 09:00 at City Hall, Naga. Open the app to join.");
+    assert.equal(sms[0][1], "VELLA: New blood drive on 2026-12-05, 09:00 at City Hall, Naga. Open the app to join.");
     sms.length = 0;
     await announceNewEvent("drive", "d5", { ...event, startTime: undefined, endTime: undefined });
-    assert.equal(sms[0][1], "Vella: New blood drive on 2026-12-05 at City Hall, Naga. Open the app to join.");
+    assert.equal(sms[0][1], "VELLA: New blood drive on 2026-12-05 at City Hall, Naga. Open the app to join.");
+});
+
+test("imported donors who haven't linked get the in-app alert but no SMS", async () => {
+    sms.length = notified.length = pushed.length = 0;
+    smsFails = false;
+    candidateDocs = [
+        ok("app-user"),
+        ok("imported", { registrationType: "imported", importBatchId: "batch-0001" }),
+        ok("linked", { registrationType: "linked", importBatchId: "batch-0001" }),
+        ok("hand-added", { registrationType: "manual" }),
+    ];
+    settings = open;
+    await announceNewEvent("drive", "d1", event);
+    assert.equal(sms.length, 3); // everyone except the unlinked import
+    assert.equal(new Set(sms.map((s) => s[0])).size, 1); // all texted the same fake number: 3 recipients, 0 for the import
+    assert.deepEqual(notified.map((n) => n[0]).sort(), ["app-user", "hand-added", "imported", "linked"]);
 });

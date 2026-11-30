@@ -1,5 +1,6 @@
 const { db } = require("../config/firebase");
 const { batchFetchDocs } = require("../helpers/firestoreBatch");
+const { isUnlinkedImport } = require("../helpers/donorHelpers");
 const { USER_ROLE, DONOR_STATUS } = require("../constants/enums");
 const { isWithinDonationInterval, bloodTypeMatches } = require("../helpers/eligibility");
 const { sendSms, normalizePhNumber } = require("./smsService");
@@ -37,7 +38,8 @@ const loadUsers = async () => {
     return snapshot.docs.map((doc) => ({
         uid: doc.id,
         donorStatus: doc.data().donorStatus,
-        mobileNumber: doc.data().profile?.mobileNumber,
+        // Imported donors who haven't linked an app account get no SMS.
+        mobileNumber: isUnlinkedImport(doc.data()) ? undefined : doc.data().profile?.mobileNumber,
         bloodType: donors[doc.id]?.bloodType,
         lastDonationDate: donors[doc.id]?.lastDonationDate,
     }));
@@ -50,7 +52,7 @@ const announceNewEvent = async (kind, eventId, event) => {
         const date = isDrive ? event.driveDate : event.requestDate;
         const place = [event.venue, event.municipality].filter(Boolean).join(", ");
         const range = [event.startTime, event.endTime].map((t) => String(t ?? "").trim()).filter(Boolean).join("-");
-        const text = `Vella: New blood ${kind} on ${date}${range ? `, ${range}` : ""} at ${place}. Open the app to join.`;
+        const text = `VELLA: New blood ${kind} on ${date}${range ? `, ${range}` : ""} at ${place}. Open the app to join.`;
         const urgent = event.urgencyLevel === "high";
 
         const users = await loadUsers();
@@ -73,7 +75,7 @@ const announceNewEvent = async (kind, eventId, event) => {
             const note = {
                 type: isDrive ? "drive_created" : "request_created",
                 title: isDrive ? "New donation drive" : `${urgent ? "Urgent: " : ""}${event.bloodTypeNeeded} blood needed`,
-                message: `${event.title} · ${date} ${event.startTime} at ${place}.`,
+                message: `${event.title} is on ${date}${event.startTime ? ` at ${event.startTime}` : ""}, ${place}. Tap to join.`,
                 refs: isDrive ? { driveId: eventId } : { requestId: eventId, urgent },
             };
             await Promise.allSettled([
