@@ -47,7 +47,6 @@ const PERIOD_TABS = [
   { key: "custom", label: "Custom Range" },
 ];
 
-const BLOOD_TYPES = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"];
 const BLOOD_STOCK_LIMIT = 15;
 
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -956,7 +955,6 @@ export default function ReportsAnalytics() {
   }, [loadReport]);
 
   const isMonthlyView = selectedPeriod === "monthly";
-  const isCustomView = selectedPeriod === "custom";
 
   const bloodTypes = report?.summary?.bloodTypes || [];
   const stockRows = buildStockRows(bloodTypes);
@@ -964,6 +962,7 @@ export default function ReportsAnalytics() {
   const totalCollected = report?.summary?.totalCollected ?? 0;
   const monthlyTarget = report?.summary?.monthlyTarget ?? 120;
   const remaining = report?.summary?.remaining ?? 0;
+  const projectedMonthEnd = report?.summary?.projectedMonthEnd ?? null;
   const targetPercent = monthlyTarget
     ? Math.round((totalCollected / monthlyTarget) * 1000) / 10
     : 0;
@@ -1358,6 +1357,11 @@ export default function ReportsAnalytics() {
                     <p className="text-[10px] text-slate-400 font-bold mt-1.5">
                       {totalCollected}/{monthlyTarget} · {remaining} remaining
                     </p>
+                    {projectedMonthEnd !== null && (
+                      <p className="text-[10px] text-slate-400 font-bold mt-1">
+                        On pace for {projectedMonthEnd} of {monthlyTarget} units by month end
+                      </p>
+                    )}
                   </SummaryStatCard>
 
                   <SummaryStatCard icon={FiTrendingUp} tint="emerald" label="Most Collected">

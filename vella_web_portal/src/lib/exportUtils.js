@@ -4,7 +4,6 @@ import autoTable from "jspdf-autotable";
 
 // Brand color used across the admin dashboard.
 const RED = [200, 16, 46];
-const RED_HEX = "#C8102E";
 
 // Turn "falsy" values into a printable placeholder.
 const displayValue = (value) =>

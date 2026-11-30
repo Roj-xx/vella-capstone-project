@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -23,7 +23,7 @@ import {
 import { HiAdjustmentsHorizontal as HiAdjustments } from "react-icons/hi2";
 import { BiSortAlt2 } from "react-icons/bi";
 import api from "../services/api";
-import { downloadExport, titleCase, formatDate as exportFormatDate } from "../lib/exportUtils";
+import { downloadExport, titleCase } from "../lib/exportUtils";
 
 // Uploads a drive banner to Cloudinary via the banner endpoint (multipart "image").
 // Returns the final stored banner URL (bannerImage) so the local drive can be kept in sync.
@@ -82,8 +82,6 @@ import BloodUnitsIcon from "../assets/images/Icons/BloodUnits-Icon.png";
 import RegisteredIcon from "../assets/images/Icons/RegisteredBlue-Icon.png";
 import AttendedBlueIcon from "../assets/images/Icons/AttendedBlue-Icon.png";
 import UnitsCollectedIcon from "../assets/images/Icons/UnitsCollected-Icon.png";
-import PdfIconImg from "../assets/images/Icons/PDF-Icon.png";
-import ExcelIconImg from "../assets/images/Icons/Excel-Icon.png";
 import EditIcon from "../assets/images/Icons/EditBlack-Icon.png";
 
 // --- SHARED TOAST SYSTEM (same component used in ManageDonors / DriveRecordDetails) ---
@@ -541,7 +539,6 @@ export default function DonationDrives() {
   };
   const [searchQuery, setSearchQuery] = useState("");
   const [drives, setDrives] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDonationDrives = async () => {
@@ -585,8 +582,6 @@ export default function DonationDrives() {
         }
       } catch (error) {
         console.error("Failed to fetch donation drives:", error);
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -607,11 +602,8 @@ export default function DonationDrives() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedDrive, setSelectedDrive] = useState(null);
 
-  // --- EXPORT PROGRESS TOAST + SHARED TOAST SYSTEM (same pattern as DriveRecordDetails.jsx) ---
-  const [exportToast, setExportToast] = useState(null); // { format, fileName, progress, runId } — local "Exporting..." progress card
+  // --- SHARED TOAST SYSTEM (same pattern as DriveRecordDetails.jsx) ---
   const [toasts, setToasts] = useState([]); // fed into the shared ToastContainer for the final success toast
-  const exportRunIdRef = useRef(0);
-  const exportIntervalRef = useRef(null); // holds the ONE active progress interval, if any
 
   const dismissToast = (id) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
@@ -621,38 +613,6 @@ export default function DonationDrives() {
     setToasts((prev) => [...prev, { ...toast, id }]);
     setTimeout(() => dismissToast(id), 4000);
   };
-
-  const startExportToast = (format, fileNameWithoutExt) => {
-    if (exportIntervalRef.current) {
-      clearInterval(exportIntervalRef.current);
-      exportIntervalRef.current = null;
-    }
-    const ext = format === "pdf" ? "pdf" : "xlsx";
-    exportRunIdRef.current += 1;
-    const runId = exportRunIdRef.current;
-    const fileName = `${fileNameWithoutExt}.${ext}`;
-    let progress = 0;
-    setExportToast({ format, fileName, progress, runId });
-
-    exportIntervalRef.current = setInterval(() => {
-      progress += Math.random() * 18 + 8;
-      if (progress >= 100) {
-        clearInterval(exportIntervalRef.current);
-        exportIntervalRef.current = null;
-        setExportToast(null);
-        pushToast({ type: "success", title: "Export Complete", message: `${fileName} has been downloaded.` });
-      } else {
-        setExportToast({ format, fileName, progress, runId });
-      }
-    }, 350);
-  };
-
-  // Clear any in-flight export interval if the page unmounts mid-export
-  useEffect(() => {
-    return () => {
-      if (exportIntervalRef.current) clearInterval(exportIntervalRef.current);
-    };
-  }, []);
 
   // Turns ExportDriveRecordsModal's payload into a human-readable period label —
   // "August 2026" for monthly, "2026" for annually, "Aug 1 – Aug 20, 2026" for custom range.
@@ -699,7 +659,6 @@ export default function DonationDrives() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const ALL_MUNICIPALITIES = ["Boac", "Mogpog", "Sta. Cruz", "Gasan", "Buenavista", "Torrijos"];
 
   const municipalityOptions = Array.from(new Set(drives.map((d) => d.municipality).filter(Boolean))).sort();
   // Only years that actually have drive records, newest first — Drive Records tab only,
@@ -752,7 +711,6 @@ export default function DonationDrives() {
     .filter((r) => !selectedYear || r.driveDate?.match(/\d{4}/)?.[0] === selectedYear);
 
   const activeDrivesCount = drives.filter((d) => ACTIVE_STATUSES.includes(d.status)).length;
-  const driveRecordsCount = drives.length;
 
   // KPI totals for the Drive Records tab — computed from the most recent year in the dataset,
   // matching the "...for the selected year" copy on each card (the most recent year is the
@@ -1441,6 +1399,7 @@ export default function DonationDrives() {
         onClose={() => setIsCreateModalOpen(false)}
         onCreate={async (newDrive) => {
           try {
+            // eslint-disable-next-line no-unused-vars -- banner fields are intentionally left out of the payload sent to the server
             const { bannerFile, bannerUrl, bannerTemplate, ...createData } = newDrive;
 
             const bannerImage =
@@ -1502,6 +1461,7 @@ export default function DonationDrives() {
         driveData={selectedDrive}
         onSave={async (updatedData) => {
           try {
+            // eslint-disable-next-line no-unused-vars -- banner fields are intentionally left out of the payload sent to the server
             const { bannerFile, bannerUrl, bannerTemplate, ...cleanData } = updatedData;
 
             // When a banner template is chosen (no file upload), persist its
@@ -1661,42 +1621,8 @@ export default function DonationDrives() {
         }}
       />
 
-      {/* --- SHARED TOAST SYSTEM — export progress card + "Export Complete" confirmations, one shared stack --- */}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast}>
-        {exportToast && (
-          <div className="pointer-events-auto w-full sm:w-[380px] bg-red-50/90 backdrop-blur-sm border border-red-100 rounded-2xl shadow-xl p-4 flex flex-col gap-2.5">
-            <div className="flex items-start gap-3">
-              <img
-                src={exportToast.format === "pdf" ? PdfIconImg : ExcelIconImg}
-                alt=""
-                className="w-9 h-9 object-contain shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-800 truncate">{exportToast.fileName}</p>
-                <p className="text-xs text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
-                  <svg className="w-3 h-3 animate-spin text-[#CB001D]" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
-                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                  </svg>
-                  Exporting...
-                </p>
-              </div>
-              <button
-                onClick={() => setExportToast(null)}
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer shrink-0"
-              >
-                <FiX className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-red-100/70 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${exportToast.progress}%`, background: RED_GRADIENT }}
-              />
-            </div>
-          </div>
-        )}
-      </ToastContainer>
+      {/* --- SHARED TOAST SYSTEM --- */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </motion.div>
   );
 }

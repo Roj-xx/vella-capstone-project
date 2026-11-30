@@ -13,7 +13,6 @@ import {
 
 import { notificationStore } from "../../../services/notificationStore";
 
-const RED = "#C8102E";
 
 // --- NOTIFICATION TYPE -> ICON/COLOR LOOKUP ---
 const TYPE_CONFIG = {

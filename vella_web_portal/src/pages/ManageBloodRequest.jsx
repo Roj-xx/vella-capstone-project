@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiPlus,
@@ -44,9 +44,6 @@ import CrossIconImg from "../assets/images/Icons/Cross-Icon.png";
 import EditBlackIconImg from "../assets/images/Icons/EditBlack-Icon.png";
 
 // --- SAMPLE DONOR PROFILE PHOTOS ---
-import SampleProfile1 from "../assets/images/SampleProfile1.png";
-import SampleProfile2 from "../assets/images/SampleProfile2.webp";
-import SampleProfile3 from "../assets/images/SampleProfile3.webp";
 import PdfIconImg from "../assets/images/Icons/PDF-Icon.png";
 import ExcelIconImg from "../assets/images/Icons/Excel-Icon.png";
 
@@ -605,7 +602,6 @@ export default function ManageRequest() {
   const [request, setRequest] = useState(null);
   const attendanceLocked = !["ongoing", "processing"].includes(request?.status);
   const [loading, setLoading] = useState(true);
-  const [participantsLoading, setParticipantsLoading] = useState(true);
   useEffect(() => {
     const fetchRequest = async () => {
       try {
@@ -644,8 +640,6 @@ export default function ManageRequest() {
         }
       } catch (error) {
         console.error("Failed to fetch request participants:", error);
-      } finally {
-        setParticipantsLoading(false);
       }
     };
 

@@ -1,4 +1,4 @@
-const { db } = require("../config/firebase");
+const { db, FieldValue } = require("../config/firebase");
 const { effectiveStatusOf } = require("./eventStatusSync");
 
 // Standard blood-type roster in the same display order the Dashboard's Blood
@@ -21,6 +21,31 @@ const MONTH_FULL_NAMES = [
 ];
 
 const ZERO_MONTHS = () => Array(12).fill(null);
+
+// A month is closed CLOSE_GRACE_DAYS into the next month, which leaves time for
+// donations to be verified late. Closing freezes that month's summary in
+// reportPeriods/{YYYY-MM}, so the historical figures no longer change.
+const CLOSE_GRACE_DAYS = 5;
+
+const manilaToday = (now = new Date()) =>
+    now.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+
+const periodKey = (year, month) => `${year}-${String(month + 1).padStart(2, "0")}`;
+
+// year and month (0-based) of a report month that is ready to close.
+const isMonthClosable = (year, month, today = manilaToday()) => {
+    const closeOn = new Date(Date.UTC(year, month + 1, 1 + CLOSE_GRACE_DAYS)).toISOString().slice(0, 10);
+    return today >= closeOn;
+};
+
+// Month-end estimate from the pace so far: only for the current month, and
+// not in its first two days, when one day of data says very little.
+const projectMonthEnd = (units, year, month, today = manilaToday()) => {
+    const [y, m, d] = today.split("-").map(Number);
+    if (y !== year || m - 1 !== month || d < 3) return null;
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    return Math.round((units / d) * daysInMonth);
+};
 
 // Converts an ISO "YYYY-MM-DD" date string into the month index (0-based) or
 // returns -1 when the string is not parseable. The donation date convention
@@ -197,6 +222,7 @@ const getAnalyticsReport = async ({
     month = null, // 0-based month index
     from = null,
     to = null,
+    now = new Date(),
 } = {}) => {
     const [driveSnapshot, requestSnapshot, donorSnapshot, donationSnapshot] =
         await Promise.all([
@@ -283,9 +309,42 @@ const getAnalyticsReport = async ({
     // without data (e.g. the current month) stay selectable and navigable.
     const availableMonths = MONTH_FULL_NAMES.map((name) => `${name} ${trendYear}`);
 
+    // ---- closed months keep their frozen summary; the open month gets a projection ----
+    let summary = {
+        bloodTypes,
+        totalCollected,
+        monthlyTarget: MONTHLY_TARGET,
+        remaining: Math.max(0, MONTHLY_TARGET - totalCollected),
+        mostCollected: pickExtreme(bloodTypes, "most"),
+        lowestCollection: pickExtreme(bloodTypes, "lowest"),
+    };
+    let closedAt = null;
+    if (period === "monthly" && year != null && month != null) {
+        const today = manilaToday(now);
+        if (isMonthClosable(year, month, today)) {
+            const ref = db.collection("reportPeriods").doc(periodKey(year, month));
+            const existing = await ref.get();
+            if (existing.exists) {
+                summary = existing.data().summary;
+                closedAt = existing.data().closedAt?.toDate?.().toISOString() ?? null;
+            } else {
+                try {
+                    await ref.create({ year, month, summary, closedAt: FieldValue.serverTimestamp() });
+                    closedAt = now.toISOString();
+                } catch (error) {
+                    if (error.code !== 6) throw error; // closed by another request just now
+                }
+            }
+        } else {
+            summary = { ...summary, projectedMonthEnd: projectMonthEnd(totalCollected, year, month, today) };
+        }
+    }
+
     return {
         period,
         selected: {
+            closed: closedAt !== null,
+            closedAt,
             period,
             year: period === "yearly" ? year : null,
             month: period === "monthly" ? month : null,
@@ -293,14 +352,7 @@ const getAnalyticsReport = async ({
             to: period === "custom" ? to : null,
             trendYear: trend.year,
         },
-        summary: {
-            bloodTypes,
-            totalCollected,
-            monthlyTarget: MONTHLY_TARGET,
-            remaining: Math.max(0, MONTHLY_TARGET - totalCollected),
-            mostCollected: pickExtreme(bloodTypes, "most"),
-            lowestCollection: pickExtreme(bloodTypes, "lowest"),
-        },
+        summary,
         activities: {
             drives,
             requests,
@@ -317,7 +369,20 @@ const getAnalyticsReport = async ({
     };
 };
 
+// Closes a finished month if nobody has opened its report yet (called from the
+    // staff alert check, which runs while staff use the portal).
+const closeMonthIfDue = async (year, month, now = new Date()) => {
+    if (!isMonthClosable(year, month, manilaToday(now))) return false;
+    const existing = await db.collection("reportPeriods").doc(periodKey(year, month)).get();
+    if (existing.exists) return false;
+    await getAnalyticsReport({ period: "monthly", year, month, now });
+    return true;
+};
+
 module.exports = {
+    isMonthClosable,
+    projectMonthEnd,
+    closeMonthIfDue,
     getAnalyticsReport,
     MONTH_FULL_NAMES,
 };

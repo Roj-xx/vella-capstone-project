@@ -31,9 +31,6 @@ import api from "../services/api";
   import MapPinIcon from "../assets/images/Icons/Location-Icon.png"; 
   import PdfIconImg from "../assets/images/Icons/PDF-Icon.png";
   import ExcelIconImg from "../assets/images/Icons/Excel-Icon.png";
-  import SampleProfile1 from "../assets/images/SampleProfile1.png";
-  import SampleProfile2 from "../assets/images/SampleProfile2.webp";
-  import SampleProfile3 from "../assets/images/SampleProfile3.webp";
 
   // --- DONOR AVATAR — shows the real photo when a donor has one, falls back to the
   // initials badge otherwise (e.g. "Incomplete" donors who haven't uploaded a photo yet) ---
@@ -82,9 +79,6 @@ import api from "../services/api";
 
     // Export progress toast — kept separate from the generic toasts[] stack since it
     // needs a live progress bar that updates in place rather than a static message.
-    const [isExportToastOpen, setIsExportToastOpen] = useState(false);
-    const [exportProgress, setExportProgress] = useState(0);
-    const [exportFileName, setExportFileName] = useState("");
     const exportIntervalRef = useRef(null); // holds the ONE active progress interval, if any
 
     // --- FILTER SYSTEM STATE ---
@@ -1506,6 +1500,8 @@ import api from "../services/api";
           )}
         </AnimatePresence>
 
+        {isDonorLoading && <p className="text-xs text-slate-400 font-medium px-1">Loading donors...</p>}
+        {donorLoadError && <p className="text-xs text-red-600 font-medium px-1">{donorLoadError}</p>}
         {/* TABLE WORKSPACE CONTAINER */}
         <div className="h-[542px] flex flex-col bg-white rounded-2xl border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.015)] overflow-hidden">
           <div className="flex-1 overflow-x-auto">
@@ -1568,7 +1564,7 @@ import api from "../services/api";
                 
   {/* VIEW 1: APPROVED TAB */}
                 {activeTab === "approved" && (
-                  paginatedApprovedData.length > 0 ? (
+                  paginatedApprovedData.length > 0 || isDonorLoading ? (
                     paginatedApprovedData.map((donor) => (
                       <tr key={donor.id} className="hover:bg-slate-50/40 transition-colors">
                         <td className="py-2 px-6 text-slate-400 font-mono text-xs whitespace-nowrap">{donor.id}</td>
@@ -1625,7 +1621,7 @@ import api from "../services/api";
 
                 {/* VIEW 2: PENDING TAB */}
                 {activeTab === "pending" && (
-                  paginatedPendingData.length > 0 ? (
+                  paginatedPendingData.length > 0 || isDonorLoading ? (
                     paginatedPendingData.map((donor) => (
                       <tr key={`${donor.name}-${donor.timestamp}`} className="hover:bg-slate-50/40 transition-colors">
                         <td className="py-2 px-6 font-semibold text-slate-700">
@@ -1701,7 +1697,7 @@ import api from "../services/api";
 
                 {/* VIEW 3: INCOMPLETE TAB */}
                 {activeTab === "incomplete" && (
-                  paginatedIncompleteData.length > 0 ? (
+                  paginatedIncompleteData.length > 0 || isDonorLoading ? (
                     paginatedIncompleteData.map((donor) => (
                       <tr key={`${donor.name}-${donor.timestamp}`} className="hover:bg-slate-50/40 transition-colors">
                         <td className="py-2.5 px-6 font-semibold text-slate-700">
@@ -1751,7 +1747,7 @@ import api from "../services/api";
 
                 {/* VIEW 4: REJECTED TAB */}
                 {activeTab === "rejected" && (
-                  paginatedRejectedData.length > 0 ? (
+                  paginatedRejectedData.length > 0 || isDonorLoading ? (
                     paginatedRejectedData.map((donor) => (
                       <tr key={`${donor.name}-${donor.timestamp}`} className="hover:bg-slate-50/40 transition-colors">
                         <td className="py-2 px-6 font-semibold text-slate-700">
@@ -2228,53 +2224,8 @@ onEditInformation={(donor) => {
           )}
         </AnimatePresence>
 
-        {/* --- TOAST NOTIFICATIONS (bottom-right stack) — export progress card + regular toasts share one stack --- */}
-        <ToastContainer toasts={toasts} onDismiss={dismissToast}>
-          <AnimatePresence>
-            {isExportToastOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 24 }}
-                className="pointer-events-auto w-full sm:w-[380px] bg-white border border-slate-100 rounded-2xl shadow-2xl px-4 py-4"
-              >
-                <div className="flex items-start gap-3">
-                  <img
-                    src={exportFormat === "pdf" ? PdfIconImg : ExcelIconImg}
-                    alt=""
-                    className="w-9 h-9 object-contain shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-800 truncate">{exportFileName}</p>
-                    <p className="text-xs text-slate-400 font-medium mt-0.5 flex items-center gap-1">
-                      {exportProgress < 100 ? (
-                        <>
-                          <FiDownload className="animate-bounce text-[11px]" />
-                          Exporting...
-                        </>
-                      ) : (
-                        "Export complete"
-                      )}
-                    </p>
-                    <div className="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
-                      <motion.div
-                        className="h-full bg-gradient-to-r from-[#C80017] to-[#6B0101] rounded-full"
-                        animate={{ width: `${exportProgress}%` }}
-                        transition={{ ease: "easeOut" }}
-                      />
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setIsExportToastOpen(false)}
-                    className="text-slate-300 hover:text-slate-500 transition-colors cursor-pointer shrink-0"
-                  >
-                    <FiX className="text-base" />
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </ToastContainer>
+        {/* --- TOAST NOTIFICATIONS (bottom-right stack) --- */}
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       </motion.div>
     );

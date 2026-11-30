@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiX,
@@ -309,10 +309,6 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
   const [selectedMunicipality, setSelectedMunicipality] = useState("");
   const [selectedBarangay, setSelectedBarangay] = useState("");
 
-  const [regionName, setRegionName] = useState("");
-  const [provinceName, setProvinceName] = useState("");
-  const [municipalityName, setMunicipalityName] = useState("");
-  const [barangayName, setBarangayName] = useState("");
   // --- LOCAL FORM STATE INITIALIZATION ---
   const [formData, setFormData] = useState(() => {
     const parts = {

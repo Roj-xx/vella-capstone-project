@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../core/theme/theme.dart';
+import '../core/utils/app_snackbar.dart';
+import 'donor_record_duplicate_screen.dart';
 
 /// Asks the donor for the 6-digit code texted to the number on their record.
 /// [onVerify] links the record and returns null on success, or a message to
@@ -88,6 +92,24 @@ class _DonorRecordOtpSheetState extends State<_DonorRecordOtpSheet> {
   }
 
   String _clean(Object error) => error.toString().replaceFirst('Exception: ', '');
+
+  // No access to the number on the record: reach the MBD Team for help.
+  Future<void> _contactMbd() async {
+    try {
+      final opened = await launchUrl(
+        Uri.parse(DonorRecordDuplicateScreen.facebookUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    } catch (_) {}
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      message: 'Unable to open the MBD Team page right now. Please try again.',
+      icon: Icons.error_outline_rounded,
+      iconColor: AppColors.error,
+    );
+  }
 
   Future<void> _verify() async {
     if (!_ready) return;
@@ -289,10 +311,23 @@ class _DonorRecordOtpSheetState extends State<_DonorRecordOtpSheet> {
                 style: TextButton.styleFrom(foregroundColor: AppColors.textMuted),
                 child: const Text('Cancel'),
               ),
+              TextButton.icon(
+                onPressed: _verifying ? null : _contactMbd,
+                icon: const Icon(Icons.support_agent_rounded, size: 18),
+                label: const Text('Contact the MBD Team'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.accent_color,
+                  textStyle: const TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
               const Text(
-                'No longer have this number? Choose “This Isn’t My '
-                'Record” to sign up as a new donor, or ask the blood '
-                'center to update your number.',
+                'No longer have this number? Contact the MBD Team for help, or '
+                'choose “This Isn’t My Record” to sign up as a '
+                'new donor.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTextStyles.fontFamily,

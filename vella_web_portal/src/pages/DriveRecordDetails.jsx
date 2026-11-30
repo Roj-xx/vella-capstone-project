@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FiDownload, FiSearch, FiMapPin, FiCalendar, FiClock, FiImage, FiAlertTriangle, FiX, FiChevronDown, FiChevronRight, FiChevronLeft, FiCheck } from "react-icons/fi";
@@ -18,8 +18,6 @@ import AttendedBlueIcon from "../assets/images/Icons/AttendedBlue-Icon.png";
 import UnitsCollectedIcon from "../assets/images/Icons/UnitsCollected-Icon.png";
 import CheckIconImg from "../assets/images/Icons/Check-Icon.png";
 import CrossIconImg from "../assets/images/Icons/Cross-Icon.png";
-import PdfIconImg from "../assets/images/Icons/PDF-Icon.png";
-import ExcelIconImg from "../assets/images/Icons/Excel-Icon.png";
 
 const RED_GRADIENT = "linear-gradient(135deg, #FF233D 0%, #CB001D 47%, #750000 100%)";
 const BANNER_GRADIENT = "linear-gradient(0deg, rgba(117,0,0,0.75) 0%, rgba(203,0,29,0.35) 55%, rgba(255,35,61,0) 100%)";
@@ -54,17 +52,14 @@ const BannerStat = ({ icon: Icon, iconSrc, value, label, tone }) => {
   );
 };
 
-export default function DriveRecordDetails({ record: recordProp, onBack, onExportReport }) {
+export default function DriveRecordDetails({ record: recordProp, onBack }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [participants, setParticipants] = useState([]);
   const [donationRecords, setDonationRecords] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [exportToast, setExportToast] = useState(null); // { format, fileName, progress, runId } — local "Exporting..." progress card
   const [toasts, setToasts] = useState([]); // fed into the shared ToastContainer for the final success/error toast
-  const exportRunIdRef = useRef(0);
-  const exportIntervalRef = useRef(null); // holds the ONE active progress interval, if any
 
   // --- FILTERS (single-select per category, matching the Figma flyout) ---
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -264,43 +259,6 @@ export default function DriveRecordDetails({ record: recordProp, onBack, onExpor
     setToasts((prev) => [...prev, { ...toast, id }]);
     setTimeout(() => dismissToast(id), 4000);
   };
-
-  // Starts the progress toast for a given export, then hands off to the shared ToastContainer
-  // once "done". Progress is tracked via a plain local variable (not by reading `prev` inside a
-  // functional setState updater) so there are no side effects living inside a state updater —
-  // React Strict Mode double-invokes updater functions in dev specifically to catch that pattern,
-  // which is what was causing the "Export Complete" toast to fire twice for one export.
-  const startExportToast = (format, fileNameWithoutExt) => {
-    if (exportIntervalRef.current) {
-      clearInterval(exportIntervalRef.current);
-      exportIntervalRef.current = null;
-    }
-    const ext = format === "pdf" ? "pdf" : "xlsx";
-    exportRunIdRef.current += 1;
-    const runId = exportRunIdRef.current;
-    const fileName = `${fileNameWithoutExt}.${ext}`;
-    let progress = 0;
-    setExportToast({ format, fileName, progress, runId });
-
-    exportIntervalRef.current = setInterval(() => {
-      progress += Math.random() * 18 + 8;
-      if (progress >= 100) {
-        clearInterval(exportIntervalRef.current);
-        exportIntervalRef.current = null;
-        setExportToast(null);
-        pushToast({ type: "success", title: "Export Complete", message: `${fileName} has been downloaded.` });
-      } else {
-        setExportToast({ format, fileName, progress, runId });
-      }
-    }, 350);
-  };
-
-  // Clear any in-flight export interval if the page unmounts mid-export
-  useEffect(() => {
-    return () => {
-      if (exportIntervalRef.current) clearInterval(exportIntervalRef.current);
-    };
-  }, []);
 
   const handleConfirmExport = (payload) => {
     setIsExportModalOpen(false);
@@ -848,42 +806,8 @@ export default function DriveRecordDetails({ record: recordProp, onBack, onExpor
         onExport={handleConfirmExport}
       />
 
-      {/* SHARED TOAST SYSTEM — export progress card + "Export Complete" confirmations, one shared stack */}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast}>
-        {exportToast && (
-          <div className="pointer-events-auto w-full sm:w-[380px] bg-red-50/90 backdrop-blur-sm border border-red-100 rounded-2xl shadow-xl p-4 flex flex-col gap-2.5">
-            <div className="flex items-start gap-3">
-              <img
-                src={exportToast.format === "pdf" ? PdfIconImg : ExcelIconImg}
-                alt=""
-                className="w-9 h-9 object-contain shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-800 truncate">{exportToast.fileName}</p>
-                <p className="text-xs text-slate-500 font-semibold flex items-center gap-1.5 mt-0.5">
-                  <svg className="w-3 h-3 animate-spin text-[#CB001D]" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
-                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                  </svg>
-                  Exporting...
-                </p>
-              </div>
-              <button
-                onClick={() => setExportToast(null)}
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer shrink-0"
-              >
-                <FiX className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-red-100/70 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300 ease-out"
-                style={{ width: `${exportToast.progress}%`, background: RED_GRADIENT }}
-              />
-            </div>
-          </div>
-        )}
-      </ToastContainer>
+      {/* SHARED TOAST SYSTEM */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
