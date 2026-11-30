@@ -133,3 +133,19 @@ test("yearly and custom reports are unaffected", async () => {
     assert.equal(yearly.summary.projectedMonthEnd, undefined);
     assert.equal(table("reportPeriods").size, 0);
 });
+
+test("past donations count in the monthly trend as their own series and in the combined line", async () => {
+    reset();
+    table("donors").set("u1", { bloodType: "O+" });
+    donate("d1", "u1", "2026-10-03");
+    table("donationRecords").set("p1", { donorUid: "u1", donationDate: "2026-09-05", bloodStatus: "verified", donationType: "imported" });
+    table("donationRecords").set("p2", { donorUid: "u1", donationDate: "2026-09-12", bloodStatus: "verified", donationType: "imported" });
+
+    const report = await getAnalyticsReport({ period: "yearly", year: 2026, now: at("2026-12-20") });
+    assert.equal(report.trend.imported[8], 2); // September: only past donations
+    assert.equal(report.trend.drives[8], null);
+    assert.equal(report.trend.requests[8], null);
+    assert.equal(report.trend.combined[8], 2);
+    assert.equal(report.trend.combined[9], 1); // October: one drive donation
+    assert.equal(report.summary.totalCollected, 3); // units in the period count all of them
+});

@@ -298,7 +298,7 @@ const ChartStat = ({ value, valueClassName, label }) => (
 // --- MONTHLY BLOOD DONATION TREND (line chart, area fill, hover reveals a Donation-Drives /
 // Blood-Requests split as a mini stacked bar sitting right on the line, plus a detail tooltip —
 // same interaction language as Dashboard.jsx's TrendChart). ---
-const DonationTrendChart = ({ drives, requests, months }) => {
+const DonationTrendChart = ({ drives, requests, imported = [], months }) => {
   const [hoverIndex, setHoverIndex] = useState(null);
 
   const lastActiveIndex = useRef(null);
@@ -312,7 +312,9 @@ const DonationTrendChart = ({ drives, requests, months }) => {
   const plotH = H - padT - padB;
 
   const data = months.map((_, i) =>
-    drives[i] != null || requests[i] != null ? (drives[i] || 0) + (requests[i] || 0) : null
+    drives[i] != null || requests[i] != null || imported[i] != null
+      ? (drives[i] || 0) + (requests[i] || 0) + (imported[i] || 0)
+      : null
   );
 
   const recorded = data.map((v, i) => (v != null ? { i, v } : null)).filter(Boolean);
@@ -339,6 +341,9 @@ const DonationTrendChart = ({ drives, requests, months }) => {
   const activeDrivesH = activeVal != null ? (activeDrives / yMax) * plotH : 0;
   const activeRequestsY = baseY - activeRequestsH;
   const activeDrivesY = activeRequestsY - activeDrivesH;
+  const activeImported = activeIndex != null ? imported[activeIndex] || 0 : 0;
+  const activeImportedH = activeVal != null ? (activeImported / yMax) * plotH : 0;
+  const activeImportedY = activeDrivesY - activeImportedH;
   const cx = activeIndex != null ? xFor(activeIndex) : 0;
   const flipTooltip = activeIndex != null && activeIndex / (months.length - 1) > 0.72;
 
@@ -417,6 +422,24 @@ const DonationTrendChart = ({ drives, requests, months }) => {
               rx="3"
               fill="#F59E0B"
             />
+            <motion.rect
+              animate={{ x: cx - barWidth / 2, y: activeImportedY, width: barWidth, height: Math.max(activeImportedH, 0), opacity: isActive ? 1 : 0 }}
+              transition={glide}
+              rx="3"
+              fill="#7C3AED"
+            />
+            {activeImportedH > 14 && (
+              <motion.text
+                animate={{ x: cx, y: activeImportedY + activeImportedH / 2 + 4, opacity: isActive ? 1 : 0 }}
+                transition={glide}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="800"
+                fill="white"
+              >
+                {activeImported}
+              </motion.text>
+            )}
             {activeDrivesH > 14 && (
               <motion.text
                 animate={{ x: cx, y: activeDrivesY + activeDrivesH / 2 + 4, opacity: isActive ? 1 : 0 }}
@@ -442,7 +465,7 @@ const DonationTrendChart = ({ drives, requests, months }) => {
               </motion.text>
             )}
             <motion.circle
-              animate={{ cx, cy: activeDrivesY, opacity: isActive ? 1 : 0 }}
+              animate={{ cx, cy: activeImportedY, opacity: isActive ? 1 : 0 }}
               transition={glide}
               r="4"
               fill="white"
@@ -502,6 +525,15 @@ const DonationTrendChart = ({ drives, requests, months }) => {
               </span>
               <span className="text-xs font-black text-slate-800">{activeRequests}</span>
             </div>
+            {activeImported > 0 && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                  <span className="w-2 h-2 rounded-[3px] shrink-0 bg-violet-600" />
+                  Past donations
+                </span>
+                <span className="text-xs font-black text-slate-800">{activeImported}</span>
+              </div>
+            )}
           </div>
         </motion.div>
       )}
@@ -990,6 +1022,7 @@ export default function ReportsAnalytics() {
   const trendCombined = report?.trend?.combined || Array(12).fill(null);
   const trendDrives = report?.trend?.drives || Array(12).fill(null);
   const trendRequests = report?.trend?.requests || Array(12).fill(null);
+  const trendImported = report?.trend?.imported || Array(12).fill(null);
   const trendYear = report?.trend?.year || defaultYear;
 
   const recordedTrend = trendCombined.map((v, i) => (v != null ? { i, v } : null)).filter(Boolean);
@@ -1512,7 +1545,7 @@ export default function ReportsAnalytics() {
               </div>
               <span className="block w-6 h-[3px] rounded-full bg-[#C8102E] mt-3 mb-2" />
 
-              <DonationTrendChart drives={trendDrives} requests={trendRequests} months={trendMonths} />
+              <DonationTrendChart drives={trendDrives} requests={trendRequests} imported={trendImported} months={trendMonths} />
 
               <p className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium mt-2 pt-4 border-t border-slate-100">
                 <FiInfo className="w-3 h-3 shrink-0" />

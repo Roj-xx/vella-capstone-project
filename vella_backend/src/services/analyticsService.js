@@ -196,7 +196,7 @@ const buildTrend = (records, year) => {
         imported,
         combined: drives.map((v, i) =>
             v != null || requests[i] != null || imported[i] != null
-                ? (v || 0) + (requests[i] || 0)
+                ? (v || 0) + (requests[i] || 0) + (imported[i] || 0)
                 : null
         ),
     };

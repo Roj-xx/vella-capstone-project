@@ -126,6 +126,7 @@ const getYearToDateComparison = (records, getDate) => {
 const TREND_COLORS = {
   drives: { solid: "#C8102E", from: "#FF233D", to: "#C8102E" }, // Donation Drives
   requests: { solid: "#F59E0B", from: "#FFB03A", to: "#F59E0B" }, // Blood Requests
+  imported: { solid: "#7C3AED", from: "#A78BFA", to: "#7C3AED" }, // Past donations added by staff
 };
 
 // --- UPCOMING SCHEDULE (next donation drives + blood requests) ---
@@ -259,7 +260,7 @@ const TrendChart = ({ data, height = 190 }) => {
   const W = 700, H = height, padL = 30, padR = 10, padT = 30, padB = 6;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const maxVal = 140; // fixed scale so gridlines (0/35/70/105/140) stay stable across years
-  const totals = data.map((v) => (v ? v.drives + v.requests : null));
+  const totals = data.map((v) => (v ? v.drives + v.requests + v.imported : null));
   const lastRecordedIndex = totals.reduce((last, v, i) => (v != null ? i : last), -1);
   const [hoverIndex, setHoverIndex] = useState(null);
 
@@ -287,15 +288,17 @@ const TrendChart = ({ data, height = 190 }) => {
     : "";
 
   const activeData = activeIndex != null ? data[activeIndex] : null;
-  const activeTotal = activeData ? activeData.drives + activeData.requests : null;
+  const activeTotal = activeData ? activeData.drives + activeData.requests + activeData.imported : null;
   const flipTooltip = activeIndex != null && activeIndex > data.length * 0.7;
 
   // Geometry for the active bar — safe defaults (0) when nothing has ever been hovered yet.
   const cx = activeIndex != null ? xFor(activeIndex) : 0;
   const requestsH = activeData ? (activeData.requests / maxVal) * plotH : 0;
   const drivesH = activeData ? (activeData.drives / maxVal) * plotH : 0;
+  const importedH = activeData ? (activeData.imported / maxVal) * plotH : 0;
   const requestsY = baseY - requestsH;
   const drivesY = requestsY - drivesH;
+  const importedY = drivesY - importedH;
 
   return (
     <div className="relative w-full" style={{ height: `${H}px` }}>
@@ -315,6 +318,10 @@ const TrendChart = ({ data, height = 190 }) => {
           <linearGradient id="barRequestsFill" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor={TREND_COLORS.requests.from} />
             <stop offset="100%" stopColor={TREND_COLORS.requests.to} />
+          </linearGradient>
+          <linearGradient id="barImportedFill" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={TREND_COLORS.imported.from} />
+            <stop offset="100%" stopColor={TREND_COLORS.imported.to} />
           </linearGradient>
         </defs>
 
@@ -376,6 +383,12 @@ const TrendChart = ({ data, height = 190 }) => {
               rx="3"
               fill="url(#barRequestsFill)"
             />
+            <motion.rect
+              animate={{ x: cx - barWidth / 2, y: importedY, width: barWidth, height: Math.max(importedH, 0), opacity: isActive ? 1 : 0 }}
+              transition={glide}
+              rx="3"
+              fill="url(#barImportedFill)"
+            />
             {drivesH > 14 && (
               <motion.text
                 animate={{ x: cx, y: drivesY + drivesH / 2 + 4, opacity: isActive ? 1 : 0 }}
@@ -400,8 +413,20 @@ const TrendChart = ({ data, height = 190 }) => {
                 {activeData.requests}
               </motion.text>
             )}
+            {importedH > 14 && (
+              <motion.text
+                animate={{ x: cx, y: importedY + importedH / 2 + 4, opacity: isActive ? 1 : 0 }}
+                transition={glide}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="800"
+                fill="white"
+              >
+                {activeData.imported}
+              </motion.text>
+            )}
             <motion.circle
-              animate={{ cx, cy: drivesY, opacity: isActive ? 1 : 0 }}
+              animate={{ cx, cy: importedY, opacity: isActive ? 1 : 0 }}
               transition={glide}
               r="4"
               fill="white"
@@ -484,6 +509,15 @@ const TrendChart = ({ data, height = 190 }) => {
               </span>
               <span className="text-xs font-black text-slate-800">{activeData.requests}</span>
             </div>
+            {activeData.imported > 0 && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: TREND_COLORS.imported.solid }} />
+                  Past donations
+                </span>
+                <span className="text-xs font-black text-slate-800">{activeData.imported}</span>
+              </div>
+            )}
           </div>
         </motion.div>
       )}
@@ -778,15 +812,15 @@ export default function Dashboard() {
   const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
   const trendData = trendDataMap[trendYear] || [];
   const trendRecorded = trendData.filter((v) => v != null);
-  const trendTotal = trendRecorded.reduce((sum, v) => sum + v.drives + v.requests, 0);
-  const trendPeak = trendRecorded.length ? Math.max(...trendRecorded.map((v) => v.drives + v.requests)) : 0;
+  const trendTotal = trendRecorded.reduce((sum, v) => sum + v.drives + v.requests + v.imported, 0);
+  const trendPeak = trendRecorded.length ? Math.max(...trendRecorded.map((v) => v.drives + v.requests + v.imported)) : 0;
   const trendPeakIndex =
-    trendData.findIndex((v) => v != null && v.drives + v.requests === trendPeak);
+    trendData.findIndex((v) => v != null && v.drives + v.requests + v.imported === trendPeak);
   const trendPeakMonth = trendPeakIndex >= 0 ? MONTH_LABELS[trendPeakIndex] : "—";
   const trendAvg = trendRecorded.length ? Math.round(trendTotal / trendRecorded.length) : 0;
 
-  // Groups verified donation records into { [year]: [12 months of { drives, requests } | null] }
-  // so the trend chart can plot Donation Drives vs Blood Requests per month.
+  // Groups verified donation records into { [year]: [12 months of { drives, requests, imported } | null] }
+  // so the trend chart can plot Donation Drives, Blood Requests and Past donations per month.
   const buildTrendData = (verifiedRecords) => {
     const map = {};
     verifiedRecords.forEach((rec) => {
@@ -799,9 +833,10 @@ export default function Dashboard() {
 
       if (!map[year]) map[year] = Array(12).fill(null);
       const idx = month - 1;
-      const current = map[year][idx] || { drives: 0, requests: 0 };
+      const current = map[year][idx] || { drives: 0, requests: 0, imported: 0 };
       if (rec.donationType === "drive") current.drives += 1;
       else if (rec.donationType === "request") current.requests += 1;
+      else if (rec.donationType === "imported") current.imported += 1;
       map[year][idx] = current;
     });
 
@@ -910,7 +945,7 @@ export default function Dashboard() {
   // ring/timeline correctly compare against the annual Goal Configuration target.
   const currentYear = new Date().getFullYear();
   const currentYearData = (trendDataMap[currentYear] || []).filter(Boolean);
-  const collectedUnits = currentYearData.reduce((sum, v) => sum + v.drives + v.requests, 0);
+  const collectedUnits = currentYearData.reduce((sum, v) => sum + v.drives + v.requests + v.imported, 0);
 
   // --- Goal configuration state ---
   const TARGET_RATE = 1; // fixed %, per the "Fixed" badge in the reference
@@ -1218,6 +1253,10 @@ export default function Dashboard() {
                 <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
                   <span className="w-2 h-2 rounded-full" style={{ background: TREND_COLORS.requests.solid }} />
                   Blood Requests
+                </span>
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                  <span className="w-2 h-2 rounded-full" style={{ background: TREND_COLORS.imported.solid }} />
+                  Past donations
                 </span>
               </div>
 
