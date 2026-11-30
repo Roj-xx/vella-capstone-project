@@ -10,6 +10,7 @@ const REWARD_TYPES = new Set([
     "level_up",
     "badge_unlocked",
     "gallooner_eligible",
+    "donation_thank_you",
 ]);
 
 const categoryOf = (type = "") => {

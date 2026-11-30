@@ -152,11 +152,21 @@ test("eligibility reminders: due on the date and for 7 days after", () => {
     assert.equal(eligibilityReminderDue(null, "2026-11-27"), null);
 });
 
+test("donation thank-you: due 1 to 3 days after the donation", () => {
+    const { donationThanksDue } = require("../src/helpers/alertRules");
+    assert.equal(donationThanksDue("2026-11-28", "2026-11-28"), false); // same day
+    assert.equal(donationThanksDue("2026-11-28", "2026-11-29"), true);
+    assert.equal(donationThanksDue("11/28/2026", "2026-12-01"), true);
+    assert.equal(donationThanksDue("2026-11-28", "2026-12-02"), false); // too old
+    assert.equal(donationThanksDue(null, "2026-11-29"), false);
+});
+
 test("notification settings mute only optional categories", () => {
     const { isMuted, withDefaults, categoryOf } = require("../src/helpers/notificationPrefs");
     const off = { drives: false, requests: false, rewards: false, learn: false, reminders: false };
     assert.equal(isMuted(off, "drive_created"), true);
     assert.equal(isMuted(off, "level_up"), true);
+    assert.equal(isMuted(off, "donation_thank_you"), true);
     assert.equal(isMuted(off, "learn_content_published"), true);
     assert.equal(isMuted(off, "eligibility_reminder"), true);
     assert.equal(isMuted(off, "request_created", { urgent: false }), true);

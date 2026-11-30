@@ -3,7 +3,8 @@ const express = require("express");
 const router = express.Router();
 
 const firebaseAuth = require("../middleware/firebaseAuth");
-const systemAdminAuth = require("../middleware/systemAdminAuth");
+const systemAdminAnyAuth = require("../middleware/systemAdminAnyAuth");
+const rateLimit = require("../middleware/rateLimit");
 
 const {
     getNotificationsHandler,
@@ -14,10 +15,15 @@ const {
     broadcastHandler,
 } = require("../controllers/notificationController");
 
+// Portal staff (system users) and system admins can notify every mobile user.
+// The limit guards against accidental repeat sends.
+const broadcastLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20 });
+
 router.post(
     "/broadcast",
     firebaseAuth,
-    systemAdminAuth,
+    systemAdminAnyAuth,
+    broadcastLimit,
     broadcastHandler
 );
 

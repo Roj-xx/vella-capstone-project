@@ -217,10 +217,7 @@ const notifyApplicationRejected = (uid) => {
     return notifyFromUserProfile(uid, {
         type: NOTIFICATION_TYPES.APPLICATION_REJECTED,
         title: "Application update",
-        makeMessage: (name) =>
-            name
-                ? `Your donor application was not approved. Please review the feedback in the portal.`
-                : "Your donor application was not approved. Please review the feedback in the portal.",
+        makeMessage: () => "Your donor application was not approved. Please review the feedback in the portal.",
         audience: "user",
         refs: { donorUserId: uid },
     });
