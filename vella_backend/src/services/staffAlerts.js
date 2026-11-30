@@ -14,6 +14,7 @@ const {
     donationThanksDue,
 } = require("../helpers/alertRules");
 const { notifySystemUsers, notifyUser } = require("./notificationService");
+const { closeMonthIfDue } = require("./analyticsService");
 const { USER_ROLE, DONOR_STATUS, ACCOUNT_STATUS } = require("../constants/enums");
 
 const CHECK_EVERY_MS = 10 * 60 * 1000;
@@ -130,6 +131,13 @@ const checkDonationThanks = async (today) => {
     }
 };
 
+// Freezes last month's report once it is due (see analyticsService).
+const checkMonthClose = async (today) => {
+    const [year, month] = today.split("-").map(Number);
+    const previous = new Date(Date.UTC(year, month - 2, 1));
+    await closeMonthIfDue(previous.getUTCFullYear(), previous.getUTCMonth());
+};
+
 const checkStaffAlerts = async (now = Date.now()) => {
     if (now - lastCheck < CHECK_EVERY_MS) return;
     lastCheck = now;
@@ -139,6 +147,7 @@ const checkStaffAlerts = async (now = Date.now()) => {
         checkLowTurnout(today),
         checkEligibilityReminders(today),
         checkDonationThanks(today),
+        checkMonthClose(today),
     ]);
 };
 

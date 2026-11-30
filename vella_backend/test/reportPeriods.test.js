@@ -1,0 +1,115 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+// Tiny in-memory Firestore: just what the analytics report reads and writes.
+const tables = {};
+const table = (name) => (tables[name] ??= new Map());
+const snapshotOf = (name, id) => ({
+    id,
+    exists: table(name).has(id),
+    data: () => structuredClone(table(name).get(id)),
+});
+const listing = (name, filter = () => true) => ({
+    get: async () => ({
+        docs: [...table(name)].filter(([, v]) => filter(v)).map(([id]) => snapshotOf(name, id)),
+    }),
+});
+
+require.cache[require.resolve("../src/config/firebase")] = {
+    loaded: true,
+    exports: {
+        admin: {},
+        FieldValue: { serverTimestamp: () => "TS" },
+        db: {
+            collection: (name) => ({
+                ...listing(name),
+                where: (field, _op, value) => listing(name, (v) => v[field] === value),
+                doc: (id) => ({
+                    get: async () => snapshotOf(name, id),
+                    create: async (data) => {
+                        if (table(name).has(id)) throw Object.assign(new Error("exists"), { code: 6 });
+                        table(name).set(id, data);
+                    },
+                }),
+            }),
+        },
+    },
+};
+
+const {
+    getAnalyticsReport,
+    isMonthClosable,
+    projectMonthEnd,
+    closeMonthIfDue,
+} = require("../src/services/analyticsService");
+
+const reset = () => {
+    for (const key of Object.keys(tables)) delete tables[key];
+    ["donationDrives", "bloodRequests", "donors", "donationRecords"].forEach(table);
+};
+const donate = (id, uid, date) =>
+    table("donationRecords").set(id, { donorUid: uid, donationDate: date, bloodStatus: "verified", donationType: "drive" });
+const NOV = 10; // November, 0-based
+const at = (iso) => new Date(`${iso}T04:00:00Z`); // noon in Manila
+
+test("a month closes 5 days into the next month", () => {
+    assert.equal(isMonthClosable(2026, NOV, "2026-12-05"), false);
+    assert.equal(isMonthClosable(2026, NOV, "2026-12-06"), true);
+    assert.equal(isMonthClosable(2026, NOV, "2027-02-01"), true);
+    assert.equal(isMonthClosable(2026, 11, "2026-12-30"), false); // the open month never closes
+});
+
+test("projection: current month only, from the pace so far", () => {
+    assert.equal(projectMonthEnd(40, 2026, NOV, "2026-11-10"), 120); // 4 a day x 30 days
+    assert.equal(projectMonthEnd(7, 2026, NOV, "2026-11-02"), null); // too early to say
+    assert.equal(projectMonthEnd(40, 2026, NOV - 1, "2026-11-10"), null); // another month
+    assert.equal(projectMonthEnd(0, 2026, NOV, "2026-11-15"), 0);
+});
+
+test("the open month gets a projection and is not frozen", async () => {
+    reset();
+    table("donors").set("u1", { bloodType: "O+" });
+    donate("r1", "u1", "2026-11-03");
+    donate("r2", "u1", "2026-11-05");
+    const report = await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-11-10") });
+    assert.equal(report.summary.totalCollected, 2);
+    assert.equal(report.summary.projectedMonthEnd, 6);
+    assert.equal(report.selected.closed, false);
+    assert.equal(table("reportPeriods")?.size ?? 0, 0);
+});
+
+test("a finished month is frozen the first time it is closed and never changes after", async () => {
+    reset();
+    table("donors").set("u1", { bloodType: "O+" });
+    donate("r1", "u1", "2026-11-03");
+
+    const closed = await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-12-06") });
+    assert.equal(closed.selected.closed, true);
+    assert.equal(closed.summary.totalCollected, 1);
+    assert.equal(closed.summary.projectedMonthEnd, undefined);
+    assert.equal(table("reportPeriods").size, 1);
+
+    donate("late", "u1", "2026-11-20"); // verified after the close
+    const again = await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-12-20") });
+    assert.equal(again.summary.totalCollected, 1); // frozen figure kept
+    assert.equal(table("reportPeriods").size, 1);
+});
+
+test("last month is closed by the staff check only when due and not yet closed", async () => {
+    reset();
+    table("donors").set("u1", { bloodType: "A+" });
+    donate("r1", "u1", "2026-11-03");
+
+    assert.equal(await closeMonthIfDue(2026, NOV, at("2026-12-04")), false); // still in the grace period
+    assert.equal(await closeMonthIfDue(2026, NOV, at("2026-12-06")), true);
+    assert.equal(await closeMonthIfDue(2026, NOV, at("2026-12-07")), false); // already closed
+    assert.equal(table("reportPeriods").get("2026-11").summary.totalCollected, 1);
+});
+
+test("yearly and custom reports are unaffected", async () => {
+    reset();
+    const yearly = await getAnalyticsReport({ period: "yearly", year: 2026, now: at("2027-03-01") });
+    assert.equal(yearly.selected.closed, false);
+    assert.equal(yearly.summary.projectedMonthEnd, undefined);
+    assert.equal(table("reportPeriods").size, 0);
+});
