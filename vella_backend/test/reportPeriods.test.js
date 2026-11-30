@@ -19,7 +19,7 @@ require.cache[require.resolve("../src/config/firebase")] = {
     loaded: true,
     exports: {
         admin: {},
-        FieldValue: { serverTimestamp: () => "TS" },
+        FieldValue: { serverTimestamp: () => "TS", increment: (n) => ({ __inc: n }) },
         db: {
             collection: (name) => ({
                 ...listing(name),
@@ -29,6 +29,12 @@ require.cache[require.resolve("../src/config/firebase")] = {
                     create: async (data) => {
                         if (table(name).has(id)) throw Object.assign(new Error("exists"), { code: 6 });
                         table(name).set(id, data);
+                    },
+                    update: async (data) => {
+                        const current = table(name).get(id);
+                        for (const [key, value] of Object.entries(data)) {
+                            current[key] = value && value.__inc !== undefined ? (current[key] ?? 0) + value.__inc : value;
+                        }
                     },
                 }),
             }),
@@ -78,21 +84,35 @@ test("the open month gets a projection and is not frozen", async () => {
     assert.equal(table("reportPeriods")?.size ?? 0, 0);
 });
 
-test("a finished month is frozen the first time it is closed and never changes after", async () => {
+test("a finished month is recorded when it closes, and later changes show up and are noted", async () => {
     reset();
     table("donors").set("u1", { bloodType: "O+" });
     donate("r1", "u1", "2026-11-03");
 
     const closed = await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-12-06") });
     assert.equal(closed.selected.closed, true);
+    assert.equal(closed.selected.revisedAt, null);
     assert.equal(closed.summary.totalCollected, 1);
     assert.equal(closed.summary.projectedMonthEnd, undefined);
     assert.equal(table("reportPeriods").size, 1);
+    assert.equal(table("reportPeriods").get("2026-11").closedSummary.totalCollected, 1);
 
-    donate("late", "u1", "2026-11-20"); // verified after the close
+    // Nothing changed: no revision is recorded, however often it is viewed.
+    await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-12-07") });
+    assert.equal(table("reportPeriods").get("2026-11").revisions, 0);
+
+    donate("late", "u1", "2026-11-20"); // imported or verified after the close
     const again = await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-12-20") });
-    assert.equal(again.summary.totalCollected, 1); // frozen figure kept
-    assert.equal(table("reportPeriods").size, 1);
+    assert.equal(again.summary.totalCollected, 2); // the report shows the new record
+    assert.ok(again.selected.revisedAt);
+    const saved = table("reportPeriods").get("2026-11");
+    assert.equal(saved.summary.totalCollected, 2);
+    assert.equal(saved.closedSummary.totalCollected, 1); // what it was at closing is kept
+    assert.equal(saved.revisions, 1);
+
+    // Viewed again with no further change: still one revision.
+    await getAnalyticsReport({ period: "monthly", year: 2026, month: NOV, now: at("2026-12-21") });
+    assert.equal(table("reportPeriods").get("2026-11").revisions, 1);
 });
 
 test("last month is closed by the staff check only when due and not yet closed", async () => {

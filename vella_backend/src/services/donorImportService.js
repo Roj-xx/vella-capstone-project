@@ -17,6 +17,7 @@ const {
 } = require("../helpers/donorHelpers");
 const { buildFullName } = require("../helpers/nameHelpers");
 const { standardizeDonorRow } = require("../helpers/donorImportRules");
+const { undoDonationImport } = require("./donationImportService");
 
 const BATCH_ID = /^[A-Za-z0-9_-]{8,64}$/;
 // 100 donors = 200 documents + counters + batch record, well under Firestore's
@@ -183,6 +184,7 @@ const importDonors = async (adminUid, { batchId, rows, fileName } = {}) => {
                     ...(batchSnap.exists
                         ? {}
                         : {
+                              kind: "donors",
                               createdAt: FieldValue.serverTimestamp(),
                               fileName: typeof fileName === "string" ? fileName.trim().slice(0, 200) : "",
                           }),
@@ -207,6 +209,12 @@ const hasActivity = async (uid) => {
 // or have any activity are skipped and reported, never deleted.
 const undoDonorImport = async (adminUid, batchId) => {
     if (!BATCH_ID.test(String(batchId ?? ""))) throw httpError(400, "Invalid import id.");
+
+    // A batch of past donations is undone by its own routine.
+    const batchDoc = await db.collection("donorImports").doc(batchId).get();
+    if (batchDoc.exists && batchDoc.data().kind === "donations") {
+        return undoDonationImport(adminUid, batchId);
+    }
 
     const snapshot = await db.collection("users").where("importBatchId", "==", batchId).get();
     const kept = [];
@@ -281,13 +289,19 @@ const listDonorImports = async () => {
     return Promise.all(
         snapshot.docs.map(async (doc) => {
             const data = doc.data();
+            const kind = data.kind || "donors";
             const [remaining, creator] = await Promise.all([
-                db.collection("users").where("importBatchId", "==", doc.id).count().get(),
+                db
+                    .collection(kind === "donations" ? "donationRecords" : "users")
+                    .where("importBatchId", "==", doc.id)
+                    .count()
+                    .get(),
                 data.createdBy ? db.collection("users").doc(data.createdBy).get() : null,
             ]);
             const profile = creator?.exists ? creator.data().profile : null;
             return {
                 batchId: doc.id,
+                kind,
                 fileName: data.fileName || "",
                 createdAt: iso(data.createdAt),
                 createdByName: (profile && buildFullName(profile)) || creator?.data?.().email || "Staff",

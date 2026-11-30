@@ -217,7 +217,7 @@ const normalizeDonationHistoryRecord = (record, index) => {
   }
 
   const donationType = (record.donationType || record.type || "drive").toLowerCase();
-  const category = record.category || record.eventType || (donationType === "request" ? "Blood Request" : "Donation Drive");
+  const category = record.category || record.eventType || (donationType === "request" ? "Blood Request" : donationType === "imported" ? "Past Donation" : "Donation Drive");
   const title =
     record.title ||
     record.eventTitle ||

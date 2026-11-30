@@ -40,7 +40,11 @@ class _HistoryYearGroup {
   });
 
   int get completedDonations =>
-      entries.where((e) => e.category == 'DONATION DRIVE').length;
+      entries
+          .where(
+            (e) => e.category == 'DONATION DRIVE' || e.category == 'PAST DONATION',
+          )
+          .length;
 
   int get fulfilledRequests =>
       entries.where((e) => e.category == 'BLOOD REQUEST').length;
@@ -99,7 +103,8 @@ String _formatMonthDay(DateTime date) {
 
 String _statusLabelFor(String donationType, String rawStatus) {
   final status = rawStatus.toLowerCase();
-  final isDrive = donationType == 'drive';
+  // Past donations imported by staff read as completed donations, like drives.
+  final isDrive = donationType == 'drive' || donationType == 'imported';
   switch (status) {
     case 'completed':
       return isDrive ? 'Completed' : 'Fulfilled';
@@ -134,7 +139,11 @@ List<_HistoryYearGroup> _groupsFromApiRecords(List<dynamic> records) {
           _HistoryEntry(
             month: parts[0],
             day: parts[1],
-            category: isDrive ? 'DONATION DRIVE' : 'BLOOD REQUEST',
+            category: isDrive
+                ? 'DONATION DRIVE'
+                : raw['donationType'] == 'imported'
+                ? 'PAST DONATION'
+                : 'BLOOD REQUEST',
             title: (raw['title'] ?? '').toString(),
             location: (raw['location'] ?? '').toString(),
             status: _statusLabelFor(

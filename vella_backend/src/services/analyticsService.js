@@ -23,9 +23,19 @@ const MONTH_FULL_NAMES = [
 const ZERO_MONTHS = () => Array(12).fill(null);
 
 // A month is closed CLOSE_GRACE_DAYS into the next month, which leaves time for
-// donations to be verified late. Closing freezes that month's summary in
-// reportPeriods/{YYYY-MM}, so the historical figures no longer change.
+// donations to be verified late. Closing saves a record of that month in
+// reportPeriods/{YYYY-MM}: the figures at closing, when it closed, and each
+// later revision. The report itself always shows the current records, so
+// donations imported or corrected after closing are reflected.
 const CLOSE_GRACE_DAYS = 5;
+
+// JSON with sorted keys, so two summaries compare equal whatever their key order.
+const stable = (value) =>
+    JSON.stringify(value, (key, item) =>
+        item && typeof item === "object" && !Array.isArray(item)
+            ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
+            : item
+    );
 
 const manilaToday = (now = new Date()) =>
     now.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
@@ -162,12 +172,15 @@ const attendanceByMonth = (items, getDate) => {
 const buildTrend = (records, year) => {
     const drives = ZERO_MONTHS();
     const requests = ZERO_MONTHS();
+    const imported = ZERO_MONTHS(); // past donations added from a spreadsheet
 
     records.forEach((record) => {
         const month = monthIndexOf(record.donationDate);
         if (month < 0) return;
         if (record.donationType === "drive") {
             drives[month] = (drives[month] || 0) + 1;
+        } else if (record.donationType === "imported") {
+            imported[month] = (imported[month] || 0) + 1;
         } else {
             requests[month] = (requests[month] || 0) + 1;
         }
@@ -180,8 +193,9 @@ const buildTrend = (records, year) => {
         months: MONTH_LABELS,
         drives,
         requests,
+        imported,
         combined: drives.map((v, i) =>
-            v != null || requests[i] != null
+            v != null || requests[i] != null || imported[i] != null
                 ? (v || 0) + (requests[i] || 0)
                 : null
         ),
@@ -309,7 +323,7 @@ const getAnalyticsReport = async ({
     // without data (e.g. the current month) stay selectable and navigable.
     const availableMonths = MONTH_FULL_NAMES.map((name) => `${name} ${trendYear}`);
 
-    // ---- closed months keep their frozen summary; the open month gets a projection ----
+    // ---- closed months: keep a record and note revisions; the open month gets a projection ----
     let summary = {
         bloodTypes,
         totalCollected,
@@ -319,20 +333,40 @@ const getAnalyticsReport = async ({
         lowestCollection: pickExtreme(bloodTypes, "lowest"),
     };
     let closedAt = null;
+    let revisedAt = null;
     if (period === "monthly" && year != null && month != null) {
         const today = manilaToday(now);
         if (isMonthClosable(year, month, today)) {
             const ref = db.collection("reportPeriods").doc(periodKey(year, month));
             const existing = await ref.get();
-            if (existing.exists) {
-                summary = existing.data().summary;
-                closedAt = existing.data().closedAt?.toDate?.().toISOString() ?? null;
-            } else {
+            if (!existing.exists) {
                 try {
-                    await ref.create({ year, month, summary, closedAt: FieldValue.serverTimestamp() });
+                    await ref.create({
+                        year,
+                        month,
+                        summary,
+                        closedSummary: summary,
+                        closedAt: FieldValue.serverTimestamp(),
+                        revisions: 0,
+                    });
                     closedAt = now.toISOString();
                 } catch (error) {
                     if (error.code !== 6) throw error; // closed by another request just now
+                }
+            } else {
+                const saved = existing.data();
+                closedAt = saved.closedAt?.toDate?.().toISOString() ?? null;
+                if (stable(saved.summary) !== stable(summary)) {
+                    // Records dated in this month changed after it closed (late import,
+                    // correction, deferral): the report shows them and the change is noted.
+                    await ref.update({
+                        summary,
+                        revisedAt: FieldValue.serverTimestamp(),
+                        revisions: FieldValue.increment(1),
+                    });
+                    revisedAt = now.toISOString();
+                } else {
+                    revisedAt = saved.revisedAt?.toDate?.().toISOString() ?? null;
                 }
             }
         } else {
@@ -345,6 +379,7 @@ const getAnalyticsReport = async ({
         selected: {
             closed: closedAt !== null,
             closedAt,
+            revisedAt,
             period,
             year: period === "yearly" ? year : null,
             month: period === "monthly" ? month : null,

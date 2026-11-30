@@ -58,11 +58,13 @@ const getDonationHistory = async (
         return {
             donationDate: record.donationDate,
             donationType: record.donationType,
-            title: event?.title ?? "",
+            title: event?.title ?? (record.donationType === "imported" ? "Past donation" : ""),
             location: event
                 ? `${event.venue} · ${event.municipality}`
+                : record.donationType === "imported"
+                ? record.place || ""
                 : "",
-            eventStatus: event?.status ?? "",
+            eventStatus: event?.status ?? (record.donationType === "imported" ? "completed" : ""),
         };
     });
 
