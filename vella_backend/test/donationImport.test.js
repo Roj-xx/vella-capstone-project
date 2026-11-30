@@ -50,7 +50,6 @@ const query = (name, filters = [], max = Infinity) => ({
 });
 
 const rewardsCalls = [];
-const reopened = [];
 const fake = (path, exports) => {
     require.cache[require.resolve(path)] = { id: path, filename: path, loaded: true, exports };
 };
@@ -72,15 +71,13 @@ fake("../src/config/firebase", {
 fake("../src/services/rewardsService", {
     refreshDonorRewards: async (uid, options) => void rewardsCalls.push([uid, options]),
 });
-const real = require("../src/services/analyticsService.js");
-fake("../src/services/analyticsService.js", { ...real, reopenMonth: async (month) => void reopened.push(month) });
 
 const { importDonations, undoDonationImport } = require("../src/services/donationImportService");
 const { undoDonorImport, listDonorImports } = require("../src/services/donorImportService");
 
 const reset = () => {
     for (const key of Object.keys(store)) delete store[key];
-    rewardsCalls.length = reopened.length = 0;
+    rewardsCalls.length = 0;
     table("users").set("ML-1", { role: "mobile_user", profile: { mobileNumber: "09171234567", dateOfBirth: "1990-03-05" } });
     table("donors").set("ML-1", { donorId: "VL-2026-0011", lastDonationDate: null });
     table("users").set("ML-2", { role: "mobile_user", profile: { mobileNumber: "09181234567", dateOfBirth: "1985-01-02" } });
@@ -111,7 +108,6 @@ test("past donations are saved as verified imported records and update the donor
     assert.ok(donor.nextEligibleDonationDate instanceof Date);
 
     assert.deepEqual(rewardsCalls, [["ML-1", { notify: false, includeReferrer: false }]]);
-    assert.deepEqual(reopened.sort(), ["2026-07", "2026-10"]);
     assert.equal(table("donorImports").get("batch-hist-1").kind, "donations");
     assert.equal(table("donorImports").get("batch-hist-1").importedCount, 2);
 });
@@ -162,7 +158,7 @@ test("undo removes the batch and puts dates, rewards and reports back", async ()
         { rowNumber: 3, donorId: "VL-2026-0012", donationDate: "2026-11-25" },
     ]);
     assert.equal(table("donors").get("ML-1").lastDonationDate, "2026-10-05");
-    rewardsCalls.length = reopened.length = 0;
+    rewardsCalls.length = 0;
 
     const result = await undoDonorImport("staff-1", "batch-hist-1"); // delegates by batch kind
     assert.equal(result.deleted, 2);
@@ -172,7 +168,6 @@ test("undo removes the batch and puts dates, rewards and reports back", async ()
     assert.equal(table("donors").get("ML-2").lastDonationDate, "2026-11-20"); // back to what it was
     assert.deepEqual(rewardsCalls.map((c) => c[0]).sort(), ["ML-1", "ML-2"]);
     assert.ok(rewardsCalls.every((c) => c[1].notify === false));
-    assert.deepEqual(reopened.sort(), ["2026-10", "2026-11"]);
     assert.equal(table("donorImports").get("batch-hist-1").undoneCount, 2);
 });
 

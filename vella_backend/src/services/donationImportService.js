@@ -7,7 +7,6 @@
 const { db, FieldValue } = require("../config/firebase");
 const { calculateNextEligibleDate } = require("../helpers/donorHelpers");
 const { refreshDonorRewards } = require("./rewardsService");
-const { reopenMonth } = require("./analyticsService");
 const { normalizeMobileNumber, normalizeDateOfBirth } = require("./accountLinkService");
 
 const BATCH_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -169,7 +168,6 @@ const importDonations = async (adminUid, { batchId, rows, fileName } = {}) => {
             }
             await refreshDonorRewards(uid, { notify: false, includeReferrer: false }).catch(() => {});
         }
-        await Promise.all([...new Set(fresh.map((item) => item.donationDate.slice(0, 7)))].map(reopenMonth));
     }
 
     return { batchId, imported, skipped };
@@ -210,7 +208,6 @@ const undoDonationImport = async (adminUid, batchId) => {
         }
         await refreshDonorRewards(uid, { notify: false, includeReferrer: false }).catch(() => {});
     }
-    await Promise.all([...new Set(records.map((record) => sameDay(record.donationDate).slice(0, 7)))].map(reopenMonth));
 
     await db.collection("donorImports").doc(batchId).set(
         {
