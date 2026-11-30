@@ -66,7 +66,7 @@ const trailingNumber = (id) => {
   return match ? Number(match[1]) : null;
 };
 
-const importDonors = async (adminUid, { batchId, rows, fileName } = {}) => {
+const importDonors = async (adminUid, { batchId, rows, fileName, groupId } = {}) => {
     if (!BATCH_ID.test(String(batchId ?? ""))) throw httpError(400, "Invalid import id.");
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_ROWS) {
         throw httpError(400, `Send between 1 and ${MAX_ROWS} rows at a time.`);
@@ -185,6 +185,8 @@ const importDonors = async (adminUid, { batchId, rows, fileName } = {}) => {
                         ? {}
                         : {
                               kind: "donors",
+                              // Ties this batch to the past-donation batch of the same file.
+                              ...(BATCH_ID.test(String(groupId ?? "")) ? { groupId } : {}),
                               createdAt: FieldValue.serverTimestamp(),
                               fileName: typeof fileName === "string" ? fileName.trim().slice(0, 200) : "",
                           }),
@@ -302,6 +304,7 @@ const listDonorImports = async () => {
             return {
                 batchId: doc.id,
                 kind,
+                groupId: data.groupId || null,
                 fileName: data.fileName || "",
                 createdAt: iso(data.createdAt),
                 createdByName: (profile && buildFullName(profile)) || creator?.data?.().email || "Staff",
