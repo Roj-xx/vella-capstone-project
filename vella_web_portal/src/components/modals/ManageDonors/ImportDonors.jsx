@@ -6,6 +6,7 @@ import { downloadExcel } from "../../../lib/exportUtils";
 import {
   IMPORT_CHUNK,
   MAX_IMPORT_ROWS,
+  checkDonations,
   checkRows,
   downloadTemplate,
   readImportFile,
@@ -31,9 +32,11 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
   const [step, setStep] = useState("choose"); // choose | preview | importing | done | history
   const [fileName, setFileName] = useState("");
   const [checked, setChecked] = useState([]);
+  const [donationsChecked, setDonationsChecked] = useState([]); // past donations from the "Donations" sheet
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState(null); // { batchId, imported, skipped, failure }
+  // { batchId, imported, skipped, donationBatchId, donationsImported, donationSkipped, failure }
+  const [result, setResult] = useState(null);
   const [undo, setUndo] = useState({ asking: false, busy: false, outcome: null });
   const [preparing, setPreparing] = useState(false);
   const [authorized, setAuthorized] = useState(false); // staff confirmed they may import this data
@@ -45,11 +48,19 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
 
   const ready = checked.filter((item) => !item.errors.length);
   const problems = checked.filter((item) => item.errors.length);
+  const readyDonations = donationsChecked.filter((item) => !item.errors.length);
+  const donationProblems = donationsChecked.filter((item) => item.errors.length);
+  const importLabel = [
+    ready.length && `${ready.length} donor${ready.length === 1 ? "" : "s"}`,
+    readyDonations.length && `${readyDonations.length} past donation${readyDonations.length === 1 ? "" : "s"}`,
+  ].filter(Boolean).join(" and ");
+
+  const totalReady = ready.length + readyDonations.length;
 
   const close = () => {
     if (step === "importing" || undo.busy) return;
     if (result?.imported) onImported?.(result.imported);
-    else if (changedRef.current) onDonorsChanged?.();
+    else if (changedRef.current || result?.donationsImported) onDonorsChanged?.();
     onClose();
   };
 
@@ -72,9 +83,10 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
     if (!file) return;
     setError("");
     try {
-      const { rows } = await readImportFile(file);
+      const { rows, donations } = await readImportFile(file);
       setFileName(file.name);
       setChecked(checkRows(rows));
+      setDonationsChecked(checkDonations(donations));
       setAuthorized(false);
       setStep("preview");
     } catch (readError) {
@@ -84,24 +96,43 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
 
   const runImport = async () => {
     const batchId = crypto.randomUUID();
-    const outcome = { batchId, imported: 0, skipped: [], failure: "" };
+    const donationBatchId = crypto.randomUUID();
+    const outcome = {
+      batchId, imported: 0, skipped: [],
+      donationBatchId, donationsImported: 0, donationSkipped: [],
+      failure: "",
+    };
+    let done = 0;
     setStep("importing");
     setProgress(0);
-    try {
-      for (let start = 0; start < ready.length; start += IMPORT_CHUNK) {
-        const chunk = ready.slice(start, start + IMPORT_CHUNK);
-        const response = await api.post("/donor-applications/import", {
-          batchId,
-          fileName,
-          rows: chunk.map((item) => item.row),
-        });
+    // Sends items in chunks; progress counts the donors and the donations together.
+    const send = async (path, id, items, imported, skipped) => {
+      for (let start = 0; start < items.length; start += IMPORT_CHUNK) {
+        const chunk = items.slice(start, start + IMPORT_CHUNK);
+        const response = await api.post(path, { batchId: id, fileName, rows: chunk.map((item) => item.row) });
         const data = response.data?.data || {};
-        outcome.imported += data.imported?.length || 0;
-        outcome.skipped.push(...(data.skipped || []));
-        setProgress(Math.min(start + chunk.length, ready.length));
+        imported(data.imported?.length || 0);
+        skipped.push(...(data.skipped || []));
+        done += chunk.length;
+        setProgress(done);
       }
+    };
+    try {
+      await send("/donor-applications/import", batchId, ready, (n) => (outcome.imported += n), outcome.skipped);
     } catch (importError) {
       outcome.failure = messageOf(importError, "The import stopped unexpectedly.");
+      if (readyDonations.length) outcome.failure += " The past donations were not imported.";
+    }
+    // Past donations point at donors, so they only go in after the donors part worked.
+    if (!outcome.failure && readyDonations.length) {
+      try {
+        await send(
+          "/donor-applications/import-donations", donationBatchId, readyDonations,
+          (n) => (outcome.donationsImported += n), outcome.donationSkipped
+        );
+      } catch (importError) {
+        outcome.failure = `Past donations: ${messageOf(importError, "The import stopped unexpectedly.")}`;
+      }
     }
     setResult(outcome);
     setUndo({ asking: false, busy: false, outcome: null });
@@ -110,11 +141,24 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
 
   const runUndo = async () => {
     setUndo({ asking: false, busy: true, outcome: null });
+    const out = { removed: 0, kept: 0, donationsRemoved: 0, donationsKept: 0 };
     try {
-      const response = await api.post("/donor-applications/import/undo", { batchId: result.batchId });
-      const data = response.data?.data || {};
-      setUndo({ asking: false, busy: false, outcome: { removed: data.deleted || 0, kept: data.kept?.length || 0 } });
-      setResult((current) => ({ ...current, imported: Math.max(0, current.imported - (data.deleted || 0)) }));
+      // Donations first: donors that still have donation records are kept by the server.
+      if (result.donationsImported > 0) {
+        const response = await api.post("/donor-applications/import/undo", { batchId: result.donationBatchId });
+        const data = response.data?.data || {};
+        out.donationsRemoved = data.deleted || 0;
+        out.donationsKept = data.kept?.length || 0;
+        setResult((current) => ({ ...current, donationsImported: Math.max(0, current.donationsImported - out.donationsRemoved) }));
+      }
+      if (result.imported > 0) {
+        const response = await api.post("/donor-applications/import/undo", { batchId: result.batchId });
+        const data = response.data?.data || {};
+        out.removed = data.deleted || 0;
+        out.kept = data.kept?.length || 0;
+        setResult((current) => ({ ...current, imported: Math.max(0, current.imported - out.removed) }));
+      }
+      setUndo({ asking: false, busy: false, outcome: out });
     } catch (undoError) {
       setUndo({ asking: false, busy: false, outcome: { error: messageOf(undoError, "Could not undo the import.") } });
     }
@@ -153,22 +197,33 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
   };
 
   const downloadSkipped = () => {
-    const rows = [
-      ...problems.map((item) => [item.rowNumber, item.name, item.errors.join(" ")]),
-      ...(result?.skipped || []).map((item) => {
-        const name = checked.find((row) => row.rowNumber === item.rowNumber)?.name || "—";
-        return [item.rowNumber, name, item.reason];
-      }),
-    ].sort((a, b) => a[0] - b[0]);
+    const rows = skippedRows.map((item) => [item.sheet, item.rowNumber, item.name, item.reason]);
     downloadExcel({
       fileName: "vella-donor-import-skipped.xlsx",
       sheetName: "Skipped",
-      headers: ["Row", "Name", "Reason"],
+      headers: ["Sheet", "Row", "Name", "Reason"],
       rows,
     });
   };
 
-  const skippedCount = problems.length + (result?.skipped.length || 0);
+  // Rows with errors plus rows the server skipped, from both sheets.
+  const skippedRows = [
+    ...problems.map((item) => ({ sheet: "Donors", rowNumber: item.rowNumber, name: item.name, reason: item.errors.join(" ") })),
+    ...(result?.skipped || []).map((item) => ({
+      sheet: "Donors",
+      rowNumber: item.rowNumber,
+      name: checked.find((row) => row.rowNumber === item.rowNumber)?.name || "—",
+      reason: item.reason,
+    })),
+    ...donationProblems.map((item) => ({ sheet: "Donations", rowNumber: item.rowNumber, name: item.label, reason: item.errors.join(" ") })),
+    ...(result?.donationSkipped || []).map((item) => ({
+      sheet: "Donations",
+      rowNumber: item.rowNumber,
+      name: donationsChecked.find((row) => row.rowNumber === item.rowNumber)?.label || "—",
+      reason: item.reason,
+    })),
+  ].sort((a, b) => (a.sheet === b.sheet ? a.rowNumber - b.rowNumber : a.sheet < b.sheet ? -1 : 1));
+  const skippedCount = skippedRows.length;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
@@ -192,7 +247,8 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
             <div className="space-y-4">
               <ol className="list-decimal pl-5 space-y-1.5">
                 <li>Download the template and fill in one donor per row. Most columns are dropdowns, so you pick values instead of typing them.</li>
-                <li>Upload the file (.xlsx, .xls or .csv, up to {MAX_IMPORT_ROWS} rows and 5 MB).</li>
+                <li>Optional: put each donor&apos;s past donations on the Donations sheet of the same file.</li>
+                <li>Upload the file (.xlsx, .xls or .csv, up to {MAX_IMPORT_ROWS} rows per sheet and 5 MB).</li>
                 <li>Review the preview. Nothing is saved until you click Import.</li>
               </ol>
               <p className="text-xs text-slate-500">
@@ -240,7 +296,12 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                   <div key={item.batchId} className="border border-slate-200 rounded-2xl p-4 space-y-2">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-bold text-slate-800 break-all">{item.fileName || "Untitled import"}</p>
+                        <p className="font-bold text-slate-800 break-all">
+                          {item.fileName || "Untitled import"}
+                          <span className="ml-2 align-middle rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                            {item.kind === "donations" ? "Past donations" : "Donors"}
+                          </span>
+                        </p>
                         <p className="text-xs text-slate-500">
                           {whenText(item.createdAt)} · by {item.createdByName}
                         </p>
@@ -265,7 +326,8 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                     {mine && historyUndo.asking && (
                       <div className="flex flex-wrap items-center justify-end gap-3 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                         <span className="text-xs text-amber-800 mr-auto">
-                          Remove up to {item.remaining} donor{item.remaining === 1 ? "" : "s"} from this import?
+                          Remove up to {item.remaining} {item.kind === "donations" ? "past donation" : "donor"}
+                          {item.remaining === 1 ? "" : "s"} from this import?
                         </span>
                         <button
                           className={secondary}
@@ -289,15 +351,27 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
           {step === "preview" && (
             <div className="space-y-4">
               <p>
-                <span className="font-bold text-slate-800">{fileName}</span>: {checked.length} rows.{" "}
-                <span className="text-emerald-600 font-bold">{ready.length} ready</span>
-                {problems.length > 0 && <>, <span className="text-red-600 font-bold">{problems.length} with errors</span></>}.
+                <span className="font-bold text-slate-800">{fileName}</span>
+                {checked.length > 0 && (
+                  <>
+                    : {checked.length} {donationsChecked.length ? "donor rows" : "rows"}.{" "}
+                    <span className="text-emerald-600 font-bold">{ready.length} ready</span>
+                    {problems.length > 0 && <>, <span className="text-red-600 font-bold">{problems.length} with errors</span></>}.
+                  </>
+                )}
+                {donationsChecked.length > 0 && (
+                  <>
+                    {checked.length > 0 ? " " : ": "}{donationsChecked.length} past donation rows.{" "}
+                    <span className="text-emerald-600 font-bold">{readyDonations.length} ready</span>
+                    {donationProblems.length > 0 && <>, <span className="text-red-600 font-bold">{donationProblems.length} with errors</span></>}.
+                  </>
+                )}
               </p>
               <p className="text-xs text-slate-500">
                 Check the birthdates and mobile numbers: they must be exact, because donors link their app
                 account with them. Dates like 03/05/1990 are read as month/day/year.
               </p>
-              {problems.length > 0 && (
+              {problems.length + donationProblems.length > 0 && (
                 <p className="text-xs text-slate-500">
                   Rows with errors are not imported. Fix them in your file and import them in a second run.
                 </p>
@@ -314,6 +388,8 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                   protected by the Data Privacy Act.
                 </span>
               </label>
+              {checked.length > 0 && donationsChecked.length > 0 && <p className="font-bold text-slate-800">Donors</p>}
+              {checked.length > 0 && (
               <div className="border border-slate-200 rounded-2xl overflow-hidden">
                 <div className="max-h-80 overflow-y-auto">
                   <table className="w-full text-left text-xs">
@@ -346,22 +422,61 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                   </table>
                 </div>
               </div>
+              )}
               {checked.length > PREVIEW_LIMIT && (
                 <p className="text-xs text-slate-500">Showing the first {PREVIEW_LIMIT} rows. All rows are checked.</p>
+              )}
+              {donationsChecked.length > 0 && (
+                <>
+                  {checked.length > 0 && <p className="font-bold text-slate-800">Past donations</p>}
+                  <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div className="max-h-80 overflow-y-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 text-slate-500 sticky top-0">
+                          <tr>
+                            <th className="px-3 py-2 w-14">Row</th>
+                            <th className="px-3 py-2">Donor</th>
+                            <th className="px-3 py-2">Date</th>
+                            <th className="px-3 py-2">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {donationsChecked.slice(0, PREVIEW_LIMIT).map((item) => (
+                            <tr key={item.rowNumber} className="border-t border-slate-100 align-top">
+                              <td className="px-3 py-2">{item.rowNumber}</td>
+                              <td className="px-3 py-2 font-medium text-slate-700 whitespace-nowrap">{item.label}</td>
+                              <td className="px-3 py-2 whitespace-nowrap">{item.date}</td>
+                              <td className="px-3 py-2">
+                                {item.errors.length ? (
+                                  <span className="text-red-600">{item.errors.join(" ")}</span>
+                                ) : (
+                                  <span className="text-emerald-600 font-semibold">Ready</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  {donationsChecked.length > PREVIEW_LIMIT && (
+                    <p className="text-xs text-slate-500">Showing the first {PREVIEW_LIMIT} past donation rows. All rows are checked.</p>
+                  )}
+                </>
               )}
             </div>
           )}
 
           {step === "importing" && (
             <div className="py-10 text-center space-y-3">
-              <p className="font-bold text-slate-800">Importing donors...</p>
+              <p className="font-bold text-slate-800">Importing {importLabel.replace(/^\d+ /, "").replace(/ and \d+ /, " and ")}...</p>
               <div className="h-2 bg-slate-100 rounded-full overflow-hidden max-w-sm mx-auto">
                 <div
                   className="h-full bg-[#870013] transition-all"
-                  style={{ width: `${ready.length ? (progress / ready.length) * 100 : 0}%` }}
+                  style={{ width: `${totalReady ? (progress / totalReady) * 100 : 0}%` }}
                 />
               </div>
-              <p className="text-xs text-slate-500">{progress} of {ready.length}. Keep this window open.</p>
+              <p className="text-xs text-slate-500">{progress} of {totalReady}. Keep this window open.</p>
             </div>
           )}
 
@@ -370,12 +485,15 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
               <p className="flex items-start gap-2 text-base font-bold text-slate-800">
                 <FiCheckCircle className="mt-1 text-emerald-600 shrink-0" />
                 {result.imported} donor{result.imported === 1 ? "" : "s"} imported
+                {donationsChecked.length > 0 && (
+                  <>, {result.donationsImported} past donation{result.donationsImported === 1 ? "" : "s"} imported</>
+                )}
                 {skippedCount > 0 && <span className="text-slate-500 font-semibold">, {skippedCount} skipped</span>}
               </p>
               {result.failure && (
                 <p className="flex items-start gap-2 text-red-600 font-medium">
                   <FiAlertCircle className="mt-0.5 shrink-0" />
-                  The import stopped early: {result.failure} Donors imported before this are saved; you can undo
+                  The import stopped early: {result.failure} Rows imported before this are saved; you can undo
                   them below.
                 </p>
               )}
@@ -383,17 +501,14 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                 <div className="border border-slate-200 rounded-2xl max-h-56 overflow-y-auto">
                   <table className="w-full text-left text-xs">
                     <tbody>
-                      {[
-                        ...problems.map((item) => ({ rowNumber: item.rowNumber, reason: item.errors.join(" ") })),
-                        ...result.skipped,
-                      ]
-                        .sort((a, b) => a.rowNumber - b.rowNumber)
-                        .map((item) => (
-                          <tr key={`${item.rowNumber}-${item.reason}`} className="border-t first:border-t-0 border-slate-100">
-                            <td className="px-3 py-2 w-14">Row {item.rowNumber}</td>
-                            <td className="px-3 py-2 text-slate-600">{item.reason}</td>
-                          </tr>
-                        ))}
+                      {skippedRows.map((item) => (
+                        <tr key={`${item.sheet}-${item.rowNumber}-${item.reason}`} className="border-t first:border-t-0 border-slate-100">
+                          <td className="px-3 py-2 w-14 whitespace-nowrap">
+                            {item.sheet === "Donations" ? "Past donation, row" : "Row"} {item.rowNumber}
+                          </td>
+                          <td className="px-3 py-2 text-slate-600">{item.reason}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -402,7 +517,11 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
               {undo.outcome && !undo.outcome.error && (
                 <p className="text-slate-700 font-medium">
                   Undo finished: {undo.outcome.removed} removed
-                  {undo.outcome.kept > 0 && `, ${undo.outcome.kept} kept because they linked an app account or have activity`}.
+                  {undo.outcome.kept > 0 && `, ${undo.outcome.kept} kept because they linked an app account or have activity`}
+                  {donationsChecked.length > 0 &&
+                    `; ${undo.outcome.donationsRemoved} past donation${undo.outcome.donationsRemoved === 1 ? "" : "s"} removed${
+                      undo.outcome.donationsKept > 0 ? `, ${undo.outcome.donationsKept} kept` : ""
+                    }`}.
                 </p>
               )}
             </div>
@@ -419,16 +538,16 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
           )}
           {step === "preview" && (
             <>
-              <button className={secondary} onClick={() => { setStep("choose"); setChecked([]); }}>Back</button>
-              <button className={primary} style={primaryStyle} disabled={!ready.length || !authorized} onClick={runImport}>
-                Import {ready.length} donor{ready.length === 1 ? "" : "s"}
+              <button className={secondary} onClick={() => { setStep("choose"); setChecked([]); setDonationsChecked([]); }}>Back</button>
+              <button className={primary} style={primaryStyle} disabled={!totalReady || !authorized} onClick={runImport}>
+                Import {importLabel}
               </button>
             </>
           )}
           {step === "done" && (
             <>
               {skippedCount > 0 && <button className={secondary} onClick={downloadSkipped}><FiDownload /> Skipped rows</button>}
-              {result.imported > 0 && !undo.asking && !undo.outcome && (
+              {(result.imported > 0 || result.donationsImported > 0) && !undo.asking && !undo.outcome && (
                 <button className={secondary} disabled={undo.busy} onClick={() => setUndo({ ...undo, asking: true })}>
                   Undo this import
                 </button>
@@ -436,7 +555,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
               {undo.asking && (
                 <>
                   <span className="text-xs text-slate-500 mr-auto">
-                    Removes these donors, except anyone who linked an app account or has activity.
+                    Removes these {donationsChecked.length > 0 ? "past donations, then the donors" : "donors"}, except anyone who linked an app account or has activity.
                   </span>
                   <button className={secondary} onClick={() => setUndo({ ...undo, asking: false })}>Keep them</button>
                   <button className={primary} style={primaryStyle} onClick={runUndo}>Yes, undo import</button>

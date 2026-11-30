@@ -52,9 +52,10 @@ const computeRewards = async (uid, userData) => {
     ]);
 
     const referredUids = referredSnap.docs.map((doc) => doc.id);
+    // Past donations imported from a spreadsheet never count as a referral.
     const referredRecords = recordsOf(
         await batchWhereIn("donationRecords", "donorUid", referredUids)
-    );
+    ).filter((r) => r.donationType !== "imported");
     const referrals = referredUids.map((referredUid) => {
         const firstVerified = donationItems(
             referredRecords.filter((r) => r.donorUid === referredUid)
@@ -279,9 +280,14 @@ const getVerifiedDonations = async (uid) => {
         return {
             sequenceNo: index + 1,
             date: toDay(record.donationDate),
-            type: record.donationType === "drive" ? "donation_drive" : "blood_request",
-            title: event?.title ?? "",
-            location: event?.venue ?? "",
+            type:
+                record.donationType === "drive"
+                    ? "donation_drive"
+                    : record.donationType === "imported"
+                    ? "past_donation"
+                    : "blood_request",
+            title: event?.title ?? (record.donationType === "imported" ? "Past donation" : ""),
+            location: event?.venue ?? (record.donationType === "imported" ? record.place || "" : ""),
             municipality: event?.municipality ?? "",
             verifiedBy: buildFullName(verifiers[record.verifiedBy]?.profile) || null,
         };

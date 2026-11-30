@@ -1,5 +1,6 @@
 const { successResponse, errorResponse } = require("../helpers/response");
 const { importDonors, undoDonorImport, listDonorImports } = require("../services/donorImportService");
+const { importDonations } = require("../services/donationImportService");
 
 const importDonorsController = async (req, res) => {
     try {
@@ -27,4 +28,18 @@ const listDonorImportsController = async (req, res) => {
     }
 };
 
-module.exports = { importDonorsController, undoDonorImportController, listDonorImportsController };
+const importDonationsController = async (req, res) => {
+    try {
+        const result = await importDonations(req.user.uid, req.body);
+        return successResponse(res, 200, "Donation import processed.", result);
+    } catch (error) {
+        return errorResponse(res, error.status || 400, error.message);
+    }
+};
+
+module.exports = {
+    importDonorsController,
+    importDonationsController,
+    undoDonorImportController,
+    listDonorImportsController,
+};

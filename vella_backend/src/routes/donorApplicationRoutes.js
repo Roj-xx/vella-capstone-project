@@ -16,6 +16,7 @@ const {
 
 const {
     importDonorsController,
+    importDonationsController,
     undoDonorImportController,
     listDonorImportsController,
 } = require("../controllers/donorImportController");
@@ -34,6 +35,14 @@ router.post(
     firebaseAuth,
     adminAuth,
     importDonorsController
+);
+
+// Past donation history for existing donors (up to 100 rows per request).
+router.post(
+    "/import-donations",
+    firebaseAuth,
+    adminAuth,
+    importDonationsController
 );
 
 router.post(

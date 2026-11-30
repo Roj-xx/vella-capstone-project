@@ -79,10 +79,35 @@ const listRule = (formula, title, message) => ({
   error: message,
 });
 
+const dateRule = (title) => ({
+  type: "date",
+  operator: "between",
+  allowBlank: true,
+  formulae: ["DATE(1900,1,2)", "TODAY()"],
+  showErrorMessage: true,
+  errorStyle: "stop",
+  errorTitle: title,
+  error: "Enter a real date that is not in the future, like 1990-03-05.",
+});
+
+const mobileRule = (cell) => ({
+  type: "custom",
+  allowBlank: true,
+  formulae: [`AND(LEN(${cell})=11,LEFT(${cell},2)="09",ISNUMBER(--${cell}))`],
+  showErrorMessage: true,
+  errorStyle: "stop",
+  errorTitle: "Mobile number",
+  error: "Use 11 digits starting with 09, like 09171234567.",
+});
+
+// Column headings of the Donations sheet (past blood donations).
+const DONATION_LABELS = ["Donor ID", "Mobile number", "Birthdate", "Donation date", "Place", "Note"];
+
 // labels: the column headings, in order (see FIELDS in donorImport.js).
 export const buildTemplateWorkbook = (ExcelJS, labels) => {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Donors", { views: [{ state: "frozen", ySplit: 1 }] });
+  const donations = workbook.addWorksheet("Donations", { views: [{ state: "frozen", ySplit: 1 }] });
   const help = workbook.addWorksheet("Instructions");
   const lists = workbook.addWorksheet("Lists", { state: "hidden" });
   writeLists(workbook, lists);
@@ -131,29 +156,35 @@ export const buildTemplateWorkbook = (ExcelJS, labels) => {
     sheet.getCell(`${J}${r}`).dataValidation = listRule(`INDIRECT($${hProvince}${r})`, "City/Municipality", "Pick the Province first, then a city or municipality from the list.");
     sheet.getCell(`${K}${r}`).dataValidation = listRule(`INDIRECT($${hCity}${r})`, "Barangay", "Pick the City/Municipality first, then a barangay from the list.");
 
-    const dateRule = (title) => ({
-      type: "date",
-      operator: "between",
-      allowBlank: true,
-      formulae: ["DATE(1900,1,2)", "TODAY()"],
-      showErrorMessage: true,
-      errorStyle: "stop",
-      errorTitle: title,
-      error: "Enter a real date that is not in the future, like 1990-03-05.",
-    });
     sheet.getCell(`${E}${r}`).dataValidation = dateRule("Birthdate");
     sheet.getCell(`${N}${r}`).dataValidation = dateRule("Last donation date");
 
-    sheet.getCell(`${G}${r}`).dataValidation = {
+    sheet.getCell(`${G}${r}`).dataValidation = mobileRule(`${G}${r}`);
+
+    donations.getCell(`B${r}`).numFmt = "@";
+    donations.getCell(`C${r}`).numFmt = "yyyy-mm-dd";
+    donations.getCell(`D${r}`).numFmt = "yyyy-mm-dd";
+    donations.getCell(`A${r}`).dataValidation = {
       type: "custom",
       allowBlank: true,
-      formulae: [`AND(LEN(${G}${r})=11,LEFT(${G}${r},2)="09",ISNUMBER(--${G}${r}))`],
+      formulae: [`OR(LEN(A${r})=0,LEFT(UPPER(A${r}),3)="VL-")`],
       showErrorMessage: true,
       errorStyle: "stop",
-      errorTitle: "Mobile number",
-      error: "Use 11 digits starting with 09, like 09171234567.",
+      errorTitle: "Donor ID",
+      error: "Use the donor ID like VL-2026-0011, or leave it blank and fill Mobile number and Birthdate.",
     };
+    donations.getCell(`B${r}`).dataValidation = mobileRule(`B${r}`);
+    donations.getCell(`C${r}`).dataValidation = dateRule("Birthdate");
+    donations.getCell(`D${r}`).dataValidation = dateRule("Donation date");
   }
+
+  donations.getRow(1).values = DONATION_LABELS;
+  DONATION_LABELS.forEach((label, index) => {
+    const cell = donations.getRow(1).getCell(index + 1);
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = HEADER_FILL;
+    donations.getColumn(index + 1).width = label === "Place" || label === "Note" ? 30 : 16;
+  });
 
   const lines = [
     "How to fill in the Donors sheet",
@@ -169,6 +200,14 @@ export const buildTemplateWorkbook = (ExcelJS, labels) => {
     "",
     "Example row:",
     "Juan | Santos | Dela Cruz | (blank) | 1990-03-05 | Male | 09171234567 | Region IV-B (MIMAROPA) | Marinduque | Boac (Capital) | Agot | O+ | First time | (blank)",
+    "",
+    "How to fill in the Donations sheet (past blood donations, optional)",
+    "",
+    "- One row per past donation, starting at row 2. Do not change the column names in row 1.",
+    "- Identify the donor by Donor ID (like VL-2026-0011), or by Mobile number + Birthdate. The donor must already exist or be in the Donors sheet of the same file.",
+    "- Donation date is required: a real date such as 2024-06-15 (not in the future).",
+    "- Place and Note are optional.",
+    "- Up to 1,000 donations per file.",
   ];
   lines.forEach((line, i) => (help.getCell(`A${i + 1}`).value = line));
   help.getCell("A1").font = { bold: true, size: 14 };

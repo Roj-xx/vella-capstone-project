@@ -162,12 +162,15 @@ const attendanceByMonth = (items, getDate) => {
 const buildTrend = (records, year) => {
     const drives = ZERO_MONTHS();
     const requests = ZERO_MONTHS();
+    const imported = ZERO_MONTHS(); // past donations added from a spreadsheet
 
     records.forEach((record) => {
         const month = monthIndexOf(record.donationDate);
         if (month < 0) return;
         if (record.donationType === "drive") {
             drives[month] = (drives[month] || 0) + 1;
+        } else if (record.donationType === "imported") {
+            imported[month] = (imported[month] || 0) + 1;
         } else {
             requests[month] = (requests[month] || 0) + 1;
         }
@@ -180,8 +183,9 @@ const buildTrend = (records, year) => {
         months: MONTH_LABELS,
         drives,
         requests,
+        imported,
         combined: drives.map((v, i) =>
-            v != null || requests[i] != null
+            v != null || requests[i] != null || imported[i] != null
                 ? (v || 0) + (requests[i] || 0)
                 : null
         ),
@@ -369,6 +373,13 @@ const getAnalyticsReport = async ({
     };
 };
 
+// Un-freezes a closed month (yearMonth is "YYYY-MM") so its report is rebuilt
+// from the current records on the next view. Used when donations dated in that
+// month are added or removed after it closed.
+const reopenMonth = async (yearMonth) => {
+    await db.collection("reportPeriods").doc(yearMonth).delete();
+};
+
 // Closes a finished month if nobody has opened its report yet (called from the
     // staff alert check, which runs while staff use the portal).
 const closeMonthIfDue = async (year, month, now = new Date()) => {
@@ -380,6 +391,7 @@ const closeMonthIfDue = async (year, month, now = new Date()) => {
 };
 
 module.exports = {
+    reopenMonth,
     isMonthClosable,
     projectMonthEnd,
     closeMonthIfDue,

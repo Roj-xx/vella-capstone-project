@@ -25,7 +25,17 @@ const FIELDS = [
   { key: "lastDonationDate", label: "Last donation date", aliases: ["lastdonationdate", "lastdonation", "lastdonated"] },
 ];
 
-const DATE_FIELDS = new Set(["dateOfBirth", "lastDonationDate"]);
+// Columns of the optional "Donations" sheet (past blood donations).
+const DONATION_FIELDS = [
+  { key: "donorId", label: "Donor ID", aliases: ["donorid", "id", "donoruid"] },
+  { key: "mobileNumber", label: "Mobile number", aliases: ["mobilenumber", "mobile", "contactnumber", "phone", "phonenumber"] },
+  { key: "dateOfBirth", label: "Birthdate", aliases: ["birthdate", "dateofbirth", "birthday", "dob"] },
+  { key: "donationDate", label: "Donation date", aliases: ["donationdate", "dateofdonation", "date", "donated"] },
+  { key: "place", label: "Place", aliases: ["place", "location", "venue"] },
+  { key: "note", label: "Note", aliases: ["note", "notes", "remarks"] },
+];
+
+const DATE_FIELDS = new Set(["dateOfBirth", "lastDonationDate", "donationDate"]);
 const norm = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const clean = (value) => String(value ?? "").trim().replace(/\s+/g, " ");
 
@@ -54,41 +64,59 @@ const cellValue = (key, value) => {
   return clean(value);
 };
 
-// Returns { rows: [{ rowNumber, ...fields }] }. Throws an Error with a
-// plain-language message when the file can't be used.
-export const readImportFile = async (file) => {
-  if (file.size > MAX_FILE_BYTES) throw new Error("That file is over 5 MB.");
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", raw: true });
-  const sheet = workbook.Sheets.Donors || workbook.Sheets[workbook.SheetNames[0]];
-  if (!sheet) throw new Error("The file has no sheets.");
-
-  const lines = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "", blankrows: false });
-  if (!lines.length) throw new Error("The sheet is empty.");
-
+// Reads one sheet into [{ rowNumber, ...fields }] using the heading aliases.
+const readSheet = (sheet, fields) => {
+  const lines = sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "", blankrows: false }) : [];
   const columns = new Map();
-  lines[0].forEach((heading, index) => {
-    const field = FIELDS.find((f) => f.aliases.includes(norm(heading)));
+  (lines[0] || []).forEach((heading, index) => {
+    const field = fields.find((f) => f.aliases.includes(norm(heading)));
     if (field && !columns.has(field.key)) columns.set(field.key, index);
   });
-  const missing = FIELDS.filter((f) => f.required && !columns.has(f.key)).map((f) => f.label);
-  if (missing.length) throw new Error(`Missing column(s): ${missing.join(", ")}. Use the template.`);
-
   const rows = lines
     .slice(1)
     .map((line, index) => {
       const row = { rowNumber: index + 2 };
-      FIELDS.forEach(({ key }) => {
+      fields.forEach(({ key }) => {
         row[key] = columns.has(key) ? cellValue(key, line[columns.get(key)]) : "";
       });
       return row;
     })
-    .filter((row) => FIELDS.some(({ key }) => row[key] !== ""));
+    .filter((row) => fields.some(({ key }) => row[key] !== ""));
+  return { lines, columns, rows };
+};
 
-  if (!rows.length) throw new Error("No donor rows found under the column names.");
-  if (rows.length > MAX_IMPORT_ROWS) {
-    throw new Error(`That file has ${rows.length} rows. Import up to ${MAX_IMPORT_ROWS} at a time.`);
+const tooMany = (count) => {
+  if (count > MAX_IMPORT_ROWS) {
+    throw new Error(`That file has ${count} rows. Import up to ${MAX_IMPORT_ROWS} at a time.`);
   }
-  return { rows };
+};
+
+// Returns { rows, donations }: donor rows and past-donation rows, each
+// [{ rowNumber, ...fields }]. Throws an Error with a plain-language message
+// when the file can't be used.
+export const readImportFile = async (file) => {
+  if (file.size > MAX_FILE_BYTES) throw new Error("That file is over 5 MB.");
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", raw: true });
+  const donationSheet = workbook.Sheets.Donations;
+  const firstName = workbook.SheetNames[0];
+  const donorSheet = workbook.Sheets.Donors || (firstName && firstName !== "Donations" ? workbook.Sheets[firstName] : null);
+  if (!donorSheet && !donationSheet) throw new Error("The file has no sheets.");
+
+  const donors = readSheet(donorSheet, FIELDS);
+  const donations = readSheet(donationSheet, DONATION_FIELDS).rows;
+
+  if (donorSheet) {
+    const onlySheet = !donationSheet;
+    if (onlySheet && !donors.lines.length) throw new Error("The sheet is empty.");
+    const missing = FIELDS.filter((f) => f.required && !donors.columns.has(f.key)).map((f) => f.label);
+    if (missing.length && (donors.rows.length || onlySheet)) {
+      throw new Error(`Missing column(s): ${missing.join(", ")}. Use the template.`);
+    }
+  }
+  if (!donors.rows.length && !donations.length) throw new Error("No donor rows found under the column names.");
+  tooMany(donors.rows.length);
+  tooMany(donations.length);
+  return { rows: donors.rows, donations };
 };
 
 // --- Checking rows ----------------------------------------------------------
@@ -211,5 +239,51 @@ export const checkRows = (rows) => {
       else seen.set(key, raw.rowNumber);
     }
     return { rowNumber: raw.rowNumber, name: [raw.firstName, raw.lastName].filter(Boolean).join(" ") || "—", errors, row };
+  });
+};
+
+// Checks past-donation rows. The donor is named by Donor ID, or by mobile number
+// plus birthdate (the server finds them, also among donors imported in the same
+// file). Returns [{ rowNumber, label, date, errors, row }].
+export const checkDonations = (rawRows) => {
+  const seen = new Map();
+  return rawRows.map((raw) => {
+    const errors = [];
+    const row = { rowNumber: raw.rowNumber };
+
+    const date = raw.donationDate ? toIsoDate(raw.donationDate) : null;
+    if (!raw.donationDate) errors.push("Donation date is required.");
+    else if (!date) errors.push("Donation date is not a valid date (use YYYY-MM-DD, not in the future).");
+    else row.donationDate = date;
+
+    const donorId = clean(raw.donorId).toUpperCase();
+    if (donorId) {
+      if (/^VL-\d{4}-\d+$/.test(donorId)) row.donorId = donorId;
+      else errors.push("Donor ID must look like VL-2026-0011.");
+    } else {
+      const mobile = raw.mobileNumber ? toMobile(raw.mobileNumber) : null;
+      const birth = raw.dateOfBirth ? toIsoDate(raw.dateOfBirth) : null;
+      if (!raw.mobileNumber && !raw.dateOfBirth) errors.push("Give a Donor ID, or both Mobile number and Birthdate.");
+      else {
+        if (!raw.mobileNumber) errors.push("Mobile number is required when there is no Donor ID.");
+        else if (mobile.error) errors.push(mobile.error);
+        else row.mobileNumber = mobile.value;
+        if (!raw.dateOfBirth) errors.push("Birthdate is required when there is no Donor ID.");
+        else if (!birth) errors.push("Birthdate is not a valid date (use YYYY-MM-DD).");
+        else row.dateOfBirth = birth;
+      }
+    }
+
+    if (raw.place.length > 150) errors.push("Place is over 150 characters.");
+    else if (raw.place) row.place = raw.place;
+    if (raw.note.length > 300) errors.push("Note is over 300 characters.");
+    else if (raw.note) row.note = raw.note;
+
+    if (!errors.length) {
+      const key = `${row.donorId || `${row.mobileNumber}|${row.dateOfBirth}`}|${row.donationDate}`;
+      if (seen.has(key)) errors.push(`Same donation as row ${seen.get(key)}.`);
+      else seen.set(key, raw.rowNumber);
+    }
+    return { rowNumber: raw.rowNumber, label: row.donorId || row.mobileNumber || donorId || clean(raw.mobileNumber) || "—", date: row.donationDate || "—", errors, row };
   });
 };
