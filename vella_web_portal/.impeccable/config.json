@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "createdAt": "2026-11-23T13:49:00.583Z",
+        "reason": "Claude, per user request to fix only if nothing breaks: Montserrat is the landing page brand font across 7 stylesheets from the PR #1 landing redesign; replacing it would change the approved design"
+      }
+    ]
+  }
+}

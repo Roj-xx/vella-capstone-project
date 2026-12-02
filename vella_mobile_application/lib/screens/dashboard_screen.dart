@@ -10,6 +10,7 @@ import 'package:vella_mobileapp/core/utils/app_snackbar.dart';
 import 'package:vella_mobileapp/services/rewards_service.dart';
 
 // Explicit package imports to prevent compilation path analyzer errors
+import 'package:vella_mobileapp/screens/confirm_birthdate_screen.dart';
 import 'package:vella_mobileapp/screens/donation_screen.dart';
 import 'package:vella_mobileapp/screens/profile_screen.dart';
 import 'package:vella_mobileapp/screens/request_screen.dart';
@@ -74,6 +75,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       const LearnScreen(),
       ProfileScreen(onNavigateToTab: _onTap),
     ];
+    // Imported donors with a placeholder birthdate must confirm it (covers
+    // right after linking and any later login).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ConfirmBirthdateScreen.showIfNeeded(context);
+    });
   }
 
   void _onTap(int index) {

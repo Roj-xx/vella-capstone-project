@@ -28,10 +28,39 @@ const bloodTypeOf = (raw) => {
     return value;
 };
 
+const MIN_AGE = 18;
+const MAX_AGE = 65;
+
+// Old paper records have only the donor's age on a reference date. Returns
+// { dateOfBirth } (placeholder Jan 1 of year - age) or { reason }.
+const placeholderBirthdate = (row, today) => {
+    const ageText = text(row.age);
+    if (!ageText) return { reason: "Give a birthdate or an age." };
+    const age = /^\d+$/.test(ageText) ? Number(ageText) : NaN;
+    if (!Number.isInteger(age) || age < MIN_AGE || age > MAX_AGE) {
+        return { reason: `Age must be a whole number from ${MIN_AGE} to ${MAX_AGE}.` };
+    }
+    const reference = isoDate(row.ageReferenceDate, today);
+    if (!reference) return { reason: "The date the age was recorded is missing or not a valid date." };
+    const year = Number(reference.slice(0, 4)) - age;
+    if (year < 1900) return { reason: "Age and date give a birth year before 1900." };
+    return { dateOfBirth: `${year}-01-01` };
+};
+
 // Returns { ok: true, data } or { ok: false, reason }.
 const standardizeDonorRow = (row = {}, today = new Date()) => {
-    const dateOfBirth = isoDate(row.dateOfBirth, today);
-    if (!dateOfBirth) return { ok: false, reason: "Birthdate is not a valid date." };
+    let dateOfBirth = isoDate(row.dateOfBirth, today);
+    let verified = true;
+    if (!dateOfBirth) {
+        // A typed but wrong birthdate stays an error unless an age is given.
+        if (text(row.dateOfBirth) && !text(row.age)) {
+            return { ok: false, reason: "Birthdate is not a valid date." };
+        }
+        const placeholder = placeholderBirthdate(row, today);
+        if (!placeholder.dateOfBirth) return { ok: false, reason: placeholder.reason };
+        dateOfBirth = placeholder.dateOfBirth;
+        verified = false;
+    }
 
     const lastRaw = text(row.lastDonationDate);
     const lastDonationDate = lastRaw ? isoDate(lastRaw, today) : null;
@@ -57,7 +86,9 @@ const standardizeDonorRow = (row = {}, today = new Date()) => {
     });
 
     const check = validateManualDonorCreation(data);
-    return check.isValid ? { ok: true, data } : { ok: false, reason: check.message };
+    if (!check.isValid) return { ok: false, reason: check.message };
+    if (!verified) data.dateOfBirthVerified = false; // only ever written as false
+    return { ok: true, data };
 };
 
 module.exports = { standardizeDonorRow };

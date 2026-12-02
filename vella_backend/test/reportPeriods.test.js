@@ -149,3 +149,19 @@ test("past donations count in the monthly trend as their own series and in the c
     assert.equal(report.trend.combined[9], 1); // October: one drive donation
     assert.equal(report.summary.totalCollected, 3); // units in the period count all of them
 });
+
+test("available report years include years with verified donation records", async () => {
+    reset();
+    table("donationDrives").set("d1", { driveDate: "2026-01-15" });
+    table("bloodRequests").set("r1", { requestDate: "2025-02-15" });
+    donate("p1", "u1", "2024-06-10");
+    table("donationRecords").set("unverified", {
+        donationDate: "2023-06-10",
+        bloodStatus: "pending",
+        donationType: "imported",
+    });
+
+    const report = await getAnalyticsReport({ period: "yearly", year: 2026, now: at("2026-12-20") });
+
+    assert.deepEqual(report.filters.availableYears, [2026, 2025, 2024]);
+});

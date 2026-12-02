@@ -336,3 +336,80 @@ test("a freed number that is somehow still in use is never overwritten", async (
     assert.deepEqual(table("users").get(`ML-${year}-0021`), { profile: { firstName: "KEEP" } });
     assert.equal(numbersOf().donor.donorCounter, 10);
 });
+
+// ---- age-only (unverified birthdate) rows ----
+const ageRow = (overrides = {}) =>
+    row({ dateOfBirth: "", age: "34", ageReferenceDate: "2024-06-10", ...overrides });
+
+test("age-only row gets a Jan 1 placeholder from the reference year and is flagged unverified", () => {
+    const { ok, data } = standardizeDonorRow(ageRow());
+    assert.equal(ok, true);
+    assert.equal(data.dateOfBirth, "1990-01-01");
+    assert.equal(data.dateOfBirthVerified, false);
+    assert.equal(standardizeDonorRow(ageRow({ age: 34 })).data.dateOfBirth, "1990-01-01");
+});
+
+test("a real birthdate wins over age and stays verified (no flag written)", () => {
+    const { ok, data } = standardizeDonorRow(ageRow({ dateOfBirth: "1/5/2000" }));
+    assert.equal(ok, true);
+    assert.equal(data.dateOfBirth, "2000-01-05");
+    assert.equal("dateOfBirthVerified" in data, false);
+});
+
+test("bad age rows say why", () => {
+    const reason = (overrides) => standardizeDonorRow(ageRow(overrides)).reason;
+    assert.match(reason({ age: "" }), /birthdate or an age/);
+    for (const age of ["17", "66", "abc", "34.5", "-20", "0"]) assert.match(reason({ age }), /whole number from 18 to 65/);
+    assert.match(reason({ ageReferenceDate: "" }), /date the age was recorded/);
+    assert.match(reason({ ageReferenceDate: "nope" }), /date the age was recorded/);
+    assert.match(reason({ ageReferenceDate: "2999-01-01" }), /date the age was recorded/);
+    assert.match(reason({ ageReferenceDate: "1930-01-01", age: "40" }), /before 1900/);
+    assert.match(reason({ dateOfBirth: "13/45/2000", age: "" }), /Birthdate/);
+});
+
+test("age-only import saves the flag only on unverified donors; real-DOB donors are unchanged", async () => {
+    reset();
+    const result = await importDonors("staff-1", {
+        batchId: "batch-0002",
+        rows: [
+            { rowNumber: 2, ...ageRow() },
+            { rowNumber: 3, ...row({ firstName: "Ana", mobileNumber: "09181234567" }) },
+            { rowNumber: 4, ...ageRow({ firstName: "Bad", mobileNumber: "09191234567", age: "12" }) },
+        ],
+    });
+    assert.equal(result.imported.length, 2);
+    assert.equal(result.skipped.length, 1);
+    assert.equal(result.skipped[0].rowNumber, 4);
+    const [a, b] = result.imported.map((item) => table("users").get(item.uid).profile);
+    assert.equal(a.dateOfBirth, "1990-01-01");
+    assert.equal(a.dateOfBirthVerified, false);
+    assert.equal("dateOfBirthVerified" in b, false);
+});
+
+test("re-importing the same age-only file is detected as already existing", async () => {
+    reset();
+    await importDonors("staff-1", { batchId: "batch-0003", rows: [ageRow()] });
+    const again = await importDonors("staff-1", { batchId: "batch-0004", rows: [ageRow()] });
+    assert.equal(again.imported.length, 0);
+    assert.equal(again.skipped[0].reason, "Donor already exists.");
+    const twice = await importDonors("staff-1", {
+        batchId: "batch-0005",
+        rows: [ageRow({ firstName: "Dup" }), ageRow({ firstName: "Dup" })],
+    });
+    assert.match(twice.skipped[0].reason, /same name, mobile number and age/);
+});
+
+test("profile updates: a new valid birthdate verifies; unchanged, invalid or client-only true does not", () => {
+    const { applyBirthdateVerification: apply } = require("../src/helpers/donorHelpers");
+    const current = { dateOfBirth: "1990-01-01", dateOfBirthVerified: false };
+    const run = (data, cur = current) => apply(cur, { ...cur }, data).dateOfBirthVerified;
+    assert.equal(run({ dateOfBirth: "1991-04-02" }), true);
+    assert.equal(run({ dateOfBirth: "04/02/1991" }), true);
+    assert.equal(run({ dateOfBirth: "1990-01-01" }), false); // same value, no explicit confirm
+    assert.equal(run({ dateOfBirth: "1990-01-01", dateOfBirthVerified: true }), true);
+    assert.equal(run({ dateOfBirth: "not a date", dateOfBirthVerified: true }), false);
+    assert.equal(run({ dateOfBirthVerified: true }), false); // flag alone is ignored
+    assert.equal(run({ firstName: "X" }), false);
+    assert.equal(run({ dateOfBirth: "2999-01-01" }), false);
+    assert.equal(run({ dateOfBirth: "1990-01-01", dateOfBirthVerified: true }, { dateOfBirth: "1990-01-01" }), undefined);
+});

@@ -15,6 +15,17 @@ class VellaUser {
   final bool isVerified;
 
   final String birthdate;
+
+  /// False for imported donors whose birthdate is only a placeholder derived
+  /// from an age on paper records. Absent from the API means verified.
+  final bool dateOfBirthVerified;
+
+  /// Birthdate for age checks: null while unverified so the 18-65 gate is skipped.
+  String? get eligibilityBirthdate => dateOfBirthVerified ? birthdate : null;
+
+  /// API flag -> bool; only an explicit false is unverified.
+  static bool parseDateOfBirthVerified(Object? raw) => raw != false;
+
   final String gender;
   final String mobileNumber;
   final String address;
@@ -51,6 +62,7 @@ class VellaUser {
     this.lastDonated = 'Never',
     this.isVerified = false,
     this.birthdate = '05/23/2005',
+    this.dateOfBirthVerified = true,
     this.gender = 'Female',
     this.mobileNumber = '09704787594',
     this.address = 'Laon, Mogpog, Marinduque',
@@ -83,6 +95,7 @@ class VellaUser {
     String? lastDonated,
     bool? isVerified,
     String? birthdate,
+    bool? dateOfBirthVerified,
     String? gender,
     String? mobileNumber,
     String? address,
@@ -107,6 +120,7 @@ class VellaUser {
       lastDonated: lastDonated ?? this.lastDonated,
       isVerified: isVerified ?? this.isVerified,
       birthdate: birthdate ?? this.birthdate,
+      dateOfBirthVerified: dateOfBirthVerified ?? this.dateOfBirthVerified,
       gender: gender ?? this.gender,
       mobileNumber: mobileNumber ?? this.mobileNumber,
       address: address ?? this.address,
@@ -173,6 +187,7 @@ class UserSession {
     String? nameSuffix,
     required String bloodType,
     required String birthdate,
+    bool? dateOfBirthVerified,
     required String gender,
     required String mobileNumber,
     required String address,
@@ -193,6 +208,7 @@ class UserSession {
       nameSuffix: nameSuffix,
       bloodType: bloodType,
       birthdate: birthdate,
+      dateOfBirthVerified: dateOfBirthVerified,
       gender: gender,
       mobileNumber: mobileNumber,
       address: address,

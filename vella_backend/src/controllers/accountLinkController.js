@@ -11,6 +11,7 @@ const {
     linkGoogleAccount,
     linkGoogleLogin,
     getDuplicateEmail,
+    AMBIGUOUS_ERROR,
 } = require("../services/accountLinkService");
 
 const { getPasswordError } = require("../helpers/passwordPolicy");
@@ -68,6 +69,7 @@ const checkManualMatch = async (req, res) => {
 const OTP_MESSAGES = [
     "Invalid or expired verification code.",
     "Verification codes are not available right now.",
+    AMBIGUOUS_ERROR,
 ];
 
 // Texts a verification code to the matched record's saved mobile number.

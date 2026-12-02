@@ -527,6 +527,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               isDuplicate:
                   candidate?['registrationType'] == 'app' ||
                   candidate?['registrationType'] == 'linked',
+              dateOfBirthVerified: VellaUser.parseDateOfBirthVerified(
+                candidate?['dateOfBirthVerified'],
+              ),
             )
           : DonorMatchInfo(
               fullName: RegistrationService.buildFullName(

@@ -129,7 +129,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
     try {
       const { rows, donations } = await readImportFile(file);
       setFileName(file.name);
-      const checkedDonors = checkRows(rows);
+      const checkedDonors = checkRows(rows, donations);
       setChecked(checkedDonors);
       setDonationsChecked(checkDonations(donations, checkedDonors));
       setAuthorized(false);
@@ -426,8 +426,8 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                 )}
               </p>
               <p className="text-xs text-slate-500">
-                Check the birthdates and mobile numbers: they must be exact, because donors link their app
-                account with them. Dates like 03/05/1990 are read as month/day/year.
+                Check the mobile numbers: they must be exact, because donors link their app account with them.
+                A donor with only an age gets an unverified birthdate, which they confirm in the app. Dates like 03/05/1990 are read as month/day/year.
               </p>
               {problems.length + donationProblems.length > 0 && (
                 <p className="text-xs text-slate-500">
@@ -466,7 +466,7 @@ export default function ImportDonorsModal({ isOpen, onClose, onImported, onDonor
                         <tr key={item.rowNumber} className="border-t border-slate-100 align-top">
                           <td className="px-3 py-2">{item.rowNumber}</td>
                           <td className="px-3 py-2 font-medium text-slate-700">{item.name}</td>
-                          <td className="px-3 py-2 whitespace-nowrap">{item.row.dateOfBirth || "—"}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{item.row.dateOfBirth || (item.row.age ? `Age ${item.row.age} (~${item.row.placeholderDateOfBirth})` : "—")}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{item.row.mobileNumber || "—"}</td>
                           <td className="px-3 py-2 whitespace-nowrap">
                             {counts.get(item.rowNumber) ? `${counts.get(item.rowNumber).ready}/${counts.get(item.rowNumber).total}` : "0"}

@@ -496,7 +496,7 @@ class _DonationScreenState extends State<DonationScreen>
       drive: drive,
       kind: 'drive',
       eventId: drive.id,
-      birthdate: UserSession().currentUser?.birthdate,
+      birthdate: UserSession().currentUser?.eligibilityBirthdate,
       onSuccess: () => _onJoinSuccess(drive),
     );
   }

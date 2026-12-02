@@ -1548,7 +1548,7 @@ class _RequestScreenState extends State<RequestScreen>
       drive: drive,
       kind: 'request',
       eventId: requestId,
-      birthdate: UserSession().currentUser?.birthdate,
+      birthdate: UserSession().currentUser?.eligibilityBirthdate,
       onSuccess: () => _respondToRequest(request),
     );
   }

@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "vella_backend", "run", "start"],
+      "port": 5000
+    },
+    {
+      "name": "web-portal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "vella_web_portal", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "Set-Location vella_mobile_application; flutter run -d web-server --web-port 8090 --web-hostname localhost --dart-define=API_HOST=http://localhost:5000"],
+      "port": 8090
+    }
+  ]
+}

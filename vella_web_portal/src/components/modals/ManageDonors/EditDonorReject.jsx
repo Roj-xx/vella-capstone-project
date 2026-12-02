@@ -630,6 +630,8 @@ export default function EditDonorRejectedModal({isOpen, onClose, onSave, onAppro
     await onSave({
       ...donorData,
       ...formData,
+      dateOfBirthVerified:
+        formData.dateOfBirth !== toInputDate(donorData?.dateOfBirth || donorData?.dob) ? true : undefined,
     });
   };
 

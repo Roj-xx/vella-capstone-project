@@ -11,8 +11,12 @@ const RELEASES = [
     version: "v0.10.0",
     build: 10,
     date: "November 30, 2026",
-    summary: "Safer donor record linking, saved Learn progress and level-up celebrations.",
+    summary: "Age-only donor imports, safer record linking and more complete donation reporting.",
     notes: [
+      "The MBD Team can now import historical donors using their age at donation when no birthdate was recorded. The displayed age is marked approximate until the donor confirms their birthdate in the app.",
+      "Donors with an unverified birthdate can securely claim their record using their name, the mobile number on file and its SMS verification code. Ambiguous matches are referred to the blood bank instead of being guessed.",
+      "Unverified birthdates no longer block the age eligibility check; donors are prompted to confirm their real birthdate.",
+      "Past donations added by the MBD Team now appear in their own report periods and are included in analytics.",
       "Existing donor records are now linked with a verification code sent by SMS to the mobile number on the record, so only the owner can claim it. If you no longer have that number, you can contact the MBD Team or continue as a new donor.",
       "Learn: the lessons you have read stay marked as read when you come back.",
       "A level-up celebration appears once for each new level you reach, even if you reached it while away.",

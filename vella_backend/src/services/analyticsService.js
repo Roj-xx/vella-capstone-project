@@ -313,8 +313,12 @@ const getAnalyticsReport = async ({
 
     // ---- available filters (populates the month/year dropdowns) ----
     const yearSet = new Set(
-        [...allDrives, ...allRequests]
-            .map((item) => yearOf(item.driveDate || item.requestDate))
+        [
+            ...[...allDrives, ...allRequests].map((item) =>
+                yearOf(item.driveDate || item.requestDate)
+            ),
+            ...allRecords.map((record) => yearOf(record.donationDate)),
+        ]
             .filter((y) => y > 0)
     );
     const availableYears = [...yearSet].sort((a, b) => b - a);

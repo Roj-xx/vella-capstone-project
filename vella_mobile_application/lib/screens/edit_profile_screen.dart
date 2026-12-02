@@ -689,6 +689,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     }
   }
 
+  bool get _dobChanged =>
+      _dobController.text.trim() != _toDisplayDate(_user.birthdate).trim();
+
   Future<bool> _persistProfile() async {
     final profilePayload = RegistrationService.buildProfilePayload(
       firstName: _firstNameController.text,
@@ -703,6 +706,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       municipality: _selectedCity ?? '',
       barangay: _selectedBarangay ?? '',
     );
+
+    // Server sets verified on a changed DOB; also say so explicitly.
+    if (_dobChanged) profilePayload['dateOfBirthVerified'] = true;
 
     await RegistrationService.createOrUpdateUserProfile(profilePayload);
 
@@ -763,6 +769,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           ? normalizeBloodTypeToApi(_selectedBloodType)
           : _user.bloodType,
       birthdate: _toDisplayDate(_dobController.text),
+      dateOfBirthVerified: _dobChanged ? true : null,
       gender: _selectedGender,
       mobileNumber: _mobileController.text,
       address: _combinedAddress,
@@ -962,6 +969,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           ? normalizeBloodTypeToApi(_selectedBloodType)
           : _user.bloodType,
       birthdate: _toDisplayDate(_dobController.text),
+      dateOfBirthVerified: _dobChanged ? true : null,
       gender: _selectedGender,
       mobileNumber: _mobileController.text,
       address: _combinedAddress,

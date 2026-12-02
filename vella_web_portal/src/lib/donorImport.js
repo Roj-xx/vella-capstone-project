@@ -13,7 +13,8 @@ const FIELDS = [
   { key: "middleName", label: "Middle name", aliases: ["middlename", "middleinitial"] },
   { key: "lastName", label: "Last name", required: true, aliases: ["lastname", "surname", "familyname"] },
   { key: "nameSuffix", label: "Suffix", aliases: ["suffix", "namesuffix"] },
-  { key: "dateOfBirth", label: "Birthdate", required: true, aliases: ["birthdate", "dateofbirth", "birthday", "dob"] },
+  { key: "dateOfBirth", label: "Birthdate", aliases: ["birthdate", "dateofbirth", "birthday", "dob"] },
+  { key: "age", label: "Age at donation", aliases: ["age", "ageatdonation"] },
   { key: "gender", label: "Sex", required: true, aliases: ["sex", "gender"] },
   { key: "mobileNumber", label: "Mobile number", required: true, aliases: ["mobilenumber", "mobile", "contactnumber", "phone", "phonenumber"] },
   { key: "region", label: "Region", required: true, aliases: ["region"] },
@@ -138,6 +139,7 @@ export const readImportFile = async (file) => {
     const onlySheet = !donationSheet;
     if (onlySheet && !donors.lines.length) throw new Error("The sheet is empty.");
     const missing = FIELDS.filter((f) => f.required && !donors.columns.has(f.key)).map((f) => f.label);
+    if (!donors.columns.has("dateOfBirth") && !donors.columns.has("age")) missing.push("Birthdate or Age at donation");
     if (missing.length && (donors.rows.length || onlySheet)) {
       throw new Error(`Missing column(s): ${missing.join(", ")}. Use the template.`);
     }
@@ -203,8 +205,13 @@ const GENDERS = { male: "male", m: "male", female: "female", f: "female", prefer
 const DONOR_TYPES = { firsttime: "first_time", occasional: "occasional", regular: "regular" };
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
+const MIN_AGE = 18;
+const MAX_AGE = 65;
+
 // Returns { errors: [text], row } where row is what gets sent to the server.
-export const checkRow = (raw) => {
+// donationDates: the donor's past-donation dates (ISO), used as the age reference
+// when there is no Last donation date. A real Birthdate wins over Age.
+export const checkRow = (raw, donationDates = []) => {
   const errors = [];
   const row = { rowNumber: raw.rowNumber };
 
@@ -218,11 +225,27 @@ export const checkRow = (raw) => {
   if (raw.dateOfBirth) {
     row.dateOfBirth = toIsoDate(raw.dateOfBirth);
     if (!row.dateOfBirth) errors.push("Birthdate is not a valid date (use YYYY-MM-DD).");
+  } else if (!raw.age) {
+    errors.push("Birthdate or Age at donation is required.");
   }
   row.lastDonationDate = "";
   if (raw.lastDonationDate) {
     row.lastDonationDate = toIsoDate(raw.lastDonationDate);
     if (!row.lastDonationDate) errors.push("Last donation date is not a valid date (use YYYY-MM-DD).");
+  }
+
+  if (!raw.dateOfBirth && raw.age) {
+    const age = /^\d+$/.test(raw.age) ? Number(raw.age) : NaN;
+    const reference = row.lastDonationDate || [...donationDates].sort()[0];
+    if (!(age >= MIN_AGE && age <= MAX_AGE)) errors.push(`Age must be a whole number from ${MIN_AGE} to ${MAX_AGE}.`);
+    else if (raw.lastDonationDate && !row.lastDonationDate) errors.push("Age needs a valid Last donation date.");
+    else if (!reference) errors.push("Age needs a Last donation date or a donation date.");
+    else if (Number(reference.slice(0, 4)) - age < 1900) errors.push("Age and donation date give a birth year before 1900.");
+    else {
+      row.age = age;
+      row.ageReferenceDate = reference;
+      row.placeholderDateOfBirth = `${Number(reference.slice(0, 4)) - age}-01-01`; // preview only, the server derives its own
+    }
   }
 
   if (raw.gender) {
@@ -258,12 +281,17 @@ export const checkRow = (raw) => {
 
 // Checks every row and flags repeats inside the file. Donors who already exist
 // in the system are skipped by the server and listed in the result.
-export const checkRows = (rows) => {
+export const checkRows = (rows, donations = []) => {
   const seen = new Map();
+  const datesOf = new Map();
+  donations.forEach((d) => {
+    const date = d.donorRowNumber != null && d.donationDate ? toIsoDate(d.donationDate) : null;
+    if (date) datesOf.set(d.donorRowNumber, [...(datesOf.get(d.donorRowNumber) || []), date]);
+  });
   return rows.map((raw) => {
-    const { errors, row } = checkRow(raw);
+    const { errors, row } = checkRow(raw, datesOf.get(raw.rowNumber));
     if (!errors.length) {
-      const key = [row.mobileNumber, row.dateOfBirth, norm(`${row.firstName}${row.middleName}${row.lastName}${row.nameSuffix}`)].join("|");
+      const key = [row.mobileNumber, row.dateOfBirth || row.placeholderDateOfBirth, norm(`${row.firstName}${row.middleName}${row.lastName}${row.nameSuffix}`)].join("|");
       if (seen.has(key)) errors.push(`Same donor as row ${seen.get(key)}.`);
       else seen.set(key, raw.rowNumber);
     }
@@ -298,6 +326,9 @@ export const checkDonations = (rawRows, checkedDonors = []) => {
       else {
         row.mobileNumber = donor.row.mobileNumber;
         row.dateOfBirth = donor.row.dateOfBirth;
+        // Age-only donors have no real birthdate, so the server finds them by mobile + name.
+        const { firstName, lastName, middleName, nameSuffix } = donor.row;
+        Object.assign(row, { firstName, lastName, middleName, nameSuffix });
       }
     } else if (donorId) {
       if (/^VL-\d{4}-\d+$/.test(donorId)) row.donorId = donorId;
@@ -322,7 +353,7 @@ export const checkDonations = (rawRows, checkedDonors = []) => {
     else if (raw.note) row.note = raw.note;
 
     if (!errors.length) {
-      const key = `${row.donorId || `${row.mobileNumber}|${row.dateOfBirth}`}|${row.donationDate}`;
+      const key = `${row.donorId || `${row.mobileNumber}|${row.dateOfBirth}|${row.firstName}${row.middleName}${row.lastName}${row.nameSuffix}`}|${row.donationDate}`;
       if (seen.has(key)) errors.push(`Same donation as row ${seen.get(key)}.`);
       else seen.set(key, raw.rowNumber);
     }

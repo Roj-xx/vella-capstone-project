@@ -82,7 +82,12 @@ const importDonors = async (adminUid, { batchId, rows, fileName, groupId } = {})
         if (!result.ok) return skipped.push({ rowNumber, reason: result.reason });
 
         const key = `${result.data.mobileNumber}|${result.data.dateOfBirth}|${fullNameOf(result.data)}`;
-        if (seen.has(key)) return skipped.push({ rowNumber, reason: "Duplicate of another row in this file." });
+        if (seen.has(key)) return skipped.push({
+                rowNumber,
+                reason: result.data.dateOfBirthVerified === false
+                    ? "Duplicate of another row in this file (same name, mobile number and age). If they are different people, give their birthdates."
+                    : "Duplicate of another row in this file.",
+            });
         seen.add(key);
         accepted.push({ rowNumber, data: result.data });
     });
@@ -139,6 +144,7 @@ const importDonors = async (adminUid, { batchId, rows, fileName, groupId } = {})
                         middleName: data.middleName || "",
                         nameSuffix: data.nameSuffix || "",
                         dateOfBirth: data.dateOfBirth,
+                        ...(data.dateOfBirthVerified === false ? { dateOfBirthVerified: false } : {}),
                         gender: data.gender,
                         mobileNumber: data.mobileNumber,
                         region: data.region,

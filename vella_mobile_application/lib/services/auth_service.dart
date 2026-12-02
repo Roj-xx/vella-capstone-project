@@ -133,6 +133,8 @@ class AuthService {
       bloodType: donor['bloodType'] as String? ?? '',
       gender: profile['gender'] as String? ?? '',
       birthdate: profile['dateOfBirth'] as String? ?? '',
+      dateOfBirthVerified:
+          VellaUser.parseDateOfBirthVerified(profile['dateOfBirthVerified']),
       mobileNumber: profile['mobileNumber'] as String? ?? '',
       address: addressParts.join(', '),
       donorType: RegistrationService.donorTypeForDisplay(

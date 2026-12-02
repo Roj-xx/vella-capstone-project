@@ -8,6 +8,7 @@ const { db, FieldValue } = require("../config/firebase");
 const { calculateNextEligibleDate } = require("../helpers/donorHelpers");
 const { refreshDonorRewards } = require("./rewardsService");
 const { normalizeMobileNumber, normalizeDateOfBirth } = require("./accountLinkService");
+const { buildFullName } = require("../helpers/nameHelpers");
 
 const BATCH_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const DONOR_ID = /^VL-\d{4}-\d+$/i;
@@ -27,8 +28,12 @@ const isoDate = (raw, today = new Date()) => {
     return date > today ? null : value;
 };
 
+const nameOf = (profile = {}) => buildFullName(profile).toLowerCase();
+
 // Finds the donor a row is about: by donor ID, or by mobile number + birthdate.
-const findDonorUid = async ({ donorId, mobileNumber, dateOfBirth }) => {
+// A donor whose birthdate is unverified (imported from age only) is found by
+// mobile number + name instead, since the stored birthdate is a placeholder.
+const findDonorUid = async ({ donorId, mobileNumber, dateOfBirth, firstName, lastName, middleName, nameSuffix }) => {
     if (donorId) {
         const found = await db.collection("donors").where("donorId", "==", String(donorId).toUpperCase()).limit(2).get();
         if (found.empty) return { error: "No donor has that Donor ID." };
@@ -37,14 +42,30 @@ const findDonorUid = async ({ donorId, mobileNumber, dateOfBirth }) => {
 
     const mobile = normalizeMobileNumber(mobileNumber);
     const birthdate = isoDate(dateOfBirth, new Date("9999-12-31"));
-    if (!mobile || !birthdate) return { error: "Give a Donor ID, or a mobile number and a birthdate." };
+    const name = nameOf({ firstName, lastName, middleName, nameSuffix });
+    if (!mobile || (!birthdate && !name)) {
+        return { error: "Give a Donor ID, or a mobile number and a birthdate." };
+    }
 
-    const found = await db
-        .collection("users")
-        .where("profile.mobileNumber", "==", mobile)
-        .where("profile.dateOfBirth", "==", birthdate)
-        .get();
-    const donors = found.docs.filter((doc) => doc.data().role === "mobile_user");
+    let donors = [];
+    if (birthdate) {
+        const found = await db
+            .collection("users")
+            .where("profile.mobileNumber", "==", mobile)
+            .where("profile.dateOfBirth", "==", birthdate)
+            .get();
+        // A placeholder birthdate is not a match for a typed one.
+        donors = found.docs.filter(
+            (doc) => doc.data().role === "mobile_user" && doc.data().profile?.dateOfBirthVerified !== false
+        );
+    }
+    if (!donors.length && name) {
+        const found = await db.collection("users").where("profile.mobileNumber", "==", mobile).get();
+        donors = found.docs.filter((doc) => {
+            const user = doc.data();
+            return user.role === "mobile_user" && user.profile?.dateOfBirthVerified === false && nameOf(user.profile) === name;
+        });
+    }
     if (!donors.length) return { error: "No donor matches that mobile number and birthdate." };
     if (donors.length > 1) return { error: "More than one donor matches. Use the Donor ID." };
     return { uid: donors[0].id };
@@ -67,7 +88,7 @@ const importDonations = async (adminUid, { batchId, rows, fileName, groupId } = 
     const keyOf = (row) =>
         DONOR_ID.test(text(row?.donorId, 40))
             ? text(row.donorId, 40).toUpperCase()
-            : `${normalizeMobileNumber(row?.mobileNumber)}|${row?.dateOfBirth}`;
+            : `${normalizeMobileNumber(row?.mobileNumber)}|${row?.dateOfBirth}|${nameOf(row)}`;
     for (const row of rows) {
         const key = keyOf(row);
         if (!lookups.has(key)) {
@@ -78,6 +99,10 @@ const importDonations = async (adminUid, { batchId, rows, fileName, groupId } = 
                     donorId: DONOR_ID.test(donorId) ? donorId : "",
                     mobileNumber: row?.mobileNumber,
                     dateOfBirth: row?.dateOfBirth,
+                    firstName: row?.firstName,
+                    lastName: row?.lastName,
+                    middleName: row?.middleName,
+                    nameSuffix: row?.nameSuffix,
                 })
             );
         }

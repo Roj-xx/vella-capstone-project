@@ -161,42 +161,63 @@ const verifyGoogleIdToken = (googleIdToken) => {
 // Sa halip, mag-query sa dateOfBirth, at kumpirmahin ang pangalan sa
 // pamamagitan ng pagbuong ulit ng buildFullName (kaparehong pattern ng
 // createManualDonor).
-const findManualCandidate = async ({
-    firstName,
-    lastName,
-    middleName,
-    nameSuffix,
-    mobileNumber,
-    dateOfBirth,
-}) => {
+const nameOf = (profile = {}) =>
+    buildFullName({
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        middleName: profile.middleName,
+        nameSuffix: profile.nameSuffix,
+    }).toLowerCase();
+
+// Imported records with only an age have a placeholder birthdate (flag false).
+const isUnverified = (user) => user.profile?.dateOfBirthVerified === false;
+
+const AMBIGUOUS_ERROR =
+    "We found more than one record that could be yours. Please contact the blood bank.";
+
+// Unverified records cannot be matched by birthdate (the donor does not know
+// the placeholder). Match by the number on file + name; OTP is still required.
+// More than one match is never guessed: the donor is sent to the blood bank.
+const findUnverifiedCandidate = async ({ nameKey, mobileKey }) => {
+    if (!mobileKey) return null;
+    const snapshot = await db
+        .collection("users")
+        .where("profile.mobileNumber", "==", mobileKey)
+        .get();
+    const matches = snapshot.docs
+        .map((doc) => ({ uid: doc.id, ...doc.data() }))
+        .filter(
+            (user) =>
+                user.role === USER_ROLE.USER &&
+                isClaimable(user.registrationType) &&
+                isUnverified(user) &&
+                nameOf(user.profile) === nameKey
+        );
+    if (matches.length > 1) throw new Error(AMBIGUOUS_ERROR);
+    return matches[0] || null;
+};
+
+const findManualCandidate = async (
+    { firstName, lastName, middleName, nameSuffix, mobileNumber, dateOfBirth },
+    { allowUnverified = true } = {}
+) => {
     const nameKey = buildFullName({ firstName, lastName, middleName, nameSuffix }).toLowerCase();
     const dobKey = normalizeDateOfBirth(dateOfBirth);
     const mobileKey = normalizeMobileNumber(mobileNumber);
 
-    if (!nameKey || !dobKey) {
+    if (!nameKey) {
         return null;
     }
 
-    const snapshot = await db
-        .collection("users")
-        .where("profile.dateOfBirth", "==", dobKey)
-        .get();
+    const snapshot = dobKey
+        ? await db.collection("users").where("profile.dateOfBirth", "==", dobKey).get()
+        : { docs: [] };
 
     // Donor accounts lang (MANUAL, APP, LINKED) na tugma ang pangalan.
     const matches = snapshot.docs
         .map((doc) => ({ uid: doc.id, ...doc.data() }))
-        .filter((user) => {
-            const profile = user.profile || {};
-            return (
-                user.role === USER_ROLE.USER &&
-                buildFullName({
-                    firstName: profile.firstName,
-                    lastName: profile.lastName,
-                    middleName: profile.middleName,
-                    nameSuffix: profile.nameSuffix,
-                }).toLowerCase() === nameKey
-            );
-        });
+        // Placeholder birthdates must never match a typed one.
+        .filter((user) => user.role === USER_ROLE.USER && !isUnverified(user) && nameOf(user.profile) === nameKey);
 
     // Security (F1): ang MANUAL record ay maaari lang i-claim kung tugma rin
     // ang mobile number na nakaimbak dito — hindi sapat ang pangalan + DOB.
@@ -209,8 +230,12 @@ const findManualCandidate = async ({
             normalizeMobileNumber(user.profile?.mobileNumber) === mobileKey
     );
 
+    if (manualMatch) return manualMatch;
+
+    const unverified = allowUnverified ? await findUnverifiedCandidate({ nameKey, mobileKey }) : null;
+
     return (
-        manualMatch ||
+        unverified ||
         matches.find(
             (user) => !isClaimable(user.registrationType)
         ) ||
@@ -254,6 +279,7 @@ const buildCandidateInfo = (user) => {
             buildFullName(profile) ||
             "",
         dateOfBirth: profile.dateOfBirth || "",
+        dateOfBirthVerified: profile.dateOfBirthVerified !== false,
         gender: profile.gender || "",
         // A manual match requires the caller to already know this number, and
         // older APKs send it back when claiming, so it must not be masked.
@@ -572,14 +598,10 @@ const getDuplicateEmail = async ({
     mobileNumber,
     dateOfBirth,
 }) => {
-    const candidate = await findManualCandidate({
-        firstName,
-        lastName,
-        middleName,
-        nameSuffix,
-        mobileNumber,
-        dateOfBirth,
-    });
+    const candidate = await findManualCandidate(
+        { firstName, lastName, middleName, nameSuffix, mobileNumber, dateOfBirth },
+        { allowUnverified: false }
+    );
 
     if (!candidate) {
         return null;
@@ -607,4 +629,5 @@ module.exports = {
     buildFullName,
     maskMobileNumber,
     maskEmail,
+    AMBIGUOUS_ERROR,
 };

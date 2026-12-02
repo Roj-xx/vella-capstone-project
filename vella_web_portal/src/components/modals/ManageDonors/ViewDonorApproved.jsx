@@ -143,6 +143,23 @@ const DataField = ({ label, icon: Icon, iconSrc, value, isBadge, badgeClass }) =
 );
 
 // --- REUSABLE SECTION WRAPPER ---
+// Whole years from an ISO birthdate ("YYYY-MM-DD") to today, or null.
+const ageFromBirthdate = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
+  if (!match) return null;
+  const [, y, m, d] = match.map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+  return age >= 0 ? age : null;
+};
+
+const UnverifiedBadge = () => (
+  <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border bg-amber-50 text-amber-600 border-amber-100 align-middle">
+    Unverified
+  </span>
+);
+
 const InfoSection = ({ title, children }) => (
   <div className="space-y-4 bg-white border border-slate-100 rounded-2xl p-5 shadow-2xs">
     <div className="flex items-center gap-2 border-b border-slate-100/80 pb-3 select-none">
@@ -581,6 +598,8 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
 
 
     dob = "—",
+    dateOfBirth = null,
+    dateOfBirthVerified = true,
     gender = "—",
     mobile = "—",
 
@@ -622,6 +641,9 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
         : "—";
   const donorEligibilityStatus = eligibility;
   const initialLetter = fullName.charAt(0);
+
+  const ageYears = ageFromBirthdate(dateOfBirth);
+  const ageText = ageYears === null ? "—" : `${dateOfBirthVerified === false ? "~" : ""}${ageYears}`;
 
   const formattedGender =
   gender === "male"
@@ -771,7 +793,12 @@ export default function ViewDonorModal({ isOpen, onClose, donorData, onEditClick
                 {/* --- INFO SUBBLOCK 1: PERSONAL DETAILS MATRIX --- */}
                 <InfoSection title="Personal Information">
                   <DataField label="Full Name" icon={FiUser} value={fullName} />
-                  <DataField label="Date of Birth" icon={FiCalendar} value={dob} />
+                  <DataField
+                    label="Date of Birth"
+                    icon={FiCalendar}
+                    value={dateOfBirthVerified === false ? <>{dob}<UnverifiedBadge /></> : dob}
+                  />
+                  <DataField label="Age" icon={FiUser} value={ageText} />
                   <DataField label="Gender" iconSrc={GenderIcon} value={formattedGender} />
                   <DataField label="Mobile Number" icon={FiPhone} value={mobile} />
                   <DataField label="Region" iconSrc={RegionIcon} value={region} />

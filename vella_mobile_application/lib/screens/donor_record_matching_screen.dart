@@ -33,6 +33,9 @@ class DonorMatchInfo {
   final String address;
   final String mobileNumber;
 
+  /// False when the record's birthdate is only an imported placeholder.
+  final bool dateOfBirthVerified;
+
   /// True kapag ang natuklasang tugma ay isang umiiral nang APP account
   /// (duplicate). Kapag totoo, magpapakita ng "log in" state sa halip na
   /// i-link bilang bagong manual link.
@@ -49,6 +52,7 @@ class DonorMatchInfo {
     required this.address,
     required this.mobileNumber,
     this.isDuplicate = false,
+    this.dateOfBirthVerified = true,
   });
 }
 

@@ -200,3 +200,22 @@ test("history lists past-donation batches with their kind and what is left", asy
     await undoDonationImport("staff-1", "batch-hist-1");
     assert.equal((await listDonorImports())[0].remaining, 0);
 });
+
+test("an unverified donor is found by mobile + name; a verified donor still by mobile + birthdate", async () => {
+    reset();
+    table("users").set("ML-3", {
+        role: "mobile_user",
+        profile: { firstName: "JUAN", lastName: "CRUZ", mobileNumber: "09191234567", dateOfBirth: "1990-01-01", dateOfBirthVerified: false },
+    });
+    table("donors").set("ML-3", { donorId: "VL-2026-0013", lastDonationDate: null });
+    const result = await run([
+        { rowNumber: 2, mobileNumber: "9191234567", firstName: "Juan", lastName: "Cruz", donationDate: "2026-05-01" },
+        { rowNumber: 3, mobileNumber: "9191234567", dateOfBirth: "1990-01-01", donationDate: "2026-05-02" }, // placeholder is not a match
+        { rowNumber: 4, mobileNumber: "9191234567", firstName: "Other", lastName: "Person", donationDate: "2026-05-03" },
+        { rowNumber: 5, mobileNumber: "9171234567", dateOfBirth: "1990-03-05", donationDate: "2026-05-04" },
+    ]);
+    assert.deepEqual(result.imported.map((i) => i.rowNumber), [2, 5]);
+    assert.deepEqual(result.skipped.map((s) => s.rowNumber), [3, 4]);
+    assert.equal(table("donationRecords").get("imp_batch-hist-1_2").donorUid, "ML-3");
+    assert.equal(table("donationRecords").get("imp_batch-hist-1_5").donorUid, "ML-1");
+});

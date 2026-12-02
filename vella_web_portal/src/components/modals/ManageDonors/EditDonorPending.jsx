@@ -293,6 +293,8 @@ export default function EditDonorPendingModal({ isOpen, onClose, donorData, onSa
       nameSuffix: form.nameSuffix || "",
       fullName: buildFullName(form),
       dateOfBirth: form.dob,
+      dateOfBirthVerified:
+        form.dob !== toInputDate(donorData?.dateOfBirth || donorData?.dob) ? true : undefined,
       gender: toBackendGender(form.gender),
       mobileNumber: form.mobile,
       region: form.region,

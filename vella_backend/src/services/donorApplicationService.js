@@ -9,6 +9,7 @@ const {
 
 const {
     generateDonorId,
+    applyBirthdateVerification,
     generateManualUserId,
     calculateNextEligibleDate,
 } = require("../helpers/donorHelpers");
@@ -390,6 +391,8 @@ const updateDonorApplication = async (uid, data) => {
             updatedProfile[field] = data[field];
         }
     });
+
+    applyBirthdateVerification(currentUser.profile, updatedProfile, data);
 
     updatedProfile = normalizeNameParts(updatedProfile);
 

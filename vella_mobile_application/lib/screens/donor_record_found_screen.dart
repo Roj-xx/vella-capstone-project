@@ -372,7 +372,13 @@ class _DonorRecordFoundScreenState extends State<DonorRecordFoundScreen>
   Widget _buildInfoCard() {
     final rows = <(IconData, String, String)>[
       (Icons.person_outline, 'FULL NAME', widget.info.fullName),
-      (Icons.calendar_today_outlined, 'DATE OF BIRTH', widget.info.dateOfBirth),
+      (
+        Icons.calendar_today_outlined,
+        'DATE OF BIRTH',
+        widget.info.dateOfBirthVerified
+            ? widget.info.dateOfBirth
+            : 'Not yet confirmed',
+      ),
       (Icons.wc_outlined, 'GENDER', widget.info.gender),
       (Icons.location_on_outlined, 'ADDRESS', widget.info.address),
       (Icons.call_outlined, 'MOBILE NUMBER', widget.info.mobileNumber),

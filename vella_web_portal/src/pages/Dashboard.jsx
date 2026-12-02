@@ -797,7 +797,6 @@ export default function Dashboard() {
   const [ongoingDrives, setOngoingDrives] = useState(0);
   const [processingDrives, setProcessingDrives] = useState(0);
   const [verifiedDonations, setVerifiedDonations] = useState(0);
-  const [donorComparison, setDonorComparison] = useState({ direction: "flat", label: "Comparing periods..." });
   const [donationComparison, setDonationComparison] = useState({ direction: "flat", label: "Comparing periods..." });
   const [attentionItems, setAttentionItems] = useState([]);
   const [scheduleItems, setScheduleItems] = useState([]);
@@ -871,7 +870,6 @@ export default function Dashboard() {
         if (cancelled) return;
 
         setVerifiedDonors(donors.length);
-        setDonorComparison(getYearToDateComparison(donors, (donor) => donor.createdAt));
 
         const activeReq = requests.filter((r) => ["upcoming", "ongoing", "rescheduled"].includes(r.status));
         setActiveRequests(activeReq.length);
@@ -885,7 +883,11 @@ export default function Dashboard() {
         // One request for all donation records (was one per drive and request).
         const recordsRes = await api.get("/donation-records");
         const verifiedRecords = (recordsRes.data?.data || []).filter((rec) => rec.bloodStatus === "verified");
-        const totalVerified = verifiedRecords.length;
+        const currentYear = new Date().getFullYear();
+        const totalVerified = verifiedRecords.filter((record) => {
+          const date = parseDateValue(record.donationDate);
+          return date && date.getFullYear() === currentYear;
+        }).length;
 
         if (!cancelled) {
           setVerifiedDonations(totalVerified);
@@ -1025,7 +1027,9 @@ export default function Dashboard() {
           onLinkClick={() => navigate("/system-user/donors", { state: { initialTab: "approved" } })}
           footer={
             <div className="space-y-2">
-              <KpiComparison comparison={donorComparison} />
+              <span className="inline-flex items-center px-2 py-1 rounded-full bg-white/15 text-[11px] font-bold w-fit">
+                All time
+              </span>
               <Sparkline />
             </div>
           }

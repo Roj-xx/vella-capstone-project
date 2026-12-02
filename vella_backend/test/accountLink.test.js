@@ -21,11 +21,11 @@ require.cache[require.resolve("../src/config/firebase")] = {
                     update: async (data) => { updates.push([id, data]); },
                     get: async () => ({ data: () => ({ ...docs[0] }) }),
                 }),
-                where: (_field, _op, dob) => ({
+                where: (field, _op, value) => ({
                     get: async () => ({
                         docs: docs
-                            .filter((d) => d.profile.dateOfBirth === dob)
-                            .map((d) => ({ id: "ML-1", data: () => d })),
+                            .map((d, i) => ({ id: `ML-${i + 1}`, data: () => d }))
+                            .filter((d) => field.split(".").reduce((v, k) => v?.[k], d.data()) === value),
                     }),
                 }),
             }),
@@ -168,4 +168,63 @@ test("a donor can claim an imported record with the right code and it becomes li
     assert.equal(createdAuthUsers[0].email, "juan@example.com");
     assert.equal(updates[0][0], "ML-1");
     assert.equal(updates[0][1].registrationType, "linked");
+});
+
+// ---- unverified (age-only imported) records ----
+const unverified = (overrides = {}) => ({
+    role: "mobile_user",
+    registrationType: "imported",
+    profile: { ...person, dateOfBirth: "1990-01-01", dateOfBirthVerified: false },
+    ...overrides,
+});
+const typedWrongDob = { ...person, dateOfBirth: "1985-06-15" };
+
+test("unverified record is found by mobile + name, whatever birthdate was typed", async () => {
+    docs = [unverified()];
+    const candidate = await findManualCandidate(typedWrongDob);
+    assert.equal(candidate?.uid, "ML-1");
+    assert.equal(buildCandidateInfo(candidate).dateOfBirthVerified, false);
+});
+
+test("unverified record: wrong mobile or wrong name is not found", async () => {
+    docs = [unverified()];
+    assert.equal(await findManualCandidate({ ...typedWrongDob, mobileNumber: "09179999999" }), null);
+    assert.equal(await findManualCandidate({ ...typedWrongDob, lastName: "Reyes" }), null);
+});
+
+test("unverified record: more than one match is never guessed", async () => {
+    docs = [unverified(), unverified()];
+    await assert.rejects(findManualCandidate(typedWrongDob), /contact the blood bank/);
+    await assert.rejects(sendLinkOtp(typedWrongDob, { now: 30_000_000_000 }), /contact the blood bank/);
+});
+
+test("unverified record: OTP is still required and the right one links", async () => {
+    docs = [unverified()];
+    createdAuthUsers.length = updates.length = 0;
+    const claim = (otp) =>
+        linkManualAccount({ ...typedWrongDob, email: "juan@example.com", password: "Passw0rd!x", otp });
+    await assert.rejects(claim("000000" === makeOtp("ML-1") ? "111111" : "000000"), /Invalid or expired/);
+    assert.equal(createdAuthUsers.length, 0);
+    await assert.rejects(
+        linkManualAccount({ ...typedWrongDob, mobileNumber: "09179999999", email: "a@b.co", password: "x", otp: makeOtp("ML-1") }),
+        /No matching/
+    );
+    await claim(makeOtp("ML-1"));
+    assert.equal(createdAuthUsers[0].uid, "ML-1");
+    assert.equal(updates[0][1].registrationType, "linked");
+});
+
+test("verified record still needs the right birthdate; flag true or absent is verified", async () => {
+    docs = [record("imported")];
+    assert.equal(await findManualCandidate({ ...person, dateOfBirth: "1985-06-15" }), null);
+    assert.equal(buildCandidateInfo(await findManualCandidate(person)).dateOfBirthVerified, true);
+    docs = [{ ...record("imported"), profile: { ...record("imported").profile, dateOfBirthVerified: true } }];
+    assert.equal(buildCandidateInfo(await findManualCandidate(person)).dateOfBirthVerified, true);
+});
+
+test("a placeholder birthdate never matches a typed one (duplicate detection)", async () => {
+    docs = [unverified({ registrationType: "app" })];
+    assert.equal(await findManualCandidate({ ...person, dateOfBirth: "1990-01-01" }), null);
+    const { getDuplicateEmail } = require("../src/services/accountLinkService");
+    assert.equal(await getDuplicateEmail({ ...person, dateOfBirth: "1990-01-01" }), null);
 });

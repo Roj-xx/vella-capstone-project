@@ -37,7 +37,8 @@ Branch: `feature/data-import`. Status: **proposal, nothing built yet.** Every fa
 |---|---|---|
 | First name, Last name | yes | text, up to 100 characters (`helpers/fieldChecks.js:3-16`) |
 | Middle name, Suffix | no | text; suffix from the form's list |
-| Birthdate | yes | a date. The existing normalizer reads `YYYY-MM-DD`, `YYYY/MM/DD` and `M/D/YYYY` (`accountLinkService.js:48-65`); **new code** will add Excel date cells |
+| Birthdate | yes, unless Age is given | a date. The existing normalizer reads `YYYY-MM-DD`, `YYYY/MM/DD` and `M/D/YYYY` (`accountLinkService.js:48-65`); **new code** will add Excel date cells |
+| Age at donation (+ reference date) | only if no Birthdate | whole number 18-65. The web portal sends the row's last donation date (else the donor's earliest past-donation date) as `ageReferenceDate`. The backend stores the placeholder birthdate `<reference year - age>-01-01` and `profile.dateOfBirthVerified = false`. A real Birthdate always wins and the donor stays verified. See "Unverified birthdates" below |
 | Sex | yes | male / female / prefer not to say (`validators/donorApplicationValidator.js:6-10`) |
 | Mobile number | yes | `09XXXXXXXXX`, the only format the validator accepts (`donorApplicationValidator.js:12`). The importer will convert `+63…` and `9…` first, using the matcher's normalizer (`accountLinkService.js:29-45`) |
 | Region, Province, City/Municipality, Barangay | yes | must match the built-in Philippine address list (`src/assets/data/ph_addresses.json`); case doesn't matter |
@@ -122,3 +123,13 @@ Donations can be attached to donors who already exist (matched the same way as d
 ### Revised effort
 
 About 3.5 days in total: donors ~2, history +1, undo +0.5. The app label change needs the next APK build.
+
+### Unverified birthdates (age-only rows)
+
+Old paper records may have only the donor's age. Such rows are imported with a placeholder birthdate and `profile.dateOfBirthVerified = false`. The field is only ever written as `false` on import; a missing field means verified, so existing donors need no migration.
+
+- **Rows are skipped with a plain reason** when: neither birthdate nor age is given; age is not a whole number from 18 to 65; the reference date is missing, invalid or in the future; or the birth year would be before 1900.
+- **Duplicates:** the placeholder year comes from the donation date, not today's date, so re-importing the same file later is reported as "Donor already exists". Two different people with the same name, mobile number and age in one file collapse into one; the skip reason says so.
+- **Linking in the app:** a verified record is matched by name + birthdate + mobile number + OTP, as before. An unverified record is matched by mobile number + name (the donor does not know the placeholder); the mobile number on file and the OTP are still required. If more than one unverified record matches, the donor is told to contact the blood bank. Duplicate-account detection never matches a placeholder birthdate. The "record found" response includes `dateOfBirthVerified`.
+- **Past donations sheet:** rows find the donor by Donor ID, or mobile + birthdate (verified donors), or mobile + first/last name (unverified donors).
+- **Becoming verified:** the server sets `dateOfBirthVerified = true` when a new, valid `dateOfBirth` is saved on a profile by the donor or by an admin edit. The client's `dateOfBirthVerified: true` is accepted only together with a `dateOfBirth` in the same request. Add Donor and registration still require a real birthdate.

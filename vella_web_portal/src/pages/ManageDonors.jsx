@@ -258,6 +258,10 @@ import api from "../services/api";
       const dateOfBirth =
         profile.dateOfBirth || null;
 
+      // Absent means verified; only imports from an age set it to false.
+      const dateOfBirthVerified =
+        profile.dateOfBirthVerified !== false;
+
       const nextEligible =
         donor.nextEligibleDonationDate || null;
 
@@ -287,6 +291,7 @@ import api from "../services/api";
 
         // Raw backend values
         dateOfBirth,
+        dateOfBirthVerified,
         lastDonationDate: lastDonation,
         donorType: donor.donorType || null,
         registrationType:
@@ -360,6 +365,12 @@ import api from "../services/api";
         dob:
           formatDate(dateOfBirth) ||
           "—",
+
+        // Table and export text: never show a placeholder date as a real birthdate.
+        dobText:
+          dateOfBirth && !dateOfBirthVerified
+            ? `${formatDate(dateOfBirth)} (Unverified)`
+            : formatDate(dateOfBirth) || "—",
 
         gender:
           profile.gender || "—",
@@ -510,6 +521,7 @@ import api from "../services/api";
             updatedDonor.dateOfBirth ||
             updatedDonor.dob ||
             null,
+          ...(updatedDonor.dateOfBirthVerified === true ? { dateOfBirthVerified: true } : {}),
 
           gender:
             updatedDonor.gender === "Male"
@@ -772,6 +784,7 @@ import api from "../services/api";
               }
             : {}),
           dateOfBirth: updatedDonor.dateOfBirth,
+          ...(updatedDonor.dateOfBirthVerified === true ? { dateOfBirthVerified: true } : {}),
           gender:
             updatedDonor.gender === "Male"
               ? "male"
@@ -889,7 +902,7 @@ import api from "../services/api";
         donor.bloodType || "—",
         titleCase(donor.gender),
         donor.mobile || "—",
-        donor.dob || "—",
+        donor.dobText || donor.dob || "—",
         buildAddress(donor),
         registrationLabel(donor.registrationType),
         titleCase(donor.accountStatus),
@@ -1709,7 +1722,7 @@ import api from "../services/api";
                         <td className="py-4.5 px-4 text-slate-600 text-xs flex items-center gap-1">
                           <img src={MapPinIcon} alt="Map Pin" className="w-3.5 h-3.5 object-contain shrink-0" /> {donor.address}
                         </td>
-                        <td className="py-2 px-4 text-slate-400 text-xs">{donor.dob}</td>
+                        <td className="py-2 px-4 text-slate-400 text-xs">{donor.dobText || donor.dob}</td>
                         <td className="py-2 px-4 text-slate-600 text-xs">{titleCase(donor.gender)}</td>
                         <td className="py-2 px-4 text-slate-500 font-mono text-xs">{donor.mobile}</td>
                         <td className="py-2 px-4 text-center">

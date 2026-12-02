@@ -694,6 +694,9 @@ export default function EditDonorModal({ isOpen, onClose, donorData, onSave }) {
       nameSuffix: form.nameSuffix || "",
       fullName: buildFullName(form),
       dateOfBirth: form.dob,
+      // Only a changed birthdate counts as confirmed by staff.
+      dateOfBirthVerified:
+        form.dob !== toInputDate(donorData?.dateOfBirth || donorData?.dob) ? true : undefined,
       gender:
         form.gender === "Male"
           ? "male"

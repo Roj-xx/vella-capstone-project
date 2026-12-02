@@ -1,5 +1,6 @@
 const { findReferrerUid } = require("./rewardsService");
 const { db, FieldValue } = require("../config/firebase");
+const { applyBirthdateVerification } = require("../helpers/donorHelpers");
 const {
     USER_ROLE,
     ACCOUNT_STATUS,
@@ -125,6 +126,8 @@ const updateUserProfile = async (uid, profile) => {
             updatedProfile[field] = profile[field];
         }
     });
+
+    applyBirthdateVerification(currentProfile, updatedProfile, profile);
 
     await userRef.update({
         profile: normalizeNameParts(updatedProfile),

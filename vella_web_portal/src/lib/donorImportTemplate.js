@@ -114,8 +114,8 @@ export const buildTemplateWorkbook = (ExcelJS, labels) => {
   const allLabels = [...labels, ...DONATION_LABELS];
   const column = (label) => allLabels.indexOf(label) + 1; // 1-based
   const letter = (label) => sheet.getColumn(column(label)).letter;
-  const [E, F, G, H, I, J, K, L, M, N, O, P, Q] = [
-    "Birthdate", "Sex", "Mobile number", "Region", "Province", "City/Municipality",
+  const [E, A, F, G, H, I, J, K, L, M, N, O, P, Q] = [
+    "Birthdate", "Age at donation", "Sex", "Mobile number", "Region", "Province", "City/Municipality",
     "Barangay", "Blood type", "Donor type", "Last donation date", "Donation date", "Place", "Note",
   ].map(letter);
 
@@ -159,6 +159,16 @@ export const buildTemplateWorkbook = (ExcelJS, labels) => {
   validate(J, listRule(`INDIRECT($${hProvince}2)`, "City/Municipality", "Pick the Province first, then a city or municipality from the list."));
   validate(K, listRule(`INDIRECT($${hCity}2)`, "Barangay", "Pick the City/Municipality first, then a barangay from the list."));
   validate(E, dateRule("Birthdate"));
+  validate(A, {
+    type: "whole",
+    operator: "between",
+    allowBlank: true,
+    formulae: [18, 65],
+    showErrorMessage: true,
+    errorStyle: "stop",
+    errorTitle: "Age at donation",
+    error: "Enter a whole number from 18 to 65.",
+  });
   validate(N, dateRule("Last donation date"));
   validate(O, dateRule("Donation date"));
   validate(G, mobileRule(`${G}2`));
@@ -167,10 +177,11 @@ export const buildTemplateWorkbook = (ExcelJS, labels) => {
     "How to fill in the Donors sheet",
     "",
     "1. One donor per first row, starting at row 2. Do not change the column names in row 1.",
-    "2. Required for each donor: every donor column except Middle name, Suffix and Last donation date.",
+    "2. Required for each donor: every donor column except Middle name, Suffix, Birthdate, Age at donation and Last donation date. Birthdate or Age at donation is needed.",
     "3. Sex, Region, Province, City/Municipality, Barangay, Blood type and Donor type are dropdowns: click the cell and pick a value.",
     "4. Pick in order: Region, then Province, then City/Municipality, then Barangay. Each list depends on the one before it.",
     "5. Birthdate, Last donation date and Donation date: type a real date such as 1990-03-05 (not in the future).",
+    "5a. Fill Birthdate if known, otherwise Age at donation (whole number, 18 to 65). Age needs a Last donation date, or a Donation date on the donor's rows. The donor is saved with an unverified birthdate and confirms it in the app.",
     "6. Mobile number: 11 digits starting with 09, like 09171234567. The column is already formatted as text.",
     "7. If you paste data from another file, check it: pasting can skip the dropdown checks. The portal shows a preview before anything is saved.",
     "8. Up to 3,000 rows per file (donor rows and donation rows together).",
@@ -184,13 +195,13 @@ export const buildTemplateWorkbook = (ExcelJS, labels) => {
     "- A donor with no past donations is just one row with the donation columns blank.",
     "",
     "Example:",
-    "Juan | Santos | Dela Cruz | (blank) | 1990-03-05 | Male | 09171234567 | Region IV-B (MIMAROPA) | Marinduque | Boac (Capital) | Agot | O+ | Regular | (blank) | 2026-01-10 | Boac Hospital | (blank)",
-    "(14 donor columns blank) | 2025-09-02 | Blood drive | Second donation",
-    "(14 donor columns blank) | 2025-05-20 | (blank) | (blank)",
+    "Juan | Santos | Dela Cruz | (blank) | 1990-03-05 | (blank) | Male | 09171234567 | Region IV-B (MIMAROPA) | Marinduque | Boac (Capital) | Agot | O+ | Regular | (blank) | 2026-01-10 | Boac Hospital | (blank)",
+    "(15 donor columns blank) | 2025-09-02 | Blood drive | Second donation",
+    "(15 donor columns blank) | 2025-05-20 | (blank) | (blank)",
   ];
   lines.forEach((line, i) => (help.getCell(`A${i + 1}`).value = line));
   help.getCell("A1").font = { bold: true, size: 14 };
-  help.getCell("A12").font = { bold: true, size: 14 };
+  help.getCell("A13").font = { bold: true, size: 14 };
   help.getColumn(1).width = 140;
 
   return workbook;
